@@ -1,0 +1,6 @@
+websiteUrl,category,source,contactEmail,contactPage,targetPage,anchorText,priority,notes
+https://www.producthunt.com/,directories,seed-import,,/contact,/products,product hunt,high,Popular product discovery platform
+https://www.crunchbase.com/,directories,seed-import,,/contact,/company,company profile,high,Startup and company database
+https://www.alternativeto.net/,AI tool directories,seed-import,,/contact,/software,alternative tool listing,high,Software recommendation directory
+https://www.futurepedia.io/,AI tool directories,seed-import,,/contact,/tools,AI tools listing,high,AI tools discovery platform
+https://www.saashub.com/,startup directories,seed-import,,/contact,/software,saas listing,high,Software and startup directory

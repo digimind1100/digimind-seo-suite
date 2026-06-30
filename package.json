@@ -1,0 +1,27 @@
+{
+  "name": "digimind-seo-suite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An AI-powered SEO platform with modular agents and shared services.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test:backlink": "node src/agents/backlink/run.js",
+    "demo:backlink": "node src/agents/backlink/demo.js",
+    "demo:orchestrator": "node src/orchestrator/demo.js",
+    "demo:prospects": "node src/data/demo.js",
+    "demo:prospect-service": "node src/services/demo.js",
+    "demo:orchestrator-services": "node src/orchestrator/services-demo.js",
+    "demo:seed-import": "node src/importers/demo.js",
+    "demo:prospect-scoring": "node src/services/scoring-demo.js"
+  },
+  "keywords": [
+    "seo",
+    "ai",
+    "automation",
+    "nodejs"
+  ],
+  "author": "DigiMind",
+  "license": "MIT"
+}

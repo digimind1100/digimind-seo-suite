@@ -1,0 +1,11 @@
+id,domain,websiteUrl,category,source,contactEmail,contactPage,targetPage,anchorText,priority,status,notes,createdAt,updatedAt
+prospect-1782805972966-8258ba,resumewriter.com,https://resumewriter.com,guest posts,planning,contact@resumewriter.com,/contact,/blog,resume writing tips,high,new,Strong editorial fit,2026-06-30T07:52:52.965Z,2026-06-30T07:52:52.965Z
+prospect-1782805972986-760f2a,careerboost.io,https://careerboost.io,resource pages,planning,hello@careerboost.io,/about,/resources,AI resume builder,medium,shortlisted,Useful resource page opportunity,2026-06-30T07:52:52.986Z,2026-06-30T07:52:53.029Z
+prospect-1782805972998-21e2c5,jobscan.co,https://jobscan.co,directories,planning,team@jobscan.co,/contact,/tools,resume builder,high,new,Good fit for tool listing,2026-06-30T07:52:52.998Z,2026-06-30T07:52:52.998Z
+prospect-1782806246127-c0a152,example.com,https://www.example.com/path,guest posts,demo,,,,,medium,new,,2026-06-30T07:57:26.125Z,2026-06-30T07:57:26.125Z
+prospect-1782806246144-ceac9c,example.org,https://example.org/,resource pages,demo,,,,,medium,shortlisted,,2026-06-30T07:57:26.144Z,2026-06-30T07:57:26.166Z
+prospect-1782808749838-4674ea,producthunt.com,https://www.producthunt.com/,directories,seed-import,,/contact,/products,product hunt,high,new,Popular product discovery platform,2026-06-30T08:39:09.836Z,2026-06-30T08:39:09.836Z
+prospect-1782808749852-ee1e71,crunchbase.com,https://www.crunchbase.com/,directories,seed-import,,/contact,/company,company profile,high,new,Startup and company database,2026-06-30T08:39:09.852Z,2026-06-30T08:39:09.852Z
+prospect-1782808749867-d7ebf2,alternativeto.net,https://www.alternativeto.net/,AI tool directories,seed-import,,/contact,/software,alternative tool listing,high,new,Software recommendation directory,2026-06-30T08:39:09.867Z,2026-06-30T08:39:09.867Z
+prospect-1782808749881-fbe28b,futurepedia.io,https://www.futurepedia.io/,AI tool directories,seed-import,,/contact,/tools,AI tools listing,high,new,AI tools discovery platform,2026-06-30T08:39:09.881Z,2026-06-30T08:39:09.881Z
+prospect-1782808749893-9e6ec7,saashub.com,https://www.saashub.com/,startup directories,seed-import,,/contact,/software,saas listing,high,new,Software and startup directory,2026-06-30T08:39:09.893Z,2026-06-30T08:39:09.893Z
