@@ -22,6 +22,7 @@ This project is being structured as a foundation for a future AI-powered SEO ope
 - `src/orchestrator/` contains the agent coordination layer and service-aware execution
 - `src/importers/` contains local CSV import workflows for prospect data
 - `src/services/` also includes the rule-based prospect scoring service for prioritization
+- `src/discovery/` contains the deterministic opportunity discovery planning layer
 - `data/` is reserved for input and output datasets
 - `logs/` is reserved for operational logging
 - `docs/` contains architecture and planning notes

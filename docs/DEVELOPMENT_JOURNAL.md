@@ -56,3 +56,23 @@ Architecture should come before implementation. Building a strong foundation fir
 Opportunity Discovery Engine
 
 The next milestone will focus on turning prospect planning and scoring into a more complete opportunity discovery workflow, with stronger internal coordination between agents, services, and stored prospect data.
+
+---
+
+## Milestone 2 — Opportunity Discovery Engine
+
+Status: Started
+
+### Objective
+
+Create a deterministic discovery planning layer that can outline backlink opportunity categories and search strategies before any web search, browser automation, or external API integration is introduced.
+
+### Current Focus
+
+- Build a modular discovery engine that accepts structured project input
+- Generate discovery categories and query templates
+- Prepare the foundation for future connection to search tools, automation, AI, and prospect services
+
+### Notes
+
+This milestone is intentionally limited to planning and structure. No scraping, browser automation, or external service calls are included in the current version.

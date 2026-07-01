@@ -14,7 +14,8 @@
     "demo:prospect-service": "node src/services/demo.js",
     "demo:orchestrator-services": "node src/orchestrator/services-demo.js",
     "demo:seed-import": "node src/importers/demo.js",
-    "demo:prospect-scoring": "node src/services/scoring-demo.js"
+    "demo:prospect-scoring": "node src/services/scoring-demo.js",
+    "demo:discovery-engine": "node src/discovery/demo.js"
   },
   "keywords": [
     "seo",
