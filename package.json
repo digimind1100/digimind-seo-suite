@@ -24,7 +24,8 @@
     "demo:planner-project-goals": "node src/agents/planner/demo.js",
     "demo:reporting": "node src/services/reporting-demo.js",
     "demo:workflow": "node src/workflows/seo-strategy-workflow-demo.js",
-    "demo:approvals": "node src/services/approval-demo.js"
+    "demo:approvals": "node src/services/approval-demo.js",
+    "demo:milestone-planner": "node src/services/milestone-planner-demo.js"
   },
   "keywords": [
     "seo",

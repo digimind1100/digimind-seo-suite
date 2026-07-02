@@ -95,6 +95,8 @@ Workflow orchestration was added to support multi-step SEO execution. The new wo
 
 Approval workflow was added to protect external SEO actions and preserve owner control. The new approval service stores approval requests locally, validates permissions, and supports pending, approved, rejected, and cancelled states for future automation and outreach workflows.
 
+Milestone planning was added to keep implementation aligned with the SEO Operations Lifecycle. The new planner evaluates lifecycle stage status and recommends the next milestone, the main blockers, and the services or agents that should be prioritized next.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

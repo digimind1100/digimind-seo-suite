@@ -181,7 +181,11 @@ A deterministic workflow layer has been added so multiple SEO steps can run in s
 
 A deterministic approval layer has been added so sensitive SEO actions can be gated by local approval requests before any external or risky automation proceeds. The service stores requests in a local CSV-backed repository, validates required permissions via the existing access-control model, and supports pending, approved, rejected, and cancelled states for future UI, browser automation, or outreach orchestration flows.
 
-## 20. Current Status
+## 20. Milestone Planner Foundation
+
+A deterministic milestone planner service has been added so the platform can recommend the next implementation milestone from lifecycle stage status data. The service is independent from project data and can later consume lifecycle reports, project goals, and workflow results without changing its core logic.
+
+## 21. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
