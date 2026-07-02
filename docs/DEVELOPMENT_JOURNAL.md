@@ -77,6 +77,8 @@ Create a deterministic discovery planning layer that can outline backlink opport
 
 This milestone is intentionally limited to planning and structure. No scraping, browser automation, or external service calls are included in the current version.
 
+A local access control foundation was started to support future commercial SaaS workflows, owner control, premium-user access, and team collaboration. Authentication, billing implementation, and UI are not included in this step.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

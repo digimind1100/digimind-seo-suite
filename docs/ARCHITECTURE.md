@@ -130,7 +130,22 @@ These layers will be introduced gradually and should fit into the existing modul
 
 After each milestone, the architecture should be reviewed and frozen before implementation continues. This helps preserve consistency and reduces rework as the system grows.
 
-## 11. Current Status
+## 11. Access Control Foundation
+
+A local role-based access model has been introduced to prepare the platform for future owner control, premium-user access, and team collaboration workflows. The foundation is intentionally deterministic and does not add authentication, UI, persistence, or external integrations.
+
+The current access model defines the following roles:
+
+- owner
+- admin
+- manager
+- editor
+- viewer
+- premium_user
+
+It also defines permission checks for project operations, agent execution, prospect management, approvals, team coordination, billing controls, and reporting exports. This layer will support future SaaS expansion without changing unrelated business logic.
+
+## 12. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.

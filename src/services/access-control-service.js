@@ -1,0 +1,90 @@
+const ROLE_PERMISSIONS = {
+  owner: [
+    'create_project',
+    'view_project',
+    'update_project',
+    'delete_project',
+    'run_planner_agent',
+    'run_discovery_engine',
+    'import_prospects',
+    'score_prospects',
+    'approve_outreach',
+    'manage_team',
+    'manage_billing',
+    'export_reports'
+  ],
+  admin: [
+    'create_project',
+    'view_project',
+    'update_project',
+    'delete_project',
+    'run_planner_agent',
+    'run_discovery_engine',
+    'import_prospects',
+    'score_prospects',
+    'approve_outreach',
+    'manage_team',
+    'export_reports'
+  ],
+  manager: [
+    'view_project',
+    'update_project',
+    'run_planner_agent',
+    'run_discovery_engine',
+    'import_prospects',
+    'score_prospects',
+    'approve_outreach',
+    'export_reports'
+  ],
+  editor: [
+    'view_project',
+    'update_project',
+    'import_prospects',
+    'score_prospects',
+    'export_reports'
+  ],
+  viewer: [
+    'view_project'
+  ],
+  premium_user: [
+    'view_project',
+    'run_planner_agent',
+    'run_discovery_engine',
+    'import_prospects',
+    'score_prospects',
+    'export_reports'
+  ]
+};
+
+export class AccessControlService {
+  constructor({ roles = ROLE_PERMISSIONS } = {}) {
+    this.roles = roles;
+  }
+
+  hasPermission(role, permission) {
+    if (typeof role !== 'string' || role.trim() === '') {
+      return false;
+    }
+
+    const normalizedRole = role.trim().toLowerCase();
+    const permissions = this.roles[normalizedRole] || [];
+    return permissions.includes(permission);
+  }
+
+  requirePermission(role, permission) {
+    if (!this.hasPermission(role, permission)) {
+      throw new Error(`Role ${role} does not have permission: ${permission}`);
+    }
+
+    return true;
+  }
+
+  listPermissions(role) {
+    if (typeof role !== 'string' || role.trim() === '') {
+      return [];
+    }
+
+    const normalizedRole = role.trim().toLowerCase();
+    return [...(this.roles[normalizedRole] || [])].sort((left, right) => left.localeCompare(right));
+  }
+}
