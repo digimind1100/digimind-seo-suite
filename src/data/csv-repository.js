@@ -47,7 +47,30 @@ export class CsvRepository {
   }
 
   parseLine(line) {
-    const values = line.split(',');
+    const values = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let index = 0; index < line.length; index += 1) {
+      const char = line[index];
+
+      if (char === '"') {
+        if (inQuotes && line[index + 1] === '"') {
+          current += '"';
+          index += 1;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (char === ',' && !inQuotes) {
+        values.push(current);
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+
+    values.push(current);
+
     const record = {};
 
     this.headers.forEach((header, index) => {
@@ -58,6 +81,18 @@ export class CsvRepository {
   }
 
   serializeRecord(record) {
-    return this.headers.map((header) => record[header] ?? '').join(',');
+    return this.headers.map((header) => this.escapeCell(record[header] ?? '')).join(',');
+  }
+
+  escapeCell(value) {
+    if (typeof value !== 'string') {
+      return '';
+    }
+
+    if (value.includes(',') || value.includes('"') || value.includes('\n')) {
+      return `"${value.replace(/"/g, '""')}"`;
+    }
+
+    return value;
   }
 }

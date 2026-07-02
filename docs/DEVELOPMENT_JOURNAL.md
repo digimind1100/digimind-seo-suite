@@ -87,6 +87,8 @@ Centralized configuration was also started to support commercial multi-project s
 
 Measurable SEO goals were also added to support strategy planning and reporting. Projects can now carry structured goal targets that are validated locally and normalized for future planner and reporting workflows.
 
+Planner Agent now uses Project Context and SEO Goals so strategy planning can be driven by saved Project records and target metrics rather than loosely supplied input alone.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

@@ -165,7 +165,11 @@ The first concrete integration connects ProspectScoringService to scoring config
 
 A measurable SEO goals layer has been added so every Project can carry structured targets for traffic, backlinks, authority, keywords, country, and timeframe. The goals are validated and normalized when a project is created, and the service is kept modular so future Planner Agent and Reporting Engine workflows can reuse it without changing unrelated business logic.
 
-## 16. Current Status
+## 16. Planner Agent + Project Goals Flow
+
+The Planner Agent now uses Project Context and measurable SEO goals to generate a strategy based on the saved project record rather than loose input only. It reads project identity and goal data, builds a structured planning output with monthly targets, weekly execution steps, discovery categories, backlink and keyword plans, and a recommended next agent, while also surfacing structured warnings when goals are missing.
+
+## 17. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
