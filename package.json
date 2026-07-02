@@ -22,7 +22,8 @@
     "demo:config": "node src/config/config-demo.js",
     "demo:seo-goals": "node src/services/seo-goals-demo.js",
     "demo:planner-project-goals": "node src/agents/planner/demo.js",
-    "demo:reporting": "node src/services/reporting-demo.js"
+    "demo:reporting": "node src/services/reporting-demo.js",
+    "demo:workflow": "node src/workflows/seo-strategy-workflow-demo.js"
   },
   "keywords": [
     "seo",

@@ -173,7 +173,11 @@ The Planner Agent now uses Project Context and measurable SEO goals to generate 
 
 A deterministic reporting layer has been added so project status, SEO goals, prospects, scoring, and planner output can be composed into structured JSON and plain-text summaries. The service is intentionally independent so it can later support dashboards, PDF reports, and client-ready email reports without changing the underlying business logic.
 
-## 18. Current Status
+## 18. Workflow Engine Foundation
+
+A deterministic workflow layer has been added so multiple SEO steps can run in sequence for a project while sharing context, recording skipped steps, stopping on failure, and returning structured results. The engine is modular so future workflows can support browser automation, AI planning, outreach approval, and scheduled reporting without changing the core orchestration model.
+
+## 19. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.

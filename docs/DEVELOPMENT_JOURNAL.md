@@ -91,6 +91,8 @@ Planner Agent now uses Project Context and SEO Goals so strategy planning can be
 
 A Reporting Engine foundation was also added to support future dashboards and client reporting. It composes deterministic project, goal, prospect, scoring, and planner data into structured JSON summaries and plain-text output.
 
+Workflow orchestration was added to support multi-step SEO execution. The new workflow engine runs ordered steps with shared context, records skips and warnings, and can be extended for future approval and automation stages.
+
 ---
 
 ## Milestone 3 — Project Vision Revision
