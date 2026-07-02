@@ -169,7 +169,11 @@ A measurable SEO goals layer has been added so every Project can carry structure
 
 The Planner Agent now uses Project Context and measurable SEO goals to generate a strategy based on the saved project record rather than loose input only. It reads project identity and goal data, builds a structured planning output with monthly targets, weekly execution steps, discovery categories, backlink and keyword plans, and a recommended next agent, while also surfacing structured warnings when goals are missing.
 
-## 17. Current Status
+## 17. Reporting Engine Foundation
+
+A deterministic reporting layer has been added so project status, SEO goals, prospects, scoring, and planner output can be composed into structured JSON and plain-text summaries. The service is intentionally independent so it can later support dashboards, PDF reports, and client-ready email reports without changing the underlying business logic.
+
+## 18. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.

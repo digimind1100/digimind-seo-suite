@@ -89,6 +89,8 @@ Measurable SEO goals were also added to support strategy planning and reporting.
 
 Planner Agent now uses Project Context and SEO Goals so strategy planning can be driven by saved Project records and target metrics rather than loosely supplied input alone.
 
+A Reporting Engine foundation was also added to support future dashboards and client reporting. It composes deterministic project, goal, prospect, scoring, and planner data into structured JSON summaries and plain-text output.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

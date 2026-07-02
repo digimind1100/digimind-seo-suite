@@ -21,7 +21,8 @@
     "demo:project-context": "node src/orchestrator/project-context-demo.js",
     "demo:config": "node src/config/config-demo.js",
     "demo:seo-goals": "node src/services/seo-goals-demo.js",
-    "demo:planner-project-goals": "node src/agents/planner/demo.js"
+    "demo:planner-project-goals": "node src/agents/planner/demo.js",
+    "demo:reporting": "node src/services/reporting-demo.js"
   },
   "keywords": [
     "seo",
