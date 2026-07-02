@@ -17,7 +17,8 @@
     "demo:prospect-scoring": "node src/services/scoring-demo.js",
     "demo:discovery-engine": "node src/discovery/demo.js",
     "demo:access-control": "node src/services/access-control-demo.js",
-    "demo:projects": "node src/services/project-demo.js"
+    "demo:projects": "node src/services/project-demo.js",
+    "demo:project-context": "node src/orchestrator/project-context-demo.js"
   },
   "keywords": [
     "seo",

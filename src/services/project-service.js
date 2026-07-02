@@ -112,6 +112,15 @@ export class ProjectService {
     return this.repository.findByDomain(normalizedDomain);
   }
 
+  async findProjectById(id) {
+    if (typeof id !== 'string' || id.trim() === '') {
+      return null;
+    }
+
+    const projects = await this.repository.listProjects();
+    return projects.find((project) => project.id === id) || null;
+  }
+
   async updateProjectStatus(domain, status) {
     if (!ALLOWED_PROJECT_STATUSES.includes(status)) {
       throw new Error(`Invalid project status: ${status}`);

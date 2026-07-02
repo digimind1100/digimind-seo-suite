@@ -81,6 +81,8 @@ A local access control foundation was started to support future commercial SaaS 
 
 A Project Model foundation was also added to support commercial multi-project SEO workflows. The implementation stays local and deterministic, with a service layer and CSV-backed repository that can be replaced later without affecting surrounding architecture.
 
+Agents can now run against saved Project records through a Project Context flow in the orchestrator. This prepares the system for future multi-project SEO execution while keeping the runtime deterministic and local.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

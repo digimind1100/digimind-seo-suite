@@ -1,6 +1,7 @@
 export class SeoOrchestrator {
-  constructor({ context = {} } = {}) {
+  constructor({ context = {}, projectService } = {}) {
     this.agents = new Map();
+    this.projectService = projectService;
     this.context = this.createContext(context);
   }
 
@@ -66,6 +67,54 @@ export class SeoOrchestrator {
       input,
       context: resolvedContext,
       output: await agent.run(input, resolvedContext)
+    };
+  }
+
+  async executeProjectAgent(name, options = {}) {
+    const { projectDomain, projectId, input = {}, context = {} } = options;
+
+    if (!this.projectService || typeof this.projectService !== 'object') {
+      return {
+        success: false,
+        error: {
+          code: 'PROJECT_SERVICE_NOT_CONFIGURED',
+          message: 'A project service is required to execute agents with project context.'
+        }
+      };
+    }
+
+    let project = null;
+
+    if (typeof projectId === 'string' && projectId.trim() !== '') {
+      project = await this.projectService.findProjectById?.(projectId);
+    } else if (typeof projectDomain === 'string' && projectDomain.trim() !== '') {
+      project = await this.projectService.findProjectByDomain(projectDomain);
+    }
+
+    if (!project) {
+      return {
+        success: false,
+        error: {
+          code: 'PROJECT_NOT_FOUND',
+          message: `No project found for domain or id: ${projectDomain || projectId || 'unknown'}`
+        }
+      };
+    }
+
+    const projectContext = this.createContext({
+      ...context,
+      project,
+      projectService: this.projectService
+    });
+
+    const result = await this.executeAgent(name, input, projectContext);
+
+    return {
+      success: true,
+      agent: result.agent,
+      context: result.context,
+      output: result.output,
+      project
     };
   }
 }

@@ -106,62 +106,52 @@ export class BacklinkAgent extends BaseAgent {
   validateInput(input) {
     const validated = super.validateInput(input);
 
-    const requiredFields = ['projectName', 'website', 'keywords', 'targetCountry', 'niche'];
+    const requiredFields = ['keywords'];
     const missingFields = requiredFields.filter((field) => !(field in validated));
 
     if (missingFields.length > 0) {
       throw new Error(`BacklinkAgent is missing required fields: ${missingFields.join(', ')}`);
     }
 
-    if (typeof validated.projectName !== 'string' || validated.projectName.trim() === '') {
-      throw new Error('projectName must be a non-empty string.');
-    }
-
-    if (typeof validated.website !== 'string' || validated.website.trim() === '') {
-      throw new Error('website must be a non-empty string.');
-    }
-
     if (!Array.isArray(validated.keywords) || validated.keywords.length === 0) {
       throw new Error('keywords must be a non-empty array.');
-    }
-
-    if (typeof validated.targetCountry !== 'string' || validated.targetCountry.trim() === '') {
-      throw new Error('targetCountry must be a non-empty string.');
-    }
-
-    if (typeof validated.niche !== 'string' || validated.niche.trim() === '') {
-      throw new Error('niche must be a non-empty string.');
-    }
-
-    if (validated.competitors !== undefined && !Array.isArray(validated.competitors)) {
-      throw new Error('competitors must be an array when provided.');
     }
 
     return validated;
   }
 
   async execute(input, context = {}) {
+    const project = context?.project || null;
+    const normalizedInput = {
+      projectName: input.projectName || project?.projectName || 'Untitled Project',
+      website: input.website || project?.websiteUrl || 'https://example.com',
+      keywords: input.keywords || [],
+      targetCountry: input.targetCountry || project?.targetCountry || 'Global',
+      niche: input.niche || project?.industry || 'general SEO',
+      competitors: input.competitors || project?.competitors || []
+    };
+
     const baseResult = {
       projectSummary: {
-        projectName: input.projectName,
-        website: input.website,
-        targetCountry: input.targetCountry,
-        niche: input.niche,
-        seedKeywords: input.keywords,
-        competitors: input.competitors || []
+        projectName: normalizedInput.projectName,
+        website: normalizedInput.website,
+        targetCountry: normalizedInput.targetCountry,
+        niche: normalizedInput.niche,
+        seedKeywords: normalizedInput.keywords,
+        competitors: normalizedInput.competitors
       },
       opportunityPlan: opportunityCategories.map((category) => ({
         category,
-        searchQueries: buildSearchQueries(input, category),
+        searchQueries: buildSearchQueries(normalizedInput, category),
         priorityScore: buildPriority(category)
       })),
-      weeklyExecutionPlan: buildWeeklyPlan(input),
+      weeklyExecutionPlan: buildWeeklyPlan(normalizedInput),
       riskNotes: buildRiskNotes(),
       nextRecommendedAction: 'Create outreach templates and prepare a target list for the highest-priority categories.'
     };
 
     if (context?.prospectService && typeof context.prospectService.createProspect === 'function') {
-      const normalizedProjectName = input.projectName.toLowerCase().replace(/[^a-z0-9]+/g, '');
+      const normalizedProjectName = normalizedInput.projectName.toLowerCase().replace(/[^a-z0-9]+/g, '');
       const prospectCandidates = [
         {
           websiteUrl: `https://www.${normalizedProjectName}.com`,

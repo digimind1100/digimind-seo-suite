@@ -151,7 +151,11 @@ A generic project model has been introduced to support multi-project SEO workflo
 
 The current project model includes fields for organization, project identity, domain, URL, market context, competitors, goals, status, and timestamps. This foundation keeps project management modular and reusable across future commercial and team-oriented use cases.
 
-## 13. Current Status
+## 13. Project Context Flow
+
+A Project Context flow has been added so orchestrated agents can receive a normalized saved project from the Project Service. The orchestrator resolves a project by domain or identifier, attaches it to the agent context, and passes that context into the agent run. This keeps multi-project execution modular and makes future workflow expansion straightforward without hardcoding specific customers or projects.
+
+## 14. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
