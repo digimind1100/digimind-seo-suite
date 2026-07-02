@@ -85,6 +85,8 @@ Agents can now run against saved Project records through a Project Context flow 
 
 Centralized configuration was also started to support commercial multi-project scalability. The initial layer introduces local config files and a ConfigService that can be extended for future provider, agent, and workflow settings.
 
+Measurable SEO goals were also added to support strategy planning and reporting. Projects can now carry structured goal targets that are validated locally and normalized for future planner and reporting workflows.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

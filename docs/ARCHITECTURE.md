@@ -161,7 +161,11 @@ A centralized configuration layer has been introduced to keep platform settings 
 
 The first concrete integration connects ProspectScoringService to scoring configuration defaults so scoring behavior can be adjusted without changing business logic.
 
-## 15. Current Status
+## 15. Project SEO Goals Foundation
+
+A measurable SEO goals layer has been added so every Project can carry structured targets for traffic, backlinks, authority, keywords, country, and timeframe. The goals are validated and normalized when a project is created, and the service is kept modular so future Planner Agent and Reporting Engine workflows can reuse it without changing unrelated business logic.
+
+## 16. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.

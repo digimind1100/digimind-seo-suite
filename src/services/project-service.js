@@ -1,4 +1,5 @@
 import { ProjectRepository } from '../data/project-repository.js';
+import { SeoGoalsService } from './seo-goals-service.js';
 
 const ALLOWED_PROJECT_STATUSES = ['active', 'paused', 'archived'];
 const DEFAULT_STATUS = 'active';
@@ -35,8 +36,9 @@ function normalizeUrl(url) {
 }
 
 export class ProjectService {
-  constructor({ repository } = {}) {
+  constructor({ repository, seoGoalsService } = {}) {
     this.repository = repository || new ProjectRepository();
+    this.seoGoalsService = seoGoalsService || new SeoGoalsService();
   }
 
   validateProjectData(project) {
@@ -64,6 +66,7 @@ export class ProjectService {
     const domain = normalizeDomain(project.domain);
     const websiteUrl = normalizeUrl(project.websiteUrl);
     const status = project.status && ALLOWED_PROJECT_STATUSES.includes(project.status) ? project.status : DEFAULT_STATUS;
+    const goals = project.goals ? this.seoGoalsService.normalizeGoals(project.goals) : null;
 
     return {
       ...project,
@@ -76,7 +79,7 @@ export class ProjectService {
       language: project.language.trim(),
       targetCountry: project.targetCountry.trim(),
       competitors: Array.isArray(project.competitors) ? project.competitors.filter(Boolean) : [],
-      goals: Array.isArray(project.goals) ? project.goals.filter(Boolean) : [],
+      goals,
       status,
       createdAt: project.createdAt || now,
       updatedAt: project.updatedAt || now

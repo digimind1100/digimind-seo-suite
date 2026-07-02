@@ -78,7 +78,7 @@ export class ProjectRepository {
     return {
       ...project,
       competitors: Array.isArray(project.competitors) ? project.competitors.join('|') : '',
-      goals: Array.isArray(project.goals) ? project.goals.join('|') : ''
+      goals: this.serializeGoals(project.goals)
     };
   }
 
@@ -86,8 +86,29 @@ export class ProjectRepository {
     return {
       ...project,
       competitors: this.parseArray(project.competitors),
-      goals: this.parseArray(project.goals)
+      goals: this.parseGoals(project.goals)
     };
+  }
+
+  serializeGoals(goals) {
+    if (!goals || typeof goals !== 'object' || Array.isArray(goals)) {
+      return '';
+    }
+
+    return JSON.stringify(goals);
+  }
+
+  parseGoals(value) {
+    if (!value || typeof value !== 'string' || value.trim() === '') {
+      return null;
+    }
+
+    try {
+      const parsed = JSON.parse(value);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
   }
 
   parseArray(value) {
@@ -120,7 +141,7 @@ export class ProjectRepository {
       language: project.language || '',
       targetCountry: project.targetCountry || '',
       competitors: Array.isArray(project.competitors) ? project.competitors.join('|') : '',
-      goals: Array.isArray(project.goals) ? project.goals.join('|') : '',
+      goals: project.goals && typeof project.goals === 'object' && !Array.isArray(project.goals) ? project.goals : null,
       status: ALLOWED_PROJECT_STATUSES.includes(project.status) ? project.status : 'active',
       createdAt: project.createdAt || now,
       updatedAt: project.updatedAt || now
