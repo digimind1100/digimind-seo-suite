@@ -1,3 +1,5 @@
+import { scoringConfig } from '../config/scoring.config.js';
+
 const HIGH_RELEVANCE_CATEGORIES = new Set([
   'guest_post',
   'resource_page',
@@ -83,8 +85,9 @@ function clamp(value, min, max) {
 }
 
 export class ProspectScoringService {
-  constructor() {
+  constructor({ scoring = scoringConfig } = {}) {
     this.name = 'ProspectScoringService';
+    this.scoringConfig = scoring;
   }
 
   scoreProspect(prospect) {
@@ -96,7 +99,8 @@ export class ProspectScoringService {
     const priority = normalizeCategory(prospect.priority);
     const notes = normalizeCategory(prospect.notes || '');
 
-    let relevanceScore = 3;
+    const defaults = this.scoringConfig?.defaults || {};
+    let relevanceScore = Number(defaults.relevanceScore ?? 3);
 
     if (HIGH_RELEVANCE_CATEGORIES.has(category)) {
       relevanceScore = 9;
@@ -106,37 +110,43 @@ export class ProspectScoringService {
       relevanceScore = 5;
     }
 
-    let authorityPotentialScore = 4;
+    let authorityPotentialScore = Number(defaults.authorityPotentialScore ?? 4);
     if (HIGH_AUTHORITY_CATEGORIES.has(category)) {
       authorityPotentialScore = 8;
     } else if (category.includes('directory')) {
       authorityPotentialScore = 5;
     }
 
-    let easeScore = 4;
+    let easeScore = Number(defaults.easeScore ?? 4);
     if (HIGH_EASE_CATEGORIES.has(category)) {
       easeScore = 8;
     } else if (category.includes('community')) {
       easeScore = 6;
     }
 
-    let spamRiskScore = 2;
+    let spamRiskScore = Number(defaults.spamRiskScore ?? 2);
     if (HIGH_SPAM_RISK_CATEGORIES.has(category)) {
       spamRiskScore = 9;
     } else if (category.includes('spam')) {
       spamRiskScore = 7;
     }
 
+    const weights = this.scoringConfig?.weights || {};
+    const boosts = this.scoringConfig?.boosts || {};
+
     if (priority === 'high') {
-      relevanceScore = Math.min(10, relevanceScore + 1);
+      relevanceScore = Math.min(10, relevanceScore + Number(boosts.highPriority ?? 1));
     }
 
     if (notes.includes('spam')) {
-      spamRiskScore = Math.min(10, spamRiskScore + 2);
+      spamRiskScore = Math.min(10, spamRiskScore + Number(boosts.spamPenalty ?? 2));
     }
 
     const finalPriorityScore = Math.round(
-      (relevanceScore * 0.4 + authorityPotentialScore * 0.25 + easeScore * 0.2 + (10 - spamRiskScore) * 0.15) * 10
+      (relevanceScore * Number(weights.relevance ?? 0.4)
+        + authorityPotentialScore * Number(weights.authority ?? 0.25)
+        + easeScore * Number(weights.ease ?? 0.2)
+        + (10 - spamRiskScore) * Number(weights.spam ?? 0.15)) * 10
     );
 
     return {

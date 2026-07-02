@@ -83,6 +83,8 @@ A Project Model foundation was also added to support commercial multi-project SE
 
 Agents can now run against saved Project records through a Project Context flow in the orchestrator. This prepares the system for future multi-project SEO execution while keeping the runtime deterministic and local.
 
+Centralized configuration was also started to support commercial multi-project scalability. The initial layer introduces local config files and a ConfigService that can be extended for future provider, agent, and workflow settings.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

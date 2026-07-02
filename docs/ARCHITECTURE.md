@@ -155,7 +155,13 @@ The current project model includes fields for organization, project identity, do
 
 A Project Context flow has been added so orchestrated agents can receive a normalized saved project from the Project Service. The orchestrator resolves a project by domain or identifier, attaches it to the agent context, and passes that context into the agent run. This keeps multi-project execution modular and makes future workflow expansion straightforward without hardcoding specific customers or projects.
 
-## 14. Current Status
+## 14. Configuration System Foundation
+
+A centralized configuration layer has been introduced to keep platform settings modular and easy to expand. The initial foundation includes project, agent, scoring, access-control, and discovery configuration files, plus a ConfigService that can load sections, retrieve values by key, validate required sections, and return structured errors for missing configuration.
+
+The first concrete integration connects ProspectScoringService to scoring configuration defaults so scoring behavior can be adjusted without changing business logic.
+
+## 15. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
