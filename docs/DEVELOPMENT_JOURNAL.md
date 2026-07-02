@@ -93,6 +93,8 @@ A Reporting Engine foundation was also added to support future dashboards and cl
 
 Workflow orchestration was added to support multi-step SEO execution. The new workflow engine runs ordered steps with shared context, records skips and warnings, and can be extended for future approval and automation stages.
 
+Approval workflow was added to protect external SEO actions and preserve owner control. The new approval service stores approval requests locally, validates permissions, and supports pending, approved, rejected, and cancelled states for future automation and outreach workflows.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

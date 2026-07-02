@@ -177,7 +177,11 @@ A deterministic reporting layer has been added so project status, SEO goals, pro
 
 A deterministic workflow layer has been added so multiple SEO steps can run in sequence for a project while sharing context, recording skipped steps, stopping on failure, and returning structured results. The engine is modular so future workflows can support browser automation, AI planning, outreach approval, and scheduled reporting without changing the core orchestration model.
 
-## 19. Current Status
+## 19. Human Approval Foundation
+
+A deterministic approval layer has been added so sensitive SEO actions can be gated by local approval requests before any external or risky automation proceeds. The service stores requests in a local CSV-backed repository, validates required permissions via the existing access-control model, and supports pending, approved, rejected, and cancelled states for future UI, browser automation, or outreach orchestration flows.
+
+## 20. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
