@@ -79,6 +79,8 @@ This milestone is intentionally limited to planning and structure. No scraping, 
 
 A local access control foundation was started to support future commercial SaaS workflows, owner control, premium-user access, and team collaboration. Authentication, billing implementation, and UI are not included in this step.
 
+A Project Model foundation was also added to support commercial multi-project SEO workflows. The implementation stays local and deterministic, with a service layer and CSV-backed repository that can be replaced later without affecting surrounding architecture.
+
 ---
 
 ## Milestone 3 — Project Vision Revision

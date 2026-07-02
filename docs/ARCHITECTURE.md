@@ -145,7 +145,13 @@ The current access model defines the following roles:
 
 It also defines permission checks for project operations, agent execution, prospect management, approvals, team coordination, billing controls, and reporting exports. This layer will support future SaaS expansion without changing unrelated business logic.
 
-## 12. Current Status
+## 12. Project Model Foundation
+
+A generic project model has been introduced to support multi-project SEO workflows for any website or company. The model is intentionally local and deterministic, with a service layer and CSV-backed repository that can later be replaced by a database-backed implementation without changing the public service interface.
+
+The current project model includes fields for organization, project identity, domain, URL, market context, competitors, goals, status, and timestamps. This foundation keeps project management modular and reusable across future commercial and team-oriented use cases.
+
+## 13. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
