@@ -1,7 +1,8 @@
 export class WorkflowEngine {
-  constructor({ name = 'WorkflowEngine', steps = [] } = {}) {
+  constructor({ name = 'WorkflowEngine', steps = [], taskService } = {}) {
     this.name = name;
     this.steps = Array.isArray(steps) ? steps : [];
+    this.taskService = taskService || null;
   }
 
   defineWorkflow({ name, steps }) {
@@ -20,8 +21,22 @@ export class WorkflowEngine {
       name: definition.name || 'unnamed-step',
       handler: definition.handler,
       skipIf: definition.skipIf || null,
-      requires: Array.isArray(definition.requires) ? definition.requires : []
+      requires: Array.isArray(definition.requires) ? definition.requires : [],
+      taskDefinition: definition.taskDefinition || null,
+      taskBuilder: typeof definition.taskBuilder === 'function' ? definition.taskBuilder : null
     };
+  }
+
+  async createTask(taskDefinition, workflowContext = {}) {
+    if (!this.taskService || typeof this.taskService.createTask !== 'function') {
+      throw new Error('WorkflowEngine requires a taskService to create tasks.');
+    }
+
+    const normalizedTask = typeof taskDefinition === 'function'
+      ? taskDefinition(workflowContext)
+      : taskDefinition;
+
+    return this.taskService.createTask(normalizedTask);
   }
 
   async runWorkflow(input = {}, context = {}) {
@@ -31,7 +46,15 @@ export class WorkflowEngine {
         name: this.name,
         stepCount: this.steps.length
       },
-      steps: []
+      steps: [],
+      taskService: this.taskService,
+      createdTasks: []
+    };
+
+    workflowContext.createTask = async (taskDefinition) => {
+      const createdTask = await this.createTask(taskDefinition, workflowContext);
+      workflowContext.createdTasks.push(createdTask.task || createdTask);
+      return createdTask;
     };
 
     const completedSteps = [];
@@ -61,6 +84,18 @@ export class WorkflowEngine {
 
       try {
         const result = await normalizedStep.handler?.(input, workflowContext);
+
+        if (normalizedStep.taskDefinition || typeof normalizedStep.taskBuilder === 'function') {
+          const taskDefinition = typeof normalizedStep.taskBuilder === 'function'
+            ? normalizedStep.taskBuilder(input, workflowContext, result)
+            : normalizedStep.taskDefinition;
+
+          if (taskDefinition) {
+            const createdTask = await workflowContext.createTask(taskDefinition);
+            workflowContext.lastCreatedTask = createdTask;
+          }
+        }
+
         completedSteps.push({ name: stepName, result });
         workflowContext.steps.push({ name: stepName, status: 'completed' });
         workflowContext.lastResult = result;

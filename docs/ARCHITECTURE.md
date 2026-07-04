@@ -189,7 +189,16 @@ A deterministic milestone planner service has been added so the platform can rec
 
 A deterministic vertical slice workflow has been added so the platform can exercise a complete local SEO flow for any project: create or load a project, validate goals, run the planner, run discovery, save and score prospects, and generate a report. The workflow is modular so it can later be reused by CLI, dashboard, API, or scheduled automation.
 
-## 22. Current Status
+## 22. Task Management Foundation
+
+A deterministic task management layer has been introduced so SEO workflows can be translated into actionable local work items without introducing UI, authentication, databases, or external services. The foundation is modular and reusable so future Planner Agent, Discovery Engine, Browser Automation, Dashboard, and Reporting Engine components can all create, update, and track work items through a shared TaskService.
+
+The initial task model includes fields for project ownership, workflow linkage, task title and description, category, priority, status, assignee role, estimate, due date, dependencies, source agent, and timestamps. The service validates input locally, prevents duplicate work items for the same project, supports filtering by status or category, updates task state, and calculates completion percentages for a project.
+
+The workflow engine can now optionally create tasks as part of workflow execution, which keeps task generation coupled to workflow execution without forcing unrelated services to depend on UI or external systems.
+
+## 23. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
+v0.3 Task Management Foundation is in progress.

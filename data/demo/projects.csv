@@ -1,0 +1,2 @@
+id,organizationName,projectName,domain,websiteUrl,industry,language,targetCountry,competitors,goals,status,createdAt,updatedAt
+project-1783150774225-6d0d17,Demo Agency,Demo SEO Campaign,demo-seo.local,https://demo-seo.local/,Technology,English,United States,,"{""targetMonthlyTraffic"":1200,""targetMonthlyBacklinks"":20,""targetAuthorityScore"":45,""targetKeywords"":[""seo automation"",""local seo""],""targetCountry"":""United States"",""timeframeMonths"":3}",active,2026-07-04T07:39:34.221Z,2026-07-04T07:39:34.221Z
