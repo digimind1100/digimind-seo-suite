@@ -159,4 +159,21 @@ export class TaskService {
       totalCount: projectTasks.length
     };
   }
+
+  async dispatchTask(task, registry, context = {}) {
+    const normalizedTask = typeof task === 'string' ? await this.repository.findById(task) : task;
+    if (!normalizedTask) {
+      throw new Error('Task not found.');
+    }
+
+    const result = registry.dispatch(normalizedTask, context);
+    const updatedTask = await this.repository.updateStatus(normalizedTask.id, 'completed');
+
+    return {
+      success: true,
+      task: updatedTask,
+      worker: result.worker,
+      result: result.result
+    };
+  }
 }

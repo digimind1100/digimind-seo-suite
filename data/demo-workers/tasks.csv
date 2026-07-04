@@ -1,0 +1,4 @@
+id,projectId,workflowId,title,description,category,priority,status,assignedRole,estimatedHours,dueDate,dependencies,sourceAgent,createdAt,updatedAt
+task-1783151386876-592d57,project-1,workflow-1,Draft keyword plan,Plan target keywords.,planning,high,completed,manager,2,2026-07-10,,planner,2026-07-04T07:49:46.875Z,2026-07-04T07:49:46.940Z
+task-1783151386900-e15fcf,project-1,workflow-1,Compile discovery list,Prepare discovery opportunities.,discovery,medium,completed,editor,3,2026-07-11,,discovery,2026-07-04T07:49:46.899Z,2026-07-04T07:49:46.945Z
+task-1783151386915-d066a0,project-1,workflow-1,Create reporting summary,Prepare weekly reporting.,reporting,low,completed,manager,1,2026-07-12,,reporting,2026-07-04T07:49:46.915Z,2026-07-04T07:49:46.955Z

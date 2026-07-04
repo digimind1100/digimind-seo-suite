@@ -127,3 +127,28 @@ This milestone remains intentionally local and deterministic. The implementation
 Workflow-to-Execution Integration
 
 The next milestone will focus on expanding workflow execution so more specialized SEO actions can be converted into tracked tasks and routed through future automation layers.
+
+---
+
+## Milestone 3 — Worker Framework Started
+
+Date:
+2026-07-04
+
+Version:
+v0.3.1
+
+### Objective
+
+Introduce a deterministic worker framework so SEO tasks can be executed by specialized local workers while keeping the architecture ready for future automation.
+
+### Current Focus
+
+- Add a common Worker interface with validation, execution, and result reporting
+- Add a WorkerRegistry to register, list, find, and dispatch tasks by category
+- Introduce sample Planning, Discovery, and Reporting workers that simulate execution locally
+- Connect TaskService dispatching to the new worker registry without introducing browser automation or external integrations
+
+### Notes
+
+The worker layer remains intentionally local and deterministic. It is designed to support future automation, workflow routing, and richer execution engines without changing the core service contracts.

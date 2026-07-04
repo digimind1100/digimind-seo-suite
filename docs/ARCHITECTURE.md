@@ -197,7 +197,13 @@ The initial task model includes fields for project ownership, workflow linkage, 
 
 The workflow engine can now optionally create tasks as part of workflow execution, which keeps task generation coupled to workflow execution without forcing unrelated services to depend on UI or external systems.
 
-## 23. Current Status
+## 23. Worker Layer Foundation
+
+A deterministic worker layer has been introduced so task execution can be delegated to specialized local workers without adding browser automation, external APIs, AI services, or UI. The foundation is intentionally simple and modular so future automation and orchestration layers can route work to the correct worker based on task category.
+
+The worker layer defines a common interface with worker name, supported categories, task validation, execution, and result reporting. A WorkerRegistry supports registration, listing, category lookup, and task dispatch. The initial sample workers cover planning, discovery, and reporting tasks and simulate execution locally for future expansion.
+
+## 24. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
