@@ -28,7 +28,8 @@
     "demo:milestone-planner": "node src/services/milestone-planner-demo.js",
     "demo:vertical-slice": "node src/workflows/vertical-slice-demo.js",
     "demo:tasks": "node src/services/task-demo.js",
-    "demo:workers": "node src/workers/worker-demo.js"
+    "demo:workers": "node src/workers/worker-demo.js",
+    "demo:task-approval": "node src/services/task-approval-demo.js"
   },
   "keywords": [
     "seo",

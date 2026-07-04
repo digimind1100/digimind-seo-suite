@@ -152,3 +152,5 @@ Introduce a deterministic worker framework so SEO tasks can be executed by speci
 ### Notes
 
 The worker layer remains intentionally local and deterministic. It is designed to support future automation, workflow routing, and richer execution engines without changing the core service contracts.
+
+Sensitive task execution is now protected by the approval workflow. Outreach, directory submission, guest-post, browser automation, and external API tasks are routed through local approval requests before any worker execution is allowed.

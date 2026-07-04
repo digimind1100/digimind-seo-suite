@@ -203,7 +203,11 @@ A deterministic worker layer has been introduced so task execution can be delega
 
 The worker layer defines a common interface with worker name, supported categories, task validation, execution, and result reporting. A WorkerRegistry supports registration, listing, category lookup, and task dispatch. The initial sample workers cover planning, discovery, and reporting tasks and simulate execution locally for future expansion.
 
-## 24. Current Status
+## 24. Task Approval Flow
+
+A local approval workflow has been added so sensitive SEO tasks cannot execute directly. Before a worker is allowed to run a task in categories such as outreach, directory submission, guest post, browser automation, or external API action, the system creates a local approval request, marks the task as waiting for approval, and blocks worker execution. This keeps the flow deterministic and modular while preparing the platform for future UI approval or rejection steps without changing the core service interfaces.
+
+## 25. Current Status
 
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.

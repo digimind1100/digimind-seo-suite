@@ -1,16 +1,19 @@
 import { TaskRepository } from '../data/task-repository.js';
 import { TASK_CATEGORIES, TASK_STATUSES } from '../models/task.js';
+import { ApprovalService } from './approval-service.js';
 
 const ALLOWED_TASK_CATEGORIES = TASK_CATEGORIES;
 const ALLOWED_TASK_STATUSES = TASK_STATUSES;
+const SENSITIVE_TASK_CATEGORIES = ['outreach', 'directory_submission', 'guest_post', 'browser_automation', 'external_api_action'];
 
 function createId() {
   return `task-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
 }
 
 export class TaskService {
-  constructor({ repository } = {}) {
+  constructor({ repository, approvalService } = {}) {
     this.repository = repository || new TaskRepository();
+    this.approvalService = approvalService || new ApprovalService();
   }
 
   validateTaskData(task) {
@@ -160,10 +163,59 @@ export class TaskService {
     };
   }
 
+  requiresApproval(task) {
+    const normalizedTask = task && typeof task === 'object' ? task : null;
+    return Boolean(normalizedTask && SENSITIVE_TASK_CATEGORIES.includes(normalizedTask.category));
+  }
+
+  async markWaitingApproval(taskId) {
+    if (typeof taskId !== 'string' || taskId.trim() === '') {
+      throw new Error('Task id is required.');
+    }
+
+    const updatedTask = await this.repository.updateStatus(taskId, 'waiting_approval');
+    return {
+      success: true,
+      task: updatedTask
+    };
+  }
+
   async dispatchTask(task, registry, context = {}) {
     const normalizedTask = typeof task === 'string' ? await this.repository.findById(task) : task;
     if (!normalizedTask) {
       throw new Error('Task not found.');
+    }
+
+    if (this.requiresApproval(normalizedTask)) {
+      const approvalRequest = await this.approvalService.createApprovalRequest({
+        projectId: normalizedTask.projectId,
+        actionType: normalizedTask.category === 'outreach' ? 'outreach_email' : normalizedTask.category === 'directory_submission' ? 'directory_submission' : normalizedTask.category === 'guest_post' ? 'guest_post_submission' : normalizedTask.category === 'browser_automation' ? 'browser_automation' : 'external_api_action',
+        requestedByRole: normalizedTask.assignedRole || 'editor',
+        requiredPermission: 'approve_sensitive_actions',
+        title: `Approval required: ${normalizedTask.title}`,
+        description: normalizedTask.description,
+        payload: {
+          taskId: normalizedTask.id,
+          projectId: normalizedTask.projectId,
+          category: normalizedTask.category,
+          workflowId: normalizedTask.workflowId
+        }
+      });
+
+      await this.markWaitingApproval(normalizedTask.id);
+
+      return {
+        success: true,
+        pendingApproval: true,
+        task: await this.repository.findById(normalizedTask.id),
+        approvalRequest: approvalRequest.request,
+        worker: null,
+        result: {
+          status: 'pending_approval',
+          message: `Task ${normalizedTask.title} requires approval before execution.`,
+          category: normalizedTask.category
+        }
+      };
     }
 
     const result = registry.dispatch(normalizedTask, context);
@@ -171,6 +223,7 @@ export class TaskService {
 
     return {
       success: true,
+      pendingApproval: false,
       task: updatedTask,
       worker: result.worker,
       result: result.result
