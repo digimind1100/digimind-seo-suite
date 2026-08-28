@@ -159,6 +159,14 @@ Task dispatch now checks for an existing task approval, avoids duplicate request
 
 ---
 
+## Milestone 4 — Real Data Infrastructure
+
+### Search Provider Foundation Started
+
+A reusable SearchProvider contract and SearchProviderRegistry now connect Planner-derived discovery queries to normalized local search results. MockSearchProvider demonstrates deterministic multi-query search, URL/domain deduplication, and opportunity generation without implementing any real vendor API.
+
+---
+
 ## Milestone 3 — First Working Vertical Slice
 
 Status: Completed

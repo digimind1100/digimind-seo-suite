@@ -1,3 +1,5 @@
+import { SearchProviderRegistry } from '../search/search-provider-registry.js';
+
 const DISCOVERY_CATEGORIES = [
   {
     key: 'ai_directories',
@@ -130,9 +132,62 @@ function buildNextActionSuggestions() {
   ];
 }
 
+function getPlannerResult(input) {
+  return input.plannerResult?.result
+    || input.plannerResult?.output?.result
+    || input.plannerOutput?.result
+    || input.plannerOutput?.output?.result
+    || {};
+}
+
+function buildDiscoveryQueries(input) {
+  const plannerResult = getPlannerResult(input);
+  const plannerKeywords = plannerResult.keywordTargetPlan?.keywordPriority
+    || plannerResult.goalContext?.targetKeywords
+    || [];
+  const keywords = input.keywords?.length ? input.keywords : plannerKeywords;
+  const templates = buildQueryTemplates({ ...input, keywords });
+
+  return templates.map((template) => ({
+    category: template.category,
+    query: template.template
+  }));
+}
+
+function deduplicateResults(results) {
+  const seenDomains = new Set();
+  const seenUrls = new Set();
+
+  return results.filter((result) => {
+    const domain = result.domain.toLowerCase();
+    const url = result.url.toLowerCase();
+
+    if (seenDomains.has(domain) || seenUrls.has(url)) {
+      return false;
+    }
+
+    seenDomains.add(domain);
+    seenUrls.add(url);
+    return true;
+  });
+}
+
+function buildOpportunities(results) {
+  return results.map((result) => ({
+    title: result.title,
+    domain: result.domain,
+    url: result.url,
+    category: result.category,
+    source: result.source,
+    query: result.query,
+    notes: result.snippet
+  }));
+}
+
 export class OpportunityDiscoveryEngine {
-  constructor() {
+  constructor({ searchProviderRegistry } = {}) {
     this.name = 'OpportunityDiscoveryEngine';
+    this.searchProviderRegistry = searchProviderRegistry || new SearchProviderRegistry();
   }
 
   plan(input) {
@@ -140,7 +195,29 @@ export class OpportunityDiscoveryEngine {
       throw new Error('Discovery input must be an object.');
     }
 
-    const templates = buildQueryTemplates(input);
+    const templates = buildQueryTemplates({ ...input, keywords: input.keywords?.length ? input.keywords : getPlannerResult(input).keywordTargetPlan?.keywordPriority || [] });
+    const discoveryQueries = buildDiscoveryQueries(input);
+    const searchResults = [];
+    const warnings = [];
+
+    for (const discoveryQuery of discoveryQueries) {
+      try {
+        const results = this.searchProviderRegistry.search(discoveryQuery.query, input.searchOptions || {});
+        searchResults.push(...results.map((result) => ({
+          ...result,
+          category: discoveryQuery.category,
+          query: result.query || discoveryQuery.query
+        })));
+      } catch (error) {
+        warnings.push({
+          code: 'SEARCH_PROVIDER_FAILED',
+          query: discoveryQuery.query,
+          message: error.message
+        });
+      }
+    }
+
+    const normalizedResults = deduplicateResults(searchResults);
 
     return {
       projectSummary: {
@@ -157,10 +234,15 @@ export class OpportunityDiscoveryEngine {
       })),
       searchQueryTemplates: templates,
       exampleGeneratedQueries: buildExampleQueries(templates),
+      discoveryQueries,
+      searchProvider: this.searchProviderRegistry.getDefaultProvider()?.providerName || null,
+      searchResults: normalizedResults,
+      opportunities: buildOpportunities(normalizedResults),
       recommendedProspectFields: buildRecommendedProspectFields(),
       expectedOpportunityTypes: buildExpectedOpportunityTypes(),
       riskWarnings: buildRiskWarnings(),
-      nextActionSuggestions: buildNextActionSuggestions()
+      nextActionSuggestions: buildNextActionSuggestions(),
+      warnings
     };
   }
 }

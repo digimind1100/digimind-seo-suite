@@ -219,6 +219,16 @@ Project → SEO Goals → Planner Agent → Discovery Engine → Task Generation
 
 The vertical-slice workflow composes the existing services with temporary local repositories. Planner and discovery outputs generate tasks and sample prospects; non-sensitive tasks execute immediately, sensitive tasks wait for ApprovalService, and approved or rejected decisions determine whether workers run. ProspectService saves the deterministic discovery results, ProspectScoringService ranks them, and ReportingService produces the final structured report.
 
+## Search Provider Layer
+
+Planner
+→ Discovery Engine
+→ Search Provider Registry
+→ Search Provider
+→ Normalized Search Results
+
+Discovery Engine depends on the SearchProviderRegistry abstraction rather than a vendor. Providers expose availability, query validation, search, and result normalization through the SearchProvider contract. The current MockSearchProvider supplies deterministic local data; future Serper, Google, Bing, Brave Search, DataForSEO, or other providers can be registered without changing discovery logic.
+
 ## 25. Current Status
 
 v0.1 Foundation is complete.

@@ -30,7 +30,8 @@
     "demo:vertical-slice-v2": "node src/workflows/vertical-slice-v2-demo.js",
     "demo:tasks": "node src/services/task-demo.js",
     "demo:workers": "node src/workers/worker-demo.js",
-    "demo:task-approval": "node src/services/task-approval-demo.js"
+    "demo:task-approval": "node src/services/task-approval-demo.js",
+    "demo:search-provider": "node src/search/demo.js"
   },
   "keywords": [
     "seo",
