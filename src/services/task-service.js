@@ -5,6 +5,13 @@ import { ApprovalService } from './approval-service.js';
 const ALLOWED_TASK_CATEGORIES = TASK_CATEGORIES;
 const ALLOWED_TASK_STATUSES = TASK_STATUSES;
 const SENSITIVE_TASK_CATEGORIES = ['outreach', 'directory_submission', 'guest_post', 'browser_automation', 'external_api_action'];
+const APPROVAL_ACTION_TYPES = {
+  outreach: 'outreach_email',
+  directory_submission: 'directory_submission',
+  guest_post: 'guest_post_submission',
+  browser_automation: 'browser_automation',
+  external_api_action: 'external_api_action'
+};
 
 function createId() {
   return `task-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
@@ -187,11 +194,59 @@ export class TaskService {
     }
 
     if (this.requiresApproval(normalizedTask)) {
+      const existingApproval = await this.approvalService.findApprovalRequestByTaskId(normalizedTask.id);
+
+      if (existingApproval.request?.status === 'rejected' || existingApproval.request?.status === 'cancelled') {
+        return {
+          success: false,
+          pendingApproval: false,
+          blocked: true,
+          task: normalizedTask,
+          approvalRequest: existingApproval.request,
+          worker: null,
+          result: {
+            status: existingApproval.request.status,
+            message: `Task ${normalizedTask.title} cannot execute because approval was ${existingApproval.request.status}.`,
+            category: normalizedTask.category
+          }
+        };
+      }
+
+      if (existingApproval.request?.status === 'approved') {
+        const result = registry.dispatch(normalizedTask, { ...context, approvalValidated: true });
+        const updatedTask = await this.repository.updateStatus(normalizedTask.id, 'completed');
+
+        return {
+          success: true,
+          pendingApproval: false,
+          task: updatedTask,
+          approvalRequest: existingApproval.request,
+          worker: result.worker,
+          result: result.result
+        };
+      }
+
+      if (existingApproval.request) {
+        await this.markWaitingApproval(normalizedTask.id);
+        return {
+          success: true,
+          pendingApproval: true,
+          task: await this.repository.findById(normalizedTask.id),
+          approvalRequest: existingApproval.request,
+          worker: null,
+          result: {
+            status: 'pending_approval',
+            message: `Task ${normalizedTask.title} requires approval before execution.`,
+            category: normalizedTask.category
+          }
+        };
+      }
+
       const approvalRequest = await this.approvalService.createApprovalRequest({
         projectId: normalizedTask.projectId,
-        actionType: normalizedTask.category === 'outreach' ? 'outreach_email' : normalizedTask.category === 'directory_submission' ? 'directory_submission' : normalizedTask.category === 'guest_post' ? 'guest_post_submission' : normalizedTask.category === 'browser_automation' ? 'browser_automation' : 'external_api_action',
+        actionType: APPROVAL_ACTION_TYPES[normalizedTask.category],
         requestedByRole: normalizedTask.assignedRole || 'editor',
-        requiredPermission: 'approve_sensitive_actions',
+        requiredPermission: 'approve_outreach',
         title: `Approval required: ${normalizedTask.title}`,
         description: normalizedTask.description,
         payload: {

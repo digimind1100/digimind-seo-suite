@@ -88,6 +88,15 @@ export class ApprovalService {
     };
   }
 
+  async findApprovalRequestByTaskId(taskId) {
+    const requests = await this.repository.list();
+    const request = requests.find((candidate) => candidate.payload?.taskId === taskId) || null;
+    return {
+      success: Boolean(request),
+      request
+    };
+  }
+
   async updateApprovalRequest(id, updates, { role, decisionNote } = {}) {
     const existing = await this.repository.findById(id);
 

@@ -33,6 +33,11 @@ export class WorkerRegistry {
       throw new Error('Task must be an object.');
     }
 
+    const sensitiveCategories = ['outreach', 'directory_submission', 'guest_post', 'browser_automation', 'external_api_action'];
+    if (sensitiveCategories.includes(task.category) && context.approvalValidated !== true) {
+      throw new Error(`Approval is required before dispatching sensitive task ${task.id}.`);
+    }
+
     const worker = this.findWorkerByCategory(task.category);
     if (!worker) {
       throw new Error(`No worker registered for category ${task.category}.`);

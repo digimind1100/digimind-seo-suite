@@ -205,7 +205,13 @@ The worker layer defines a common interface with worker name, supported categori
 
 ## 24. Task Approval Flow
 
+### Task Approval Flow
+
 A local approval workflow has been added so sensitive SEO tasks cannot execute directly. Before a worker is allowed to run a task in categories such as outreach, directory submission, guest post, browser automation, or external API action, the system creates a local approval request, marks the task as waiting for approval, and blocks worker execution. This keeps the flow deterministic and modular while preparing the platform for future UI approval or rejection steps without changing the core service interfaces.
+
+Task → Approval Check → Human Approval (when required) → Worker → Result
+
+TaskService owns the approval decision and request lifecycle. WorkerRegistry rejects sensitive dispatches unless TaskService has confirmed an approved request, so future Browser, Outreach, Guest Post, Directory, and external-action workers cannot bypass ApprovalService.
 
 ## 25. Current Status
 

@@ -1,4 +1,4 @@
-export const TASK_CATEGORIES = ['planning', 'discovery', 'qualification', 'content', 'outreach', 'directory_submission', 'guest_post', 'reporting', 'monitoring', 'optimization'];
+export const TASK_CATEGORIES = ['planning', 'discovery', 'qualification', 'content', 'outreach', 'directory_submission', 'guest_post', 'browser_automation', 'external_api_action', 'reporting', 'monitoring', 'optimization'];
 export const TASK_STATUSES = ['pending', 'ready', 'in_progress', 'waiting_approval', 'completed', 'cancelled'];
 export const TASK_PRIORITIES = ['low', 'medium', 'high', 'urgent'];
 

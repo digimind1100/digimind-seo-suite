@@ -53,7 +53,9 @@ export class ApprovalRequestRepository {
     const updated = {
       ...records[foundIndex],
       ...updates,
-      payload: typeof updates.payload === 'string' ? updates.payload : JSON.stringify(updates.payload || records[foundIndex].payload)
+      payload: Object.prototype.hasOwnProperty.call(updates, 'payload')
+        ? (typeof updates.payload === 'string' ? updates.payload : JSON.stringify(updates.payload || {}))
+        : records[foundIndex].payload
     };
 
     records[foundIndex] = updated;
