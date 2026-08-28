@@ -156,3 +156,11 @@ The worker layer remains intentionally local and deterministic. It is designed t
 Sensitive task execution is now protected by the approval workflow. Outreach, directory submission, guest-post, browser automation, and external API tasks are routed through local approval requests before any worker execution is allowed.
 
 Task dispatch now checks for an existing task approval, avoids duplicate requests, allows execution only after approval, and blocks rejected requests while keeping all logic local and deterministic.
+
+---
+
+## Milestone 3 — First Working Vertical Slice
+
+Status: Completed
+
+The complete deterministic workflow now runs from project and SEO goal validation through Planner Agent, Opportunity Discovery Engine, task generation, approval-gated worker dispatch, prospect scoring, and final reporting. The `demo:vertical-slice-v2` command also demonstrates an approved sensitive task executing and a rejected sensitive task being blocked.

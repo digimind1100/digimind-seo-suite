@@ -213,6 +213,12 @@ Task → Approval Check → Human Approval (when required) → Worker → Result
 
 TaskService owns the approval decision and request lifecycle. WorkerRegistry rejects sensitive dispatches unless TaskService has confirmed an approved request, so future Browser, Outreach, Guest Post, Directory, and external-action workers cannot bypass ApprovalService.
 
+## End-to-End Vertical Slice Flow
+
+Project → SEO Goals → Planner Agent → Discovery Engine → Task Generation → Approval Check → Worker Dispatch → Prospect Scoring → Reporting
+
+The vertical-slice workflow composes the existing services with temporary local repositories. Planner and discovery outputs generate tasks and sample prospects; non-sensitive tasks execute immediately, sensitive tasks wait for ApprovalService, and approved or rejected decisions determine whether workers run. ProspectService saves the deterministic discovery results, ProspectScoringService ranks them, and ReportingService produces the final structured report.
+
 ## 25. Current Status
 
 v0.1 Foundation is complete.
