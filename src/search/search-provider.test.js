@@ -21,10 +21,10 @@ test('search provider registry selects the mock provider and normalizes results'
   assert.throws(() => unavailableRegistry.search('query'), /no available/i);
 });
 
-test('discovery engine searches through the registry and deduplicates results', () => {
+test('discovery engine searches through the registry and deduplicates results', async () => {
   const registry = new SearchProviderRegistry({ providers: [new MockSearchProvider()] });
   const engine = new OpportunityDiscoveryEngine({ searchProviderRegistry: registry });
-  const result = engine.plan({
+  const result = await engine.plan({
     projectName: 'Generic SEO Project',
     niche: 'SEO operations',
     targetCountry: 'Global',

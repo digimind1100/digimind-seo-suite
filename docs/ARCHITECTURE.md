@@ -238,6 +238,16 @@ Discovery Engine
 
 The DataForSeoSearchProvider currently supports deterministic mock mode and a live/standard placeholder that validates configuration without making network requests. Credentials are supplied through environment configuration when live integration is implemented; they are never hardcoded.
 
+The controlled live path is isolated inside DataForSeoSearchProvider:
+
+Discovery Engine
+→ SearchProviderRegistry
+→ DataForSeoSearchProvider
+→ DataForSEO SERP API
+→ normalized DigiMind results
+
+Live requests use the synchronous SERP endpoint with one task, explicit search engine, location, language, device, and depth settings. The adapter handles configuration, HTTP, API, timeout, malformed-response, and empty-result states without exposing credentials. Mock mode remains the default and live integration is opt-in.
+
 ## 25. Current Status
 
 v0.1 Foundation is complete.

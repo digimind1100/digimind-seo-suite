@@ -190,7 +190,7 @@ export class OpportunityDiscoveryEngine {
     this.searchProviderRegistry = searchProviderRegistry || new SearchProviderRegistry();
   }
 
-  plan(input) {
+  async plan(input) {
     if (!input || typeof input !== 'object' || Array.isArray(input)) {
       throw new Error('Discovery input must be an object.');
     }
@@ -200,20 +200,24 @@ export class OpportunityDiscoveryEngine {
     const searchResults = [];
     const warnings = [];
 
-    for (const discoveryQuery of discoveryQueries) {
-      try {
-        const results = this.searchProviderRegistry.search(discoveryQuery.query, input.searchOptions || {});
-        searchResults.push(...results.map((result) => ({
-          ...result,
-          category: discoveryQuery.category,
-          query: result.query || discoveryQuery.query
-        })));
-      } catch (error) {
-        warnings.push({
-          code: 'SEARCH_PROVIDER_FAILED',
-          query: discoveryQuery.query,
-          message: error.message
-        });
+    if (Array.isArray(input.searchResults)) {
+      searchResults.push(...input.searchResults);
+    } else {
+      for (const discoveryQuery of discoveryQueries) {
+        try {
+          const results = await this.searchProviderRegistry.search(discoveryQuery.query, input.searchOptions || {});
+          searchResults.push(...results.map((result) => ({
+            ...result,
+            category: discoveryQuery.category,
+            query: result.query || discoveryQuery.query
+          })));
+        } catch (error) {
+          warnings.push({
+            code: 'SEARCH_PROVIDER_FAILED',
+            query: discoveryQuery.query,
+            message: error.message
+          });
+        }
       }
     }
 
@@ -235,7 +239,7 @@ export class OpportunityDiscoveryEngine {
       searchQueryTemplates: templates,
       exampleGeneratedQueries: buildExampleQueries(templates),
       discoveryQueries,
-      searchProvider: this.searchProviderRegistry.getDefaultProvider()?.providerName || null,
+      searchProvider: this.searchProviderRegistry.getProviderMetadata()?.provider || this.searchProviderRegistry.getDefaultProvider()?.providerName || null,
       searchProviderMetadata: this.searchProviderRegistry.getProviderMetadata(),
       searchResults: normalizedResults,
       opportunities: buildOpportunities(normalizedResults),

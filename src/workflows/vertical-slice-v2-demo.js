@@ -152,7 +152,7 @@ async function main() {
     goalsService.validateGoals(project.goals);
     const goals = goalsService.normalizeGoals(project.goals);
     const plannerResult = (await plannerAgent.run({}, { project })).result;
-    const discoveryResult = discoveryEngine.plan({
+    const discoveryResult = await discoveryEngine.plan({
       projectName: project.projectName,
       website: project.websiteUrl,
       niche: project.industry,

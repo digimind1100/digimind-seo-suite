@@ -52,7 +52,7 @@ async function main() {
     status: goalsService.generateGoalStatus(project.goals).status
   };
   const plannerOutput = await plannerAgent.run({}, { project });
-  const discoveryOutput = discoveryEngine.plan({
+  const discoveryOutput = await discoveryEngine.plan({
     projectName: project.projectName,
     website: project.websiteUrl,
     niche: project.industry,

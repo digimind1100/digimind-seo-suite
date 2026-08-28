@@ -2,7 +2,7 @@ import { MockSearchProvider } from './mock-search-provider.js';
 import { SearchProviderRegistry } from './search-provider-registry.js';
 import { OpportunityDiscoveryEngine } from '../discovery/engine.js';
 
-function main() {
+async function main() {
   const registry = new SearchProviderRegistry();
   const provider = new MockSearchProvider();
   registry.registerProvider(provider);
@@ -15,7 +15,7 @@ function main() {
     }
   };
   const engine = new OpportunityDiscoveryEngine({ searchProviderRegistry: registry });
-  const discovery = engine.plan({
+  const discovery = await engine.plan({
     projectName: 'Generic SEO Project',
     website: 'https://project.example',
     niche: 'SEO operations',

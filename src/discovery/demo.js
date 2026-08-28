@@ -11,6 +11,6 @@ const sampleInput = {
   competitors: ['resume.io', 'zety.com', 'novoresume.com']
 };
 
-const result = engine.plan(sampleInput);
+const result = await engine.plan(sampleInput);
 
 console.log(JSON.stringify(result, null, 2));

@@ -66,6 +66,13 @@ export class SearchProviderRegistry {
 
     provider.validateQuery(query);
     const results = provider.search(query, options);
+    if (results && typeof results.then === 'function') {
+      return results.then((resolvedResults) => {
+        this.lastProvider = provider;
+        return provider.normalizeResults(resolvedResults);
+      });
+    }
+
     this.lastProvider = provider;
     return provider.normalizeResults(results);
   }
