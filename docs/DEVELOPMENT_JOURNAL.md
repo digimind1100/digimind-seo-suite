@@ -165,6 +165,10 @@ Task dispatch now checks for an existing task approval, avoids duplicate request
 
 A reusable SearchProvider contract and SearchProviderRegistry now connect Planner-derived discovery queries to normalized local search results. MockSearchProvider demonstrates deterministic multi-query search, URL/domain deduplication, and opportunity generation without implementing any real vendor API.
 
+### DataForSEO Adapter Foundation Completed
+
+DataForSeoSearchProvider now implements the vendor-independent SearchProvider interface with mock mode as the default, configuration checks for live and standard modes, DataForSEO-shaped response normalization, and provider metadata. No real DataForSEO integration or network request is implemented yet; live API testing remains a separate milestone.
+
 ---
 
 ## Milestone 3 — First Working Vertical Slice

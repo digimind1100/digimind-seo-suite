@@ -236,6 +236,7 @@ export class OpportunityDiscoveryEngine {
       exampleGeneratedQueries: buildExampleQueries(templates),
       discoveryQueries,
       searchProvider: this.searchProviderRegistry.getDefaultProvider()?.providerName || null,
+      searchProviderMetadata: this.searchProviderRegistry.getProviderMetadata(),
       searchResults: normalizedResults,
       opportunities: buildOpportunities(normalizedResults),
       recommendedProspectFields: buildRecommendedProspectFields(),

@@ -229,6 +229,15 @@ Planner
 
 Discovery Engine depends on the SearchProviderRegistry abstraction rather than a vendor. Providers expose availability, query validation, search, and result normalization through the SearchProvider contract. The current MockSearchProvider supplies deterministic local data; future Serper, Google, Bing, Brave Search, DataForSEO, or other providers can be registered without changing discovery logic.
 
+DataForSEO is the first adapter foundation:
+
+Discovery Engine
+→ SearchProviderRegistry
+→ DataForSeoSearchProvider
+→ normalized DigiMind results
+
+The DataForSeoSearchProvider currently supports deterministic mock mode and a live/standard placeholder that validates configuration without making network requests. Credentials are supplied through environment configuration when live integration is implemented; they are never hardcoded.
+
 ## 25. Current Status
 
 v0.1 Foundation is complete.

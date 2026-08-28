@@ -31,7 +31,8 @@
     "demo:tasks": "node src/services/task-demo.js",
     "demo:workers": "node src/workers/worker-demo.js",
     "demo:task-approval": "node src/services/task-approval-demo.js",
-    "demo:search-provider": "node src/search/demo.js"
+    "demo:search-provider": "node src/search/demo.js",
+    "demo:dataforseo-provider": "node src/search/dataforseo-demo.js"
   },
   "keywords": [
     "seo",

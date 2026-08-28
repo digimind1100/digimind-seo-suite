@@ -1,6 +1,7 @@
 export class SearchProviderRegistry {
   constructor({ providers = [] } = {}) {
     this.providers = [];
+    this.lastProvider = null;
     providers.forEach((provider) => this.registerProvider(provider));
   }
 
@@ -60,11 +61,17 @@ export class SearchProviderRegistry {
     }
 
     if (!provider.isAvailable()) {
-      throw new Error(`Search provider unavailable: ${provider.providerName}.`);
+      throw new Error(provider.getAvailabilityError?.() || `Search provider unavailable: ${provider.providerName}.`);
     }
 
     provider.validateQuery(query);
     const results = provider.search(query, options);
+    this.lastProvider = provider;
     return provider.normalizeResults(results);
+  }
+
+  getProviderMetadata(name) {
+    const provider = name ? this.getProvider(name) : this.lastProvider || this.getDefaultProvider();
+    return provider?.getMetadata ? provider.getMetadata() : null;
   }
 }
