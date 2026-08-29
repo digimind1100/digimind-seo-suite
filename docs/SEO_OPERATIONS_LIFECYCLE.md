@@ -62,6 +62,15 @@ DigiMind SEO Suite is a commercial AI-powered SEO operating system for multiple 
 - Services Used: QualificationService, ProspectService, ProspectScoringService.
 - Human Approval Required: No.
 
+### Strategy / Execution Preparation
+
+- Purpose: Turn qualified prospects into actionable work items that are ready for the existing task and approval pipeline.
+- Inputs: Qualified prospects, prospect scores, project context, and task rules.
+- Outputs: Task recommendations, deduplicated actions, and approval-ready task records.
+- Responsible Agents: ProspectTaskGenerationService.
+- Services Used: ProspectTaskGenerationService, TaskService, ApprovalService, WorkerRegistry.
+- Human Approval Required: Yes, for sensitive outreach and directory/guest-post actions.
+
 ### Strategy
 
 - Purpose: Turn qualified opportunities into an actionable execution strategy.

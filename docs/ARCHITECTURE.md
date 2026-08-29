@@ -229,11 +229,17 @@ Discovery Opportunities → Qualification Service → Qualified / Review / Rejec
 
 The QualificationService validates required opportunity fields, normalizes URL and domain variants, prevents duplicates across stored prospects and normalized values, scores relevance, actionability, authority potential, and spam risk, and returns structured acceptance reasons plus warnings. Only qualified opportunities are auto-saved to ProspectService in the default flow; review and rejected quality items remain in the pipeline for human review or future refinement.
 
+## Prospect-to-Task Generation Flow
+
+Discovery → Qualification → Prospect → Prospect Scoring → Task Generation → Approval → Worker
+
+Qualified prospects are transformed into deterministic task recommendations by a dedicated ProspectTaskGenerationService. The service consumes the existing prospect and scoring data, maps categories into task types such as guest_post, outreach, and directory_submission, prevents duplicate actions for the same project/prospect/action combination, and passes generated tasks through the existing TaskService. Sensitive task categories are then routed through the approval layer and remain in waiting_approval until an approval decision is recorded. This keeps execution deterministic without bypassing the existing approval and worker architecture.
+
 ## End-to-End Vertical Slice Flow
 
-Project → SEO Goals → Planner Agent → Discovery Engine → Qualification Service → Prospect Service → Prospect Scoring → Reporting
+Project → SEO Goals → Planner Agent → Discovery Engine → Qualification Service → Prospect Service → Prospect Scoring → Task Generation → Approval → Worker → Reporting
 
-The vertical-slice workflow composes the existing services with temporary local repositories. Planner and discovery outputs generate tasks and sample prospects; non-sensitive tasks execute immediately, sensitive tasks wait for ApprovalService, and approved or rejected decisions determine whether workers run. ProspectService saves only qualified discovery results, ProspectScoringService ranks them, and ReportingService produces the final structured report.
+The vertical-slice workflow composes the existing services with temporary local repositories. Planner and discovery outputs generate tasks and sample prospects; non-sensitive tasks execute immediately, sensitive tasks wait for ApprovalService, and approved or rejected decisions determine whether workers run. ProspectService saves only qualified discovery results, ProspectScoringService ranks them, ProspectTaskGenerationService creates work items from qualified prospects, and ReportingService produces the final structured report.
 
 ## Search Provider Layer
 

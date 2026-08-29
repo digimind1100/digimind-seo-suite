@@ -36,7 +36,9 @@
     "demo:dataforseo-live": "node src/search/dataforseo-live-demo.js",
     "demo:project-live-discovery": "node src/discovery/project-live-discovery-demo.js",
     "demo:qualification": "node src/services/qualification-demo.js",
-    "demo:live-qualification": "node src/services/live-qualification-demo.js"
+    "demo:live-qualification": "node src/services/live-qualification-demo.js",
+    "demo:prospect-task-generation": "node src/services/prospect-task-generation-demo.js",
+    "demo:qualification-to-tasks": "node src/services/qualification-to-tasks-demo.js"
   },
   "keywords": [
     "seo",

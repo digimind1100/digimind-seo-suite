@@ -179,25 +179,31 @@ Project-driven live discovery is in progress and not yet marked verified. A cont
 
 ---
 
-## Milestone 5 — Opportunity Qualification
+## Milestone 5 — Opportunity Qualification & Activation
 
 Status: Started
 
 ### Objective
 
-Introduce a deterministic qualification layer that converts raw discovery opportunities into qualified, review, or rejected outcomes before ProspectService saves them. This stage is intentionally separate from ProspectScoringService and keeps qualification logic local, reusable, and deterministic.
+Introduce a deterministic qualification layer that converts raw discovery opportunities into qualified, review, or rejected outcomes before ProspectService saves them, then connect the qualified results into a local task-generation and approval flow without altering the architecture. This stage stays intentionally separate from ProspectScoringService while preserving deterministic local rules and gating sensitive actions through the existing TaskService and ApprovalService.
 
 ### Current Focus
 
 - Evaluate discovery opportunities for relevance, actionability, authority potential, and spam risk
 - Normalize domain and URL variations before duplicate checks
 - Prevent automatic saving for review or rejected opportunities
-- Keep qualification logic independent from external APIs, UI, and databases
+- Convert qualified prospects into deterministic task recommendations via ProspectTaskGenerationService
+- Route sensitive generated tasks through TaskService and ApprovalService before any worker execution
+- Keep qualification and activation logic independent from external APIs, UI, and databases
 - Preserve the existing discovery, prospect, scoring, workflow, and approval architecture
 
 ### Notes
 
-Qualification is now defined as a separate stage: it answers whether an opportunity should become a prospect, while ProspectScoringService answers how valuable that prospect is after it has already been qualified. The implementation is intentionally deterministic and does not mark the milestone complete until the new qualification demos pass successfully.
+Qualification is now defined as a separate stage: it answers whether an opportunity should become a prospect, while ProspectScoringService answers how valuable that prospect is after it has already been qualified. ProspectTaskGenerationService extends that flow by translating qualified prospects into actionable local SEO tasks with category mapping, duplicate prevention, and approval gating. The milestone remains intentionally not marked complete until both qualification and task-generation demos pass successfully.
+
+### Task Generation Integration Started
+
+The new integration creates a deterministic bridge between qualified prospects and the existing task pipeline. Sensitive actions such as outreach, guest_post, and directory_submission tasks are created through TaskService, marked as waiting_approval, and require an approval decision before a worker may execute them. This preserves the current architecture and keeps every generated action local, auditable, and reviewable.
 ---
 
 ## Milestone 3 — First Working Vertical Slice
