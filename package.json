@@ -41,7 +41,9 @@
     "demo:qualification-to-tasks": "node src/services/qualification-to-tasks-demo.js",
     "demo:approval-worker-execution": "node src/services/approval-worker-execution-demo.js",
     "demo:execution-tracking": "node src/services/execution-tracking-demo.js",
-    "demo:execution-monitoring": "node src/services/execution-monitoring-demo.js"
+    "demo:execution-monitoring": "node src/services/execution-monitoring-demo.js",
+    "demo:retry-recovery": "node src/services/retry-recovery-demo.js",
+    "demo:recovery-monitoring": "node src/services/recovery-monitoring-demo.js"
   },
   "keywords": [
     "seo",

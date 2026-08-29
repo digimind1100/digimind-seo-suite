@@ -101,6 +101,16 @@ Execution follows the approval gate: a task is loaded, mapped to the correct wor
 
 Monitoring consumes the append-only execution audit trail to determine whether a task is healthy, waiting, failed, or attention-needed without replacing the underlying task or approval state.
 
+### Recovery
+
+- Purpose: Evaluate whether a failed or blocked execution can be retried under a controlled policy.
+- Inputs: Execution history, task state, latest approval state, retry policy, and recovery context.
+- Outputs: Recovery decision, next retry metadata, approval requirements, and manual retry execution instructions.
+- Responsible Services: RetryPolicyService, RecoveryService, TaskExecutionService.
+- Human Approval Required: Yes, for owner-controlled manual retry and sensitive approval re-entry.
+
+Recovery is deliberately controlled and auditable. It may classify a task as retry_worker, wait_for_approval, request_new_approval, manual_intervention, or not_recoverable without creating an automatic retry loop.
+
 ### Reporting
 
 - Purpose: Communicate execution health and operational status in a structured format.

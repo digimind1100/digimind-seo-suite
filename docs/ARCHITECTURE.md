@@ -244,6 +244,28 @@ Execution records preserve a durable timeline of attempts, outcomes, durations, 
 
 Blocked authorization checks are recorded as non-worker audit events with a neutral attempt representation of 0 so they remain distinct from real worker dispatch attempts. Real worker attempts begin at 1, update the same record from started to failed or executed, and remain append-oriented across attempts without creating orphan started records.
 
+### Retry & Recovery Layer
+
+The retry and recovery layer sits directly above the execution audit trail and below the worker executor boundary:
+
+ExecutionTrackingService
+        ↓
+RetryPolicyService
+        ↓
+RecoveryService
+        ↓
+TaskExecutionService
+        ↓
+ExecutionTrackingService
+
+- RetryPolicyService decides whether a retry is permitted and calculates deterministic backoff metadata.
+- RecoveryService coordinates the recovery decision, manual retry workflow, and approval-aware retry gating.
+- TaskExecutionService remains the only service allowed to dispatch workers.
+- ExecutionTrackingService preserves the audit history for every worker attempt and recovery decision.
+- ExecutionMonitoringService interprets current execution health and recovery opportunities without duplicating retry policy logic.
+
+Manual control remains central: no automatic scheduler, cron, queue, or background retry loop is introduced in this milestone.
+
 ## 25. Project-Driven Discovery Flow
 
 Project-driven discovery is handled through a dedicated query layer that translates project context, SEO goals, and planner output into structured search requests before any provider is invoked. The discovery flow stays vendor-independent by routing every request through the SearchProviderRegistry and normalizing provider results into project opportunities.

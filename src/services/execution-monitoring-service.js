@@ -1,7 +1,8 @@
 export class ExecutionMonitoringService {
-  constructor({ trackingService, taskService } = {}) {
+  constructor({ trackingService, taskService, recoveryService } = {}) {
     this.trackingService = trackingService;
     this.taskService = taskService;
+    this.recoveryService = recoveryService;
   }
 
   async getTaskHealth(taskId) {
@@ -129,5 +130,141 @@ export class ExecutionMonitoringService {
         executionStatus: record.executionStatus,
         reason: record.reason || record.resultSummary || 'n/a'
       }));
+  }
+
+  async getRecoverySummary(projectId) {
+    const tasks = this.taskService ? (await this.taskService.listTasks()).tasks : [];
+    const projectTasks = tasks.filter((task) => task.projectId === projectId);
+
+    const summary = {
+      projectId,
+      totalTasks: projectTasks.length,
+      recoverable: 0,
+      retryExhausted: 0,
+      waitingApproval: 0,
+      manualIntervention: 0,
+      warnings: [],
+      errors: []
+    };
+
+    for (const task of projectTasks) {
+      if (!this.recoveryService) {
+        const latest = this.trackingService
+          ? (await this.trackingService.getExecutionHistory(task.id)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0]
+          : null;
+
+        if (task.status === 'waiting_approval' || latest?.reason === 'approval_pending' || latest?.reason === 'approval_required') {
+          summary.waitingApproval += 1;
+        }
+
+        if (latest?.executionStatus === 'failed' && (latest.reason === 'worker_not_found' || latest.retryable)) {
+          summary.recoverable += 1;
+        }
+
+        if (latest?.reason === 'worker_not_found') {
+          summary.manualIntervention += 1;
+        }
+
+        continue;
+      }
+
+      const evaluation = await this.recoveryService.evaluateRecovery(task.id);
+      if (evaluation.recoverable || evaluation.retryAllowed) {
+        summary.recoverable += 1;
+      }
+
+      if (evaluation.reason === 'max_attempts_reached') {
+        summary.retryExhausted += 1;
+      }
+
+      if (task.status === 'waiting_approval' || evaluation.reason === 'approval_pending' || evaluation.reason === 'approval_required') {
+        summary.waitingApproval += 1;
+      }
+
+      if (evaluation.reason === 'worker_not_found' || evaluation.recoveryAction === 'manual_intervention') {
+        summary.manualIntervention += 1;
+      }
+    }
+
+    return summary;
+  }
+
+  async getRecoverableExecutions(projectId) {
+    if (!this.taskService || !this.recoveryService) {
+      return [];
+    }
+
+    const tasks = (await this.taskService.listTasks()).tasks.filter((task) => task.projectId === projectId);
+    const results = [];
+
+    for (const task of tasks) {
+      const evaluation = await this.recoveryService.evaluateRecovery(task.id);
+      if (evaluation.recoverable || evaluation.retryAllowed) {
+        results.push({ taskId: task.id, projectId: task.projectId, recoveryAction: evaluation.recoveryAction, reason: evaluation.reason, nextAttemptNumber: evaluation.nextAttemptNumber, remainingAttempts: evaluation.remainingAttempts });
+      }
+    }
+
+    return results;
+  }
+
+  async getRetryExhaustedTasks(projectId) {
+    if (!this.taskService || !this.recoveryService) {
+      return [];
+    }
+
+    const tasks = (await this.taskService.listTasks()).tasks.filter((task) => task.projectId === projectId);
+    const results = [];
+
+    for (const task of tasks) {
+      const evaluation = await this.recoveryService.evaluateRecovery(task.id);
+      if (evaluation.reason === 'max_attempts_reached') {
+        results.push({ taskId: task.id, projectId: task.projectId, reason: evaluation.reason, remainingAttempts: evaluation.remainingAttempts });
+      }
+    }
+
+    return results;
+  }
+
+  async getWaitingApprovalTasks(projectId) {
+    if (!this.taskService) {
+      return [];
+    }
+
+    const tasks = (await this.taskService.listTasks()).tasks.filter((task) => task.projectId === projectId);
+    const results = [];
+
+    for (const task of tasks) {
+      if (task.status === 'waiting_approval') {
+        results.push({ taskId: task.id, projectId: task.projectId, status: task.status });
+        continue;
+      }
+
+      if (this.recoveryService) {
+        const evaluation = await this.recoveryService.evaluateRecovery(task.id);
+        if (evaluation.reason === 'approval_pending' || evaluation.reason === 'approval_required') {
+          results.push({ taskId: task.id, projectId: task.projectId, status: 'waiting_approval', reason: evaluation.reason });
+        }
+      }
+    }
+
+    return results;
+  }
+
+  async getManualInterventionTasks(projectId) {
+    if (!this.taskService || !this.recoveryService) {
+      return [];
+    }
+
+    const tasks = (await this.taskService.listTasks()).tasks.filter((task) => task.projectId === projectId);
+    const results = [];
+
+    for (const task of tasks) {
+      const evaluation = await this.recoveryService.evaluateRecovery(task.id);
+      if (evaluation.reason === 'worker_not_found' || evaluation.recoveryAction === 'manual_intervention') {
+        results.push({ taskId: task.id, projectId: task.projectId, reason: evaluation.reason, recoveryAction: evaluation.recoveryAction });
+      }
+    }
+
+    return results;
   }
 }
