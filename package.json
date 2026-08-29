@@ -34,7 +34,9 @@
     "demo:search-provider": "node src/search/demo.js",
     "demo:dataforseo-provider": "node src/search/dataforseo-demo.js",
     "demo:dataforseo-live": "node src/search/dataforseo-live-demo.js",
-    "demo:project-live-discovery": "node src/discovery/project-live-discovery-demo.js"
+    "demo:project-live-discovery": "node src/discovery/project-live-discovery-demo.js",
+    "demo:qualification": "node src/services/qualification-demo.js",
+    "demo:live-qualification": "node src/services/live-qualification-demo.js"
   },
   "keywords": [
     "seo",

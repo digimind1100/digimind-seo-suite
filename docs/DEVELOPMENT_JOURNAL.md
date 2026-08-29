@@ -176,6 +176,28 @@ DataForSeoSearchProvider now implements the vendor-independent SearchProvider in
 ### Status
 
 Project-driven live discovery is in progress and not yet marked verified. A controlled real DataForSEO request must succeed for this milestone to be considered verified.
+
+---
+
+## Milestone 5 — Opportunity Qualification
+
+Status: Started
+
+### Objective
+
+Introduce a deterministic qualification layer that converts raw discovery opportunities into qualified, review, or rejected outcomes before ProspectService saves them. This stage is intentionally separate from ProspectScoringService and keeps qualification logic local, reusable, and deterministic.
+
+### Current Focus
+
+- Evaluate discovery opportunities for relevance, actionability, authority potential, and spam risk
+- Normalize domain and URL variations before duplicate checks
+- Prevent automatic saving for review or rejected opportunities
+- Keep qualification logic independent from external APIs, UI, and databases
+- Preserve the existing discovery, prospect, scoring, workflow, and approval architecture
+
+### Notes
+
+Qualification is now defined as a separate stage: it answers whether an opportunity should become a prospect, while ProspectScoringService answers how valuable that prospect is after it has already been qualified. The implementation is intentionally deterministic and does not mark the milestone complete until the new qualification demos pass successfully.
 ---
 
 ## Milestone 3 — First Working Vertical Slice

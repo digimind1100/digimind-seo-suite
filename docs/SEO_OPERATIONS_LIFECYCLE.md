@@ -55,11 +55,11 @@ DigiMind SEO Suite is a commercial AI-powered SEO operating system for multiple 
 
 ### Qualification
 
-- Purpose: Evaluate discovered opportunities for relevance, value, and risk.
-- Inputs: Discovery output, prospect data, and scoring logic.
-- Outputs: Ranked prospects, risk notes, and prioritization signals.
-- Responsible Agents: Prospect scoring and evaluation services.
-- Services Used: ProspectScoringService.
+- Purpose: Evaluate discovered opportunities for relevance, value, and risk before any prospect is saved.
+- Inputs: Discovery output, project context, qualification rules, and duplicate checks.
+- Outputs: Qualified, review, and rejected opportunity decisions with risk notes and reasons.
+- Responsible Agents: QualificationService.
+- Services Used: QualificationService, ProspectService, ProspectScoringService.
 - Human Approval Required: No.
 
 ### Strategy
