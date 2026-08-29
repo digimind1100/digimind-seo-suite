@@ -1,95 +1,38 @@
 import { SearchProviderRegistry } from '../search/search-provider-registry.js';
+import { DiscoveryQueryService } from './discovery-query-service.js';
 
 const DISCOVERY_CATEGORIES = [
   {
-    key: 'ai_directories',
-    label: 'AI directories',
-    description: 'Directories focused on AI tools and software listings.'
+    key: 'competitor_discovery',
+    label: 'Competitor discovery',
+    description: 'Identify alternate competitors, category leaders, and industry context.'
   },
   {
-    key: 'startup_directories',
-    label: 'startup directories',
-    description: 'Startup and SaaS listing platforms.'
+    key: 'guest_post',
+    label: 'Guest post',
+    description: 'Find editorial and contributor opportunities in the niche.'
   },
   {
-    key: 'business_directories',
-    label: 'business directories',
-    description: 'General business and company listing directories.'
+    key: 'resource_page',
+    label: 'Resource page',
+    description: 'Identify resource pages and educational link opportunities.'
   },
   {
-    key: 'career_blogs',
-    label: 'career blogs',
-    description: 'Career advice and resume-related content publishers.'
+    key: 'directory',
+    label: 'Directory',
+    description: 'Find relevant directories and listing opportunities.'
   },
   {
-    key: 'hr_blogs',
-    label: 'HR blogs',
-    description: 'Human resources blogs and recruitment content outlets.'
+    key: 'backlink_opportunity',
+    label: 'Backlink opportunity',
+    description: 'Target backlink profile gaps and niche authority sources.'
   },
   {
-    key: 'university_resource_pages',
-    label: 'university resource pages',
-    description: 'Academic resource pages that may link to helpful tools.'
-  },
-  {
-    key: 'job_portals',
-    label: 'job portals',
-    description: 'Employment platforms that may accept tool and resource mentions.'
-  },
-  {
-    key: 'competitor_backlink_targets',
-    label: 'competitor backlink targets',
-    description: 'Sites that already link to similar competitors.'
-  },
-  {
-    key: 'communities',
-    label: 'communities',
-    description: 'Communities, forums, and discussion groups relevant to the niche.'
-  },
-  {
-    key: 'profile_backlinks',
-    label: 'profile backlinks',
-    description: 'Profile-based listings that can provide lightweight backlinks.'
+    key: 'industry_content',
+    label: 'Industry content',
+    description: 'Surface content targets, resource hubs, and topical publishers.'
   }
 ];
-
-function buildQueryTemplates(input) {
-  const keywordSeed = input.keywords?.slice(0, 3).join(' ') || input.niche || 'seo';
-  const location = input.targetCountry || 'global';
-
-  return DISCOVERY_CATEGORIES.map((category) => ({
-    category: category.key,
-    label: category.label,
-    template: buildTemplate(category.key, input.projectName, keywordSeed, location)
-  }));
-}
-
-function buildTemplate(categoryKey, projectName, keywordSeed, location) {
-  const normalizedProject = projectName || 'project';
-  const normalizedKeywords = keywordSeed || 'keyword';
-
-  const templates = {
-    ai_directories: `${normalizedProject} ${normalizedKeywords} ai tools directory`,
-    startup_directories: `${normalizedProject} startup directory ${location}`,
-    business_directories: `${normalizedProject} business directory ${location}`,
-    career_blogs: `${normalizedKeywords} career advice blog`,
-    hr_blogs: `${normalizedKeywords} HR blog`,
-    university_resource_pages: `${normalizedKeywords} university resource page`,
-    job_portals: `${normalizedKeywords} job portal`,
-    competitor_backlink_targets: `${normalizedProject} competitor backlinks`,
-    communities: `${normalizedKeywords} community ${location}`,
-    profile_backlinks: `${normalizedKeywords} profile backlink`
-  };
-
-  return templates[categoryKey] || `${normalizedProject} ${normalizedKeywords}`;
-}
-
-function buildExampleQueries(templates) {
-  return templates.map((item) => ({
-    category: item.category,
-    exampleQuery: item.template
-  }));
-}
 
 function buildRecommendedProspectFields() {
   return [
@@ -101,7 +44,12 @@ function buildRecommendedProspectFields() {
     'targetPage',
     'anchorText',
     'priority',
-    'notes'
+    'notes',
+    'query',
+    'queryCategory',
+    'queryPriority',
+    'provider',
+    'projectId'
   ];
 }
 
@@ -133,25 +81,53 @@ function buildNextActionSuggestions() {
 }
 
 function getPlannerResult(input) {
-  return input.plannerResult?.result
-    || input.plannerResult?.output?.result
-    || input.plannerOutput?.result
-    || input.plannerOutput?.output?.result
+  return input?.plannerResult?.result
+    || input?.plannerResult?.output?.result
+    || input?.plannerOutput?.result
+    || input?.plannerOutput?.output?.result
     || {};
 }
 
-function buildDiscoveryQueries(input) {
-  const plannerResult = getPlannerResult(input);
-  const plannerKeywords = plannerResult.keywordTargetPlan?.keywordPriority
-    || plannerResult.goalContext?.targetKeywords
-    || [];
-  const keywords = input.keywords?.length ? input.keywords : plannerKeywords;
-  const templates = buildQueryTemplates({ ...input, keywords });
+function getProjectContext(input) {
+  if (input?.project && typeof input.project === 'object' && !Array.isArray(input.project)) {
+    return input.project;
+  }
 
-  return templates.map((template) => ({
-    category: template.category,
-    query: template.template
-  }));
+  return {
+    id: input?.projectId || input?.id || 'project-unknown',
+    projectName: input?.projectName || input?.projectName || 'Unknown Project',
+    industry: input?.industry || input?.niche || 'SEO',
+    domain: input?.domain || input?.website || '',
+    targetCountry: input?.targetCountry || 'Global',
+    competitors: Array.isArray(input?.competitors) ? input.competitors : [],
+    goals: input?.goals || {}
+  };
+}
+
+function normalizeSearchResult(result, query, providerName, projectId) {
+  const normalized = {
+    ...result,
+    title: result?.title || '',
+    url: result?.url || result?.link || '',
+    domain: result?.domain || '',
+    snippet: result?.snippet || result?.description || '',
+    source: result?.source || providerName || 'SearchProvider',
+    provider: result?.provider || providerName || result?.source || 'SearchProvider',
+    query: result?.query || query?.query || query || '',
+    queryCategory: result?.queryCategory || query?.category || '',
+    queryPriority: result?.queryPriority || query?.priority || 'medium',
+    projectId: result?.projectId || projectId || ''
+  };
+
+  if (!normalized.domain && normalized.url) {
+    try {
+      normalized.domain = new URL(normalized.url).hostname.toLowerCase();
+    } catch {
+      normalized.domain = '';
+    }
+  }
+
+  return normalized;
 }
 
 function deduplicateResults(results) {
@@ -159,35 +135,39 @@ function deduplicateResults(results) {
   const seenUrls = new Set();
 
   return results.filter((result) => {
-    const domain = result.domain.toLowerCase();
-    const url = result.url.toLowerCase();
+    const domain = String(result?.domain || '').toLowerCase();
+    const url = String(result?.url || '').toLowerCase();
 
-    if (seenDomains.has(domain) || seenUrls.has(url)) {
+    if ((domain && seenDomains.has(domain)) || (url && seenUrls.has(url))) {
       return false;
     }
 
-    seenDomains.add(domain);
-    seenUrls.add(url);
+    if (domain) seenDomains.add(domain);
+    if (url) seenUrls.add(url);
     return true;
   });
 }
 
 function buildOpportunities(results) {
   return results.map((result) => ({
-    title: result.title,
-    domain: result.domain,
-    url: result.url,
-    category: result.category,
-    source: result.source,
-    query: result.query,
-    notes: result.snippet
+    title: result.title || '',
+    domain: result.domain || '',
+    url: result.url || '',
+    notes: result.snippet || result.description || '',
+    query: result.query || '',
+    queryCategory: result.queryCategory || result.category || '',
+    queryPriority: result.queryPriority || result.priority || 'medium',
+    provider: result.provider || result.source || '',
+    projectId: result.projectId || '',
+    source: result.source || result.provider || ''
   }));
 }
 
 export class OpportunityDiscoveryEngine {
-  constructor({ searchProviderRegistry } = {}) {
+  constructor({ searchProviderRegistry, discoveryQueryService } = {}) {
     this.name = 'OpportunityDiscoveryEngine';
     this.searchProviderRegistry = searchProviderRegistry || new SearchProviderRegistry();
+    this.discoveryQueryService = discoveryQueryService || new DiscoveryQueryService();
   }
 
   async plan(input) {
@@ -195,22 +175,85 @@ export class OpportunityDiscoveryEngine {
       throw new Error('Discovery input must be an object.');
     }
 
-    const templates = buildQueryTemplates({ ...input, keywords: input.keywords?.length ? input.keywords : getPlannerResult(input).keywordTargetPlan?.keywordPriority || [] });
-    const discoveryQueries = buildDiscoveryQueries(input);
-    const searchResults = [];
+    const project = getProjectContext(input);
+    const goals = input.goals || project.goals || {};
+    const plannerResult = getPlannerResult(input);
     const warnings = [];
 
+    if (!project || typeof project !== 'object') {
+      throw new Error('Discovery input requires a project object.');
+    }
+
+    if (!goals || typeof goals !== 'object') {
+      warnings.push({
+        code: 'GOALS_MISSING',
+        message: 'No SEO goals were provided. Discovery queries will be generated from project context only.'
+      });
+    }
+
+    const discoveryQueries = this.discoveryQueryService.generate({
+      project,
+      goals,
+      plannerOutput: plannerResult || input.plannerOutput || {}
+    });
+
+    if (discoveryQueries.length === 0) {
+      warnings.push({
+        code: 'NO_DISCOVERY_QUERIES',
+        message: 'No discovery queries were generated for this project.'
+      });
+
+      return {
+        projectSummary: {
+          projectId: project.id || '',
+          projectName: project.projectName || 'Unknown Project',
+          website: project.websiteUrl || project.domain || '',
+          niche: project.industry || '',
+          targetCountry: project.targetCountry || 'Global',
+          keywords: Array.isArray(goals?.targetKeywords) ? goals.targetKeywords : []
+        },
+        discoveryCategories: DISCOVERY_CATEGORIES,
+        searchQueryTemplates: [],
+        exampleGeneratedQueries: [],
+        discoveryQueries: [],
+        searchProvider: null,
+        searchProviderMetadata: null,
+        searchResults: [],
+        opportunities: [],
+        recommendedProspectFields: buildRecommendedProspectFields(),
+        expectedOpportunityTypes: buildExpectedOpportunityTypes(),
+        riskWarnings: buildRiskWarnings(),
+        nextActionSuggestions: buildNextActionSuggestions(),
+        warnings
+      };
+    }
+
+    const providerName = input.searchOptions?.providerName || this.searchProviderRegistry.getDefaultProvider()?.providerName || null;
+    if (!providerName) {
+      throw new Error('No available search provider is registered.');
+    }
+
+    const provider = this.searchProviderRegistry.getProvider(providerName);
+    if (!provider) {
+      throw new Error(`Search provider not found: ${providerName}.`);
+    }
+
+    const liveMode = provider?.mode === 'live';
+    const maxAllowedQueries = liveMode ? this.discoveryQueryService.maxLiveQueries : this.discoveryQueryService.maxQueries;
+    const querySubset = discoveryQueries.slice(0, Math.max(1, maxAllowedQueries));
+
+    let searchResults = [];
     if (Array.isArray(input.searchResults)) {
-      searchResults.push(...input.searchResults);
+      searchResults = input.searchResults.map((result) => normalizeSearchResult(result, null, providerName, project.id || ''));
     } else {
-      for (const discoveryQuery of discoveryQueries) {
+      for (const discoveryQuery of querySubset) {
         try {
-          const results = await this.searchProviderRegistry.search(discoveryQuery.query, input.searchOptions || {});
-          searchResults.push(...results.map((result) => ({
-            ...result,
-            category: discoveryQuery.category,
-            query: result.query || discoveryQuery.query
-          })));
+          const results = await this.searchProviderRegistry.search(discoveryQuery.query, {
+            ...(input.searchOptions || {}),
+            providerName
+          });
+
+          searchResults.push(...results.map((result) => normalizeSearchResult(result, discoveryQuery, providerName, project.id || '')));
         } catch (error) {
           warnings.push({
             code: 'SEARCH_PROVIDER_FAILED',
@@ -225,22 +268,27 @@ export class OpportunityDiscoveryEngine {
 
     return {
       projectSummary: {
-        projectName: input.projectName || 'Unknown Project',
-        website: input.website || '',
-        niche: input.niche || '',
-        targetCountry: input.targetCountry || 'global',
-        keywords: input.keywords || []
+        projectId: project.id || '',
+        projectName: project.projectName || 'Unknown Project',
+        website: project.websiteUrl || project.domain || '',
+        niche: project.industry || '',
+        targetCountry: project.targetCountry || goals.targetCountry || 'Global',
+        keywords: Array.isArray(goals?.targetKeywords) ? goals.targetKeywords : []
       },
-      discoveryCategories: DISCOVERY_CATEGORIES.map((category) => ({
-        key: category.key,
-        label: category.label,
-        description: category.description
+      discoveryCategories: DISCOVERY_CATEGORIES,
+      searchQueryTemplates: discoveryQueries.map((query) => ({
+        category: query.category,
+        priority: query.priority,
+        template: query.query
       })),
-      searchQueryTemplates: templates,
-      exampleGeneratedQueries: buildExampleQueries(templates),
+      exampleGeneratedQueries: discoveryQueries.map((query) => ({
+        category: query.category,
+        exampleQuery: query.query,
+        priority: query.priority
+      })),
       discoveryQueries,
-      searchProvider: this.searchProviderRegistry.getProviderMetadata()?.provider || this.searchProviderRegistry.getDefaultProvider()?.providerName || null,
-      searchProviderMetadata: this.searchProviderRegistry.getProviderMetadata(),
+      searchProvider: providerName,
+      searchProviderMetadata: this.searchProviderRegistry.getProviderMetadata(providerName),
       searchResults: normalizedResults,
       opportunities: buildOpportunities(normalizedResults),
       recommendedProspectFields: buildRecommendedProspectFields(),
@@ -251,3 +299,4 @@ export class OpportunityDiscoveryEngine {
     };
   }
 }
+

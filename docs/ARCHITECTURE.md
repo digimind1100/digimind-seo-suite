@@ -213,6 +213,14 @@ Task → Approval Check → Human Approval (when required) → Worker → Result
 
 TaskService owns the approval decision and request lifecycle. WorkerRegistry rejects sensitive dispatches unless TaskService has confirmed an approved request, so future Browser, Outreach, Guest Post, Directory, and external-action workers cannot bypass ApprovalService.
 
+## 25. Project-Driven Discovery Flow
+
+Project-driven discovery is handled through a dedicated query layer that translates project context, SEO goals, and planner output into structured search requests before any provider is invoked. The discovery flow stays vendor-independent by routing every request through the SearchProviderRegistry and normalizing provider results into project opportunities.
+
+Project → SEO Goals → Planner → Discovery Query Service → Search Provider Registry → DataForSEO/Other Provider → Discovery Opportunities
+
+The query service generates deduplicated discovery queries with category, priority, country, source, and project metadata, while the Discovery Engine applies provider mode limits such as maxQueries and maxLiveQueries. Live providers are intentionally capped so a single real DataForSEO request is the default unless a conscious configuration override is made.
+
 ## End-to-End Vertical Slice Flow
 
 Project → SEO Goals → Planner Agent → Discovery Engine → Task Generation → Approval Check → Worker Dispatch → Prospect Scoring → Reporting

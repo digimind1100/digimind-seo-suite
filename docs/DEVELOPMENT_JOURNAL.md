@@ -161,23 +161,21 @@ Task dispatch now checks for an existing task approval, avoids duplicate request
 
 ## Milestone 4 — Real Data Infrastructure
 
+### Project-Driven Live Discovery Started
+
+A project-driven discovery query service is being introduced so the system can generate structured discovery queries from Project context, SEO goals, and Planner output before any provider search is executed. The flow remains vendor-independent by routing all requests through SearchProviderRegistry and retaining query metadata when converting normalized results into discovery opportunities.
+
 ### Search Provider Foundation Started
 
 A reusable SearchProvider contract and SearchProviderRegistry now connect Planner-derived discovery queries to normalized local search results. MockSearchProvider demonstrates deterministic multi-query search, URL/domain deduplication, and opportunity generation without implementing any real vendor API.
 
 ### DataForSEO Adapter Foundation Completed
 
-DataForSeoSearchProvider now implements the vendor-independent SearchProvider interface with mock mode as the default, configuration checks for live and standard modes, DataForSEO-shaped response normalization, and provider metadata. No real DataForSEO integration or network request is implemented yet; live API testing remains a separate milestone.
+DataForSeoSearchProvider now implements the vendor-independent SearchProvider interface with mock mode as the default, configuration checks for live and standard modes, DataForSEO-shaped response normalization, and provider metadata. Live requests remain guarded by a single-request safety cap unless configuration is explicitly changed.
 
-### DataForSEO Live Integration: Verified
+### Status
 
-- Live request successful.
-- HTTP status: 200.
-- DataForSEO status: 20000.
-- Normalized SERP results returned and consumed by Discovery Engine.
-- One controlled request used.
-- Real DataForSEO task cost captured: 0.002.
-
+Project-driven live discovery is in progress and not yet marked verified. A controlled real DataForSEO request must succeed for this milestone to be considered verified.
 ---
 
 ## Milestone 3 — First Working Vertical Slice
