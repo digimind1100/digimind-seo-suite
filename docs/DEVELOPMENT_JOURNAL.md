@@ -144,6 +144,29 @@ Connect the existing task, approval, and worker layers so approved tasks can exe
 
 The execution gate remains deterministic and local. ApprovalService owns authorization decisions, TaskExecutionService coordinates execution state transitions, and WorkerRegistry only selects a worker for an already-authorized task. This keeps the design aligned with the existing architecture and ensures no worker bypasses approval.
 
+---
+
+## Milestone 7 — Execution Tracking & Monitoring Foundation
+
+Status: Started
+
+### Objective
+
+Add a durable, append-only audit layer for execution history so the suite can track worker activity, task execution attempts, approval-gated blocks, failure states, retry metadata, and operational health without adding UI, external integrations, or database complexity.
+
+### Current Focus
+
+- Execution record model and repository
+- Attempt numbering and execution-history retention
+- ExecutionTrackingService for start/complete/fail/block lifecycle updates
+- ExecutionMonitoringService for task and project health derivation
+- ReportingService integration for execution summaries
+- Monitoring and tracking demos covering approved, blocked, failed, retryable, and successful scenarios
+
+### Notes
+
+This foundation keeps execution records separate from task status and approval state. Task status describes the operational lifecycle, approval status describes authorization, and execution records capture audit history. Execution tracking is intentionally append-oriented so each attempt remains available for future analytics, debugging, and monitoring without overwriting the past.
+
 ### Next Milestone
 
 Workflow-to-Execution Integration

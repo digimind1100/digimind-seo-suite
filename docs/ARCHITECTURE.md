@@ -227,6 +227,23 @@ Task → Approval Requirement Check → ApprovalService → Approved? → TaskEx
 
 This creates a clear gate: pending, rejected, or cancelled approval requests never reach execution, while approved sensitive tasks and non-sensitive tasks are dispatched only after the task is validated and the correct worker is selected.
 
+### Execution Tracking Layer
+
+Execution history is captured as append-only audit records so operational monitoring can observe what happened without overwriting earlier events:
+
+TaskExecutionService → ExecutionTrackingService → ExecutionRepository → ExecutionMonitoringService → ReportingService
+
+- TaskService = operational task state
+- ApprovalService = authorization state
+- TaskExecutionService = execution coordinator
+- Worker = action executor
+- ExecutionTrackingService = execution audit/history
+- ExecutionMonitoringService = interpretation and health monitoring
+
+Execution records preserve a durable timeline of attempts, outcomes, durations, retry metadata, and decision reasons for later debugging and reporting. They are deliberately append-oriented and never replace past execution history when a later attempt occurs.
+
+Blocked authorization checks are recorded as non-worker audit events with a neutral attempt representation of 0 so they remain distinct from real worker dispatch attempts. Real worker attempts begin at 1, update the same record from started to failed or executed, and remain append-oriented across attempts without creating orphan started records.
+
 ## 25. Project-Driven Discovery Flow
 
 Project-driven discovery is handled through a dedicated query layer that translates project context, SEO goals, and planner output into structured search requests before any provider is invoked. The discovery flow stays vendor-independent by routing every request through the SearchProviderRegistry and normalizing provider results into project opportunities.

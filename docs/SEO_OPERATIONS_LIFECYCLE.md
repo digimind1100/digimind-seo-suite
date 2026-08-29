@@ -91,6 +91,24 @@ DigiMind SEO Suite is a commercial AI-powered SEO operating system for multiple 
 
 Execution follows the approval gate: a task is loaded, mapped to the correct worker, checked against the approval decision, and only then dispatched. Pending or rejected approval states remain blocked; approved sensitive tasks proceed to the correct local worker.
 
+### Monitoring
+
+- Purpose: Preserve an auditable execution trail and interpret operational health.
+- Inputs: Execution records, approved and blocked attempts, retry metadata, and task outcomes.
+- Outputs: Execution history, health states, retryable issues, and operational summaries.
+- Responsible Services: ExecutionTrackingService, ExecutionMonitoringService, ReportingService.
+- Human Approval Required: No.
+
+Monitoring consumes the append-only execution audit trail to determine whether a task is healthy, waiting, failed, or attention-needed without replacing the underlying task or approval state.
+
+### Reporting
+
+- Purpose: Communicate execution health and operational status in a structured format.
+- Inputs: Monitoring summaries, execution history, and project health states.
+- Outputs: Reporting summaries and health snapshots for operational use.
+- Responsible Services: ReportingService, ExecutionMonitoringService.
+- Human Approval Required: No.
+
 ### Human Approval
 
 - Purpose: Protect high-impact or external actions from running automatically without owner or admin control.

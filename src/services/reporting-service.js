@@ -3,12 +3,13 @@ export class ReportingService {
     this.name = 'ReportingService';
   }
 
-  generateReport({ project, goalsSummary, prospects, scoredProspects, plannerOutput } = {}) {
+  generateReport({ project, goalsSummary, prospects, scoredProspects, plannerOutput, executionSummary } = {}) {
     const projectSummaryReport = this.buildProjectSummaryReport(project);
     const goalsReport = this.buildGoalsReport(goalsSummary);
     const prospectSummaryReport = this.buildProspectSummaryReport(prospects, scoredProspects);
     const scoringSummaryReport = this.buildScoringSummaryReport(scoredProspects);
     const plannerStrategyReport = this.buildPlannerStrategyReport(plannerOutput);
+    const executionSummaryReport = this.buildExecutionSummaryReport(executionSummary);
 
     return {
       projectSummaryReport,
@@ -16,12 +17,14 @@ export class ReportingService {
       prospectSummaryReport,
       scoringSummaryReport,
       plannerStrategyReport,
+      executionSummary: executionSummaryReport,
       textSummary: this.buildTextSummary({
         projectSummaryReport,
         goalsReport,
         prospectSummaryReport,
         scoringSummaryReport,
-        plannerStrategyReport
+        plannerStrategyReport,
+        executionSummaryReport
       })
     };
   }
@@ -101,12 +104,23 @@ export class ReportingService {
     };
   }
 
-  buildTextSummary({ projectSummaryReport, goalsReport, prospectSummaryReport, scoringSummaryReport, plannerStrategyReport }) {
+  buildExecutionSummaryReport(executionSummary = {}) {
+    return {
+      successful: Number(executionSummary.successful || 0),
+      failed: Number(executionSummary.failed || 0),
+      blocked: Number(executionSummary.blocked || 0),
+      retryable: Number(executionSummary.retryable || 0),
+      health: executionSummary.health || 'healthy'
+    };
+  }
+
+  buildTextSummary({ projectSummaryReport, goalsReport, prospectSummaryReport, scoringSummaryReport, plannerStrategyReport, executionSummaryReport }) {
     return [
       `Project ${projectSummaryReport.projectName} (${projectSummaryReport.domain}) is ${projectSummaryReport.status}.`,
       `Goals target ${goalsReport.summary.traffic} monthly traffic, ${goalsReport.summary.backlinks} backlinks, and authority ${goalsReport.summary.authority}.`,
       `There are ${prospectSummaryReport.totalProspects} prospects with ${scoringSummaryReport.totalScoredProspects} scored entries; highest score is ${scoringSummaryReport.highestScore}.`,
-      `Planner guidance targets ${plannerStrategyReport.monthlyTargetBreakdown.trafficPerMonth} monthly traffic with next step ${plannerStrategyReport.nextRecommendedAgent}.`
+      `Planner guidance targets ${plannerStrategyReport.monthlyTargetBreakdown.trafficPerMonth} monthly traffic with next step ${plannerStrategyReport.nextRecommendedAgent}.`,
+      `Execution health is ${executionSummaryReport.health} with ${executionSummaryReport.successful} successful, ${executionSummaryReport.failed} failed, and ${executionSummaryReport.blocked} blocked actions.`
     ].join(' ');
   }
 }
