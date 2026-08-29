@@ -85,9 +85,11 @@ DigiMind SEO Suite is a commercial AI-powered SEO operating system for multiple 
 - Purpose: Perform approved SEO actions in a controlled and deterministic way.
 - Inputs: Approved strategy, project context, and actionable tasks.
 - Outputs: Completed tasks, generated artifacts, and execution records.
-- Responsible Agents: WorkflowEngine, task-specific agents and services.
-- Services Used: WorkflowEngine, orchestration services, project services.
+- Responsible Agents: WorkflowEngine, TaskExecutionService, task-specific agents and services.
+- Services Used: TaskExecutionService, WorkerRegistry, WorkflowEngine, task and approval services.
 - Human Approval Required: Yes, for risky or external actions.
+
+Execution follows the approval gate: a task is loaded, mapped to the correct worker, checked against the approval decision, and only then dispatched. Pending or rejected approval states remain blocked; approved sensitive tasks proceed to the correct local worker.
 
 ### Human Approval
 

@@ -122,6 +122,28 @@ Introduce a deterministic task management foundation so SEO plans can be convert
 
 This milestone remains intentionally local and deterministic. The implementation uses repository-backed CSV storage and rule-based logic only, keeping the foundation modular and easy to evolve into richer automation later.
 
+---
+
+## Milestone 6 — Controlled Worker Execution
+
+Status: Started
+
+### Objective
+
+Connect the existing task, approval, and worker layers so approved tasks can execute through the correct worker while pending or rejected tasks remain blocked. This milestone focuses on execution-control integration, not external SEO automation.
+
+### Current Focus
+
+- Approval-gated execution coordination through TaskExecutionService
+- Worker selection by category through WorkerRegistry
+- Blocking pending and rejected approval states from reaching dispatch
+- Preventing re-execution of completed tasks
+- Verifying worker execution only after approval authorization
+
+### Notes
+
+The execution gate remains deterministic and local. ApprovalService owns authorization decisions, TaskExecutionService coordinates execution state transitions, and WorkerRegistry only selects a worker for an already-authorized task. This keeps the design aligned with the existing architecture and ensures no worker bypasses approval.
+
 ### Next Milestone
 
 Workflow-to-Execution Integration

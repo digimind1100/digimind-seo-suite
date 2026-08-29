@@ -213,6 +213,20 @@ Task → Approval Check → Human Approval (when required) → Worker → Result
 
 TaskService owns the approval decision and request lifecycle. WorkerRegistry rejects sensitive dispatches unless TaskService has confirmed an approved request, so future Browser, Outreach, Guest Post, Directory, and external-action workers cannot bypass ApprovalService.
 
+### Approval-Gated Execution Flow
+
+The execution layer is explicitly separated from the authorization layer:
+
+Task → Approval Requirement Check → ApprovalService → Approved? → TaskExecutionService → WorkerRegistry → Worker
+
+- ApprovalService decides whether the task may proceed.
+- TaskExecutionService coordinates the task lookup, approval-state evaluation, and execution handoff.
+- WorkerRegistry selects the matching local worker for the category.
+- Worker performs the deterministic, local task execution.
+- No worker may bypass approval.
+
+This creates a clear gate: pending, rejected, or cancelled approval requests never reach execution, while approved sensitive tasks and non-sensitive tasks are dispatched only after the task is validated and the correct worker is selected.
+
 ## 25. Project-Driven Discovery Flow
 
 Project-driven discovery is handled through a dedicated query layer that translates project context, SEO goals, and planner output into structured search requests before any provider is invoked. The discovery flow stays vendor-independent by routing every request through the SearchProviderRegistry and normalizing provider results into project opportunities.
