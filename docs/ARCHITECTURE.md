@@ -329,6 +329,20 @@ v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
 v0.3 Task Management Foundation is in progress.
 
+## 27. Persistence Layer
+
+Services
+↓
+Repository Contracts
+↓
+Storage Provider
+↓
+CSV / MongoDB
+
+Business services depend on injected repository contracts and do not read storage configuration or call MongoDB APIs. CSV remains the deterministic development and test adapter. MongoDB is an optional production-capable adapter selected by the storage bootstrap. Application-level entity `id` values remain stable across providers.
+
+Repository filters provide project and optional organization scoping; this is data isolation, not authorization. AccessControlService remains responsible for permissions. Execution records and operational runs remain append/update-oriented audit data, while semantic duplicate rules remain in their existing domain services.
+
 ## 26. Operational Orchestration Layer
 
 OperationalOrchestratorService

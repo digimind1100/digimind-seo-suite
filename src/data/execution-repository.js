@@ -29,6 +29,7 @@ const EXECUTION_HEADERS = [
   'retryCount',
   'createdAt',
   'updatedAt'
+  ,'organizationId'
 ];
 
 export class ExecutionRepository {

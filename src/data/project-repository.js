@@ -19,6 +19,7 @@ const PROJECT_HEADERS = [
   'status',
   'createdAt',
   'updatedAt'
+  ,'organizationId'
 ];
 
 const ALLOWED_PROJECT_STATUSES = ['active', 'paused', 'archived'];
@@ -46,9 +47,22 @@ export class ProjectRepository {
     return this.parseProject(records[records.length - 1]);
   }
 
-  async listProjects() {
+  async create(project) {
+    return this.createProject(project);
+  }
+
+  async listProjects(filters = {}) {
     const records = await this.repository.readRecords();
-    return records.map((record) => this.parseProject(record));
+    return records.map((record) => this.parseProject(record)).filter((project) => {
+      if (filters.organizationId && project.organizationId !== filters.organizationId) return false;
+      if (filters.projectId && project.id !== filters.projectId) return false;
+      if (filters.status && project.status !== filters.status) return false;
+      return true;
+    });
+  }
+
+  async list(filters = {}) {
+    return this.listProjects(filters);
   }
 
   async findByDomain(domain) {

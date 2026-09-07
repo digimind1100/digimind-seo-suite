@@ -5,7 +5,7 @@ import { createOperationalRun } from '../models/operational-run.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const HEADERS = ['id', 'projectId', 'workflowId', 'runType', 'status', 'currentStage', 'startedAt', 'completedAt', 'durationMs', 'stages', 'warnings', 'errors', 'timeline', 'metrics', 'metadata', 'createdAt', 'updatedAt'];
+const HEADERS = ['id', 'projectId', 'workflowId', 'runType', 'status', 'currentStage', 'startedAt', 'completedAt', 'durationMs', 'stages', 'warnings', 'errors', 'timeline', 'metrics', 'metadata', 'createdAt', 'updatedAt', 'organizationId'];
 const JSON_FIELDS = ['stages', 'warnings', 'errors', 'timeline', 'metrics', 'metadata'];
 
 export class OperationalRunRepository {

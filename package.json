@@ -47,7 +47,10 @@
     "demo:recovery-monitoring": "node src/services/recovery-monitoring-demo.js",
     "demo:operational-workflow": "node src/services/operational-workflow-demo.js",
     "demo:workflow-resume": "node src/services/workflow-resume-demo.js",
-    "demo:workflow-failure": "node src/services/workflow-failure-demo.js"
+    "demo:workflow-failure": "node src/services/workflow-failure-demo.js",
+    "demo:storage-csv": "node src/storage/storage-csv-demo.js",
+    "demo:storage-provider-switch": "node src/storage/storage-provider-switch-demo.js",
+    "demo:mongodb-live": "node src/storage/mongodb-live-demo.js"
   },
   "keywords": [
     "seo",
@@ -56,5 +59,8 @@
     "nodejs"
   ],
   "author": "DigiMind",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "mongodb": "^7.6.0"
+  }
 }

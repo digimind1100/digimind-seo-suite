@@ -19,7 +19,9 @@ const PROSPECT_HEADERS = [
   'status',
   'notes',
   'createdAt',
-  'updatedAt'
+  'updatedAt',
+  'organizationId',
+  'projectId'
 ];
 
 const ALLOWED_STATUSES = [
@@ -56,8 +58,22 @@ export class ProspectRepository {
     return normalized;
   }
 
-  async listProspects() {
-    return this.repository.readRecords();
+  async create(prospect) {
+    return this.createProspect(prospect);
+  }
+
+  async listProspects(filters = {}) {
+    const records = await this.repository.readRecords();
+    return records.filter((record) => {
+      if (filters.organizationId && record.organizationId !== filters.organizationId) return false;
+      if (filters.projectId && record.projectId !== filters.projectId) return false;
+      if (filters.status && record.status !== filters.status) return false;
+      return true;
+    });
+  }
+
+  async list(filters = {}) {
+    return this.listProspects(filters);
   }
 
   async findByDomain(domain) {
@@ -106,6 +122,8 @@ export class ProspectRepository {
       notes: prospect.notes || '',
       createdAt: prospect.createdAt || now,
       updatedAt: prospect.updatedAt || now
+      ,organizationId: prospect.organizationId || ''
+      ,projectId: prospect.projectId || ''
     };
   }
 }

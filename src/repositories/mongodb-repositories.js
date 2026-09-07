@@ -1,0 +1,88 @@
+const COLLECTIONS = {
+  projects: 'projects',
+  prospects: 'prospects',
+  tasks: 'tasks',
+  approvals: 'approvals',
+  executions: 'execution_records',
+  operationalRuns: 'operational_runs'
+};
+
+function sanitizeMongoError(error) {
+  const message = String(error?.message || 'MongoDB repository operation failed.')
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, '[redacted connection]')
+    .replace(/(password|username|user|auth)[^,;\s]*[=:][^,;\s]*/gi, '$1=[redacted]');
+  return new Error(message);
+}
+
+function clean(document) {
+  if (!document) return null;
+  const { _id, ...entity } = document;
+  return entity;
+}
+
+function scopedFilter(filters = {}) {
+  return Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'taskId', 'executionStatus'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+}
+
+export class MongoRepository {
+  constructor({ database, collectionName }) { this.collection = database.collection(collectionName); }
+  async create(entity) { try { await this.collection.insertOne({ ...entity }); return clean(entity); } catch (error) { throw sanitizeMongoError(error); } }
+  async findById(id) { try { return clean(await this.collection.findOne({ id })); } catch (error) { throw sanitizeMongoError(error); } }
+  async list(filters = {}) { try { return (await this.collection.find(scopedFilter(filters)).toArray()).map(clean); } catch (error) { throw sanitizeMongoError(error); } }
+  async update(id, changes) { try { const updated = { ...changes, updatedAt: changes.updatedAt || new Date().toISOString() }; const result = await this.collection.findOneAndUpdate({ id }, { $set: updated }, { returnDocument: 'after' }); return clean(result.value || result); } catch (error) { throw sanitizeMongoError(error); } }
+}
+
+export class MongoProjectRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.projects }); }
+  async createProject(project) { return this.create(project); }
+  async listProjects(filters = {}) { return this.list(filters); }
+  async findByDomain(domain) { return clean(await this.collection.findOne({ domain })); }
+  async findById(id) { return super.findById(id); }
+  async updateProjectStatus(domain, status) { return this.collection.findOneAndUpdate({ domain }, { $set: { status, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }).then((result) => clean(result.value || result)); }
+}
+
+export class MongoProspectRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.prospects }); }
+  async createProspect(prospect) { return this.create(prospect); }
+  async listProspects(filters = {}) { return this.list(filters); }
+  async findByDomain(domain) { return clean(await this.collection.findOne({ domain })); }
+  async updateProspectStatus(domain, status) { return this.collection.findOneAndUpdate({ domain }, { $set: { status, updatedAt: new Date().toISOString() } }, { returnDocument: 'after' }).then((result) => clean(result.value || result)); }
+}
+
+export class MongoTaskRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.tasks }); }
+  async createTask(task) { return this.create(task); }
+  async listTasks(filters = {}) { return this.list(filters); }
+  async findByProjectAndTitle(projectId, title, workflowId) { return clean(await this.collection.findOne({ projectId, title, ...(workflowId ? { workflowId } : {}) })); }
+  async updateStatus(id, status) { return this.update(id, { status }); }
+}
+
+export class MongoApprovalRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.approvals }); }
+  async list() { return super.list(); }
+}
+
+export class MongoExecutionRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.executions }); }
+  async findByTaskId(taskId) { return this.list({ taskId }); }
+  async list(filters = {}) { return super.list(filters); }
+}
+
+export class MongoOperationalRunRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.operationalRuns }); }
+  async findLatestByProject(projectId) { const records = await this.list({ projectId }); return records.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null; }
+}
+
+export function createMongoRepositories(database) {
+  const options = { database };
+  return {
+    projects: new MongoProjectRepository(options),
+    prospects: new MongoProspectRepository(options),
+    tasks: new MongoTaskRepository(options),
+    approvals: new MongoApprovalRepository(options),
+    executions: new MongoExecutionRepository(options),
+    operationalRuns: new MongoOperationalRunRepository(options)
+  };
+}
+
+export const MONGO_COLLECTIONS = COLLECTIONS;

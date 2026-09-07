@@ -5,6 +5,7 @@ export function createExecutionRecordModel(record = {}) {
 
   return {
     id: record.id || `execution-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    organizationId: String(record.organizationId || '').trim(),
     projectId: String(record.projectId || '').trim(),
     taskId: String(record.taskId || '').trim(),
     workflowId: String(record.workflowId || '').trim(),

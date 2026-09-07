@@ -107,8 +107,8 @@ export class ProspectService {
     };
   }
 
-  async listProspects() {
-    const prospects = await this.repository.listProspects();
+  async listProspects(filters = {}) {
+    const prospects = await this.repository.listProspects(filters);
     return {
       success: true,
       count: prospects.length,

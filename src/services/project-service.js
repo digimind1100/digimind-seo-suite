@@ -109,8 +109,8 @@ export class ProjectService {
     };
   }
 
-  async listProjects() {
-    const projects = await this.repository.listProjects();
+  async listProjects(filters = {}) {
+    const projects = await this.repository.listProjects(filters);
     return {
       success: true,
       count: projects.length,

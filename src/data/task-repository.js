@@ -22,6 +22,7 @@ const TASK_HEADERS = [
   'sourceAgent',
   'createdAt',
   'updatedAt'
+  ,'organizationId'
 ];
 
 const ALLOWED_TASK_STATUSES = TASK_STATUSES;
@@ -50,9 +51,22 @@ export class TaskRepository {
     return this.parseTask(records[records.length - 1]);
   }
 
-  async listTasks() {
+  async create(task) {
+    return this.createTask(task);
+  }
+
+  async listTasks(filters = {}) {
     const records = await this.repository.readRecords();
-    return records.map((record) => this.parseTask(record));
+    return records.map((record) => this.parseTask(record)).filter((task) => {
+      if (filters.organizationId && task.organizationId !== filters.organizationId) return false;
+      if (filters.projectId && task.projectId !== filters.projectId) return false;
+      if (filters.status && task.status !== filters.status) return false;
+      return true;
+    });
+  }
+
+  async list(filters = {}) {
+    return this.listTasks(filters);
   }
 
   async findById(id) {

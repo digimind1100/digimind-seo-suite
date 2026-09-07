@@ -7,6 +7,7 @@ export function createTaskModel(task = {}) {
 
   return {
     id: task.id || `task-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
+    organizationId: String(task.organizationId || '').trim(),
     projectId: String(task.projectId || '').trim(),
     workflowId: String(task.workflowId || '').trim(),
     title: String(task.title || '').trim(),

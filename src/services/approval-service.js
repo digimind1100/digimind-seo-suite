@@ -71,8 +71,8 @@ export class ApprovalService {
     };
   }
 
-  async listApprovalRequests() {
-    const requests = await this.repository.list();
+  async listApprovalRequests(filters = {}) {
+    const requests = await this.repository.list(filters);
     return {
       success: true,
       count: requests.length,

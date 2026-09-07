@@ -1,0 +1,43 @@
+import path from 'node:path';
+import { StorageProvider } from './storage-provider.js';
+import { ProjectRepository } from '../data/project-repository.js';
+import { ProspectRepository } from '../data/prospect-repository.js';
+import { TaskRepository } from '../data/task-repository.js';
+import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
+import { ExecutionRepository } from '../data/execution-repository.js';
+import { OperationalRunRepository } from '../data/operational-run-repository.js';
+
+export class CsvStorageProvider extends StorageProvider {
+  constructor({ dataDirectory = path.resolve('data') } = {}) {
+    super({ name: 'csv' });
+    this.dataDirectory = dataDirectory;
+    this.repositories = new Map();
+    this.connected = true;
+  }
+
+  async connect() {
+    this.connected = true;
+    return this;
+  }
+
+  getRepository(name) {
+    if (!this.repositories.has(name)) {
+      const file = (suffix) => path.join(this.dataDirectory, suffix);
+      const repositories = {
+        projects: () => new ProjectRepository({ filePath: file('projects.csv') }),
+        prospects: () => new ProspectRepository({ filePath: file('prospects.csv') }),
+        tasks: () => new TaskRepository({ filePath: file('tasks.csv') }),
+        approvals: () => new ApprovalRequestRepository({ filePath: file('approvals.csv') }),
+        executions: () => new ExecutionRepository({ filePath: file('execution-records.csv') }),
+        operationalRuns: () => new OperationalRunRepository({ filePath: file('operational-runs.csv') })
+      };
+      if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
+      this.repositories.set(name, repositories[name]());
+    }
+    return this.repositories.get(name);
+  }
+
+  getMetadata() {
+    return { name: this.name, connected: this.connected, dataDirectory: this.dataDirectory };
+  }
+}

@@ -276,3 +276,24 @@ Coordinate existing SEO operational layers with a durable, resumable Operational
 - Timeline events and orchestration metrics
 
 This milestone remains Started until all operational demos and focused tests pass.
+
+---
+
+## Milestone — Persistent Storage / Database Foundation
+
+Status: Started
+
+### Objective
+
+Introduce storage abstraction and MongoDB-ready persistence without coupling business services to a database implementation.
+
+### Current Focus
+
+- Repository contracts and injected storage adapters
+- Storage provider registry and CSV default
+- Optional MongoDB adapter with shared connection management
+- Tenancy/project scoping foundation and lookup indexes
+- Stable application IDs and native Mongo serialization
+- Dependency injection and storage health diagnostics
+
+The milestone remains Started until storage demos and the full test suite pass.

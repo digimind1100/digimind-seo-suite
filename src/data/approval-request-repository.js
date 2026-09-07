@@ -14,6 +14,7 @@ const APPROVAL_HEADERS = [
   'decisionNote',
   'createdAt',
   'updatedAt'
+  ,'organizationId'
 ];
 
 export class ApprovalRequestRepository {
@@ -29,12 +30,18 @@ export class ApprovalRequestRepository {
     return request;
   }
 
-  async list() {
+  async list(filters = {}) {
     const records = await this.repository.readRecords();
     return records.map((record) => ({
       ...record,
       payload: this.parsePayload(record.payload)
-    }));
+    })).filter((request) => {
+      if (filters.organizationId && request.organizationId !== filters.organizationId) return false;
+      if (filters.projectId && request.projectId !== filters.projectId) return false;
+      if (filters.status && request.status !== filters.status) return false;
+      if (filters.taskId && request.payload?.taskId !== filters.taskId) return false;
+      return true;
+    });
   }
 
   async findById(id) {
