@@ -54,7 +54,7 @@ export class OperationalOrchestratorService {
   }
 
   async createRun(projectId, runType, options) {
-    const run = createOperationalRun({ projectId, runType, workflowId: options.workflowId || `operational-${runType}`, metadata: { options: this.safeMetadata(options) }, metrics: { ...METRIC_DEFAULTS } });
+    const run = createOperationalRun({ projectId, runType, workflowId: options.workflowId || `operational-${runType}`, metadata: { options: this.safeMetadata(options), actor: options.context ? { userId: options.context.userId || '', organizationId: options.context.organizationId || '', role: options.context.role || '' } : null }, metrics: { ...METRIC_DEFAULTS } });
     return this.repository.create(run);
   }
 

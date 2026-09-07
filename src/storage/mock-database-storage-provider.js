@@ -19,6 +19,9 @@ class MemoryRepository {
   async updateProspectStatus(domain, status) { const record = await this.findByDomain(domain); return record ? this.update(record.id, { status }) : null; }
   async findByTaskId(taskId) { return this.list({ taskId }); }
   async findLatestByProject(projectId) { const records = await this.list({ projectId }); return records.at(-1) || null; }
+  async findBySlug(slug) { return [...this.records.values()].find((record) => record.slug === slug) || null; }
+  async findByEmail(email) { return [...this.records.values()].find((record) => record.email === email) || null; }
+  async findByOrganizationAndUser(organizationId, userId) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.userId === userId && record.status !== 'removed') || null; }
 }
 
 export class MockDatabaseStorageProvider extends StorageProvider {

@@ -236,6 +236,8 @@ Future implementation should align workflows and agents with this lifecycle befo
 
 Every workflow inside DigiMind SEO Suite must follow this lifecycle from goals definition through learning and refinement. This ensures that all automation remains structured, auditable, and aligned with project objectives.
 
+Lifecycle operations execute inside an Organization + Project + Actor Context. TenantContextService resolves the organization membership and verifies that the project belongs to that organization before AccessControlService evaluates the requested permission. Scoped repositories then limit returned data; repository filtering does not replace authorization.
+
 - Purpose: Define the commercial and SEO objectives for the project.
 - Inputs: Business context, target market, expected outcomes, and success metrics.
 - Outputs: Project goals, priority keywords, target geography, and measurable success criteria.

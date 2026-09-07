@@ -297,3 +297,24 @@ Introduce storage abstraction and MongoDB-ready persistence without coupling bus
 - Dependency injection and storage health diagnostics
 
 The milestone remains Started until storage demos and the full test suite pass.
+
+---
+
+## Milestone — Organization & Multi-Tenancy Foundation
+
+Status: Started
+
+### Objective
+
+Establish organization ownership, membership-based roles, tenant context, and server-side cross-tenant isolation without adding authentication, billing, or UI.
+
+### Current Focus
+
+- Organization, User, and OrganizationMembership models
+- Project ownership and organization-aware creation
+- TenantContextService and TenantGuardService
+- Cross-tenant repository scoping
+- Owner protections and AccessControl integration
+- CSV and MongoDB-ready tenant persistence
+
+This milestone remains Started until all organization and tenant validation demos and tests pass.

@@ -343,6 +343,32 @@ Business services depend on injected repository contracts and do not read storag
 
 Repository filters provide project and optional organization scoping; this is data isolation, not authorization. AccessControlService remains responsible for permissions. Execution records and operational runs remain append/update-oriented audit data, while semantic duplicate rules remain in their existing domain services.
 
+## 28. Multi-Tenancy Layer
+
+User
+↓
+Organization Membership
+↓
+Organization
+↓
+Projects
+↓
+Operational Data
+
+Authenticated Identity (future)
+↓
+TenantContextService
+↓
+AccessControlService
+↓
+TenantGuardService
+↓
+Domain Services
+↓
+Scoped Repositories
+
+Membership defines a user's organization role. AccessControlService defines permissions. Repository filters limit data scope. These are separate security responsibilities: tenant context must resolve persisted membership and verify project ownership, and no future client-supplied organizationId, projectId, or role is authoritative by itself.
+
 ## 26. Operational Orchestration Layer
 
 OperationalOrchestratorService

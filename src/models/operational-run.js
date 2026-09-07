@@ -12,6 +12,7 @@ export function createOperationalRun(input = {}) {
   return {
     id: input.id || `run-${Date.now()}-${Math.random().toString(16).slice(2, 8)}`,
     projectId: input.projectId || '',
+    organizationId: input.organizationId || '',
     workflowId: input.workflowId || '',
     runType: OPERATIONAL_RUN_TYPES.includes(input.runType) ? input.runType : 'full_seo_cycle',
     status: OPERATIONAL_RUN_STATUSES.includes(input.status) ? input.status : 'pending',

@@ -6,6 +6,9 @@ import { TaskRepository } from '../data/task-repository.js';
 import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
 import { ExecutionRepository } from '../data/execution-repository.js';
 import { OperationalRunRepository } from '../data/operational-run-repository.js';
+import { OrganizationRepository } from '../data/organization-repository.js';
+import { UserRepository } from '../data/user-repository.js';
+import { OrganizationMembershipRepository } from '../data/organization-membership-repository.js';
 
 export class CsvStorageProvider extends StorageProvider {
   constructor({ dataDirectory = path.resolve('data') } = {}) {
@@ -30,6 +33,9 @@ export class CsvStorageProvider extends StorageProvider {
         approvals: () => new ApprovalRequestRepository({ filePath: file('approvals.csv') }),
         executions: () => new ExecutionRepository({ filePath: file('execution-records.csv') }),
         operationalRuns: () => new OperationalRunRepository({ filePath: file('operational-runs.csv') })
+        ,organizations: () => new OrganizationRepository({ filePath: file('organizations.csv') })
+        ,users: () => new UserRepository({ filePath: file('users.csv') })
+        ,organizationMemberships: () => new OrganizationMembershipRepository({ filePath: file('organization-memberships.csv') })
       };
       if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
       this.repositories.set(name, repositories[name]());

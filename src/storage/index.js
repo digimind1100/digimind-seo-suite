@@ -5,3 +5,5 @@ export { MongoStorageProvider } from './mongo-storage-provider.js';
 export { MockDatabaseStorageProvider } from './mock-database-storage-provider.js';
 export { StorageHealthService } from './storage-health-service.js';
 export { createStorageBootstrap } from './storage-bootstrap.js';
+export { TenantContextService } from '../services/tenant-context-service.js';
+export { TenantGuardService } from '../services/tenant-guard-service.js';

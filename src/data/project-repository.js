@@ -156,6 +156,7 @@ export class ProjectRepository {
       targetCountry: project.targetCountry || '',
       competitors: Array.isArray(project.competitors) ? project.competitors.join('|') : '',
       goals: project.goals && typeof project.goals === 'object' && !Array.isArray(project.goals) ? project.goals : null,
+      organizationId: project.organizationId || '',
       status: ALLOWED_PROJECT_STATUSES.includes(project.status) ? project.status : 'active',
       createdAt: project.createdAt || now,
       updatedAt: project.updatedAt || now

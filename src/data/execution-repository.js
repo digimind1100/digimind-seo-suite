@@ -61,6 +61,7 @@ export class ExecutionRepository {
     return records
       .map((record) => this.parseRecord(record))
       .filter((record) => {
+        if (filters.organizationId && record.organizationId !== filters.organizationId) return false;
         if (filters.projectId && record.projectId !== filters.projectId) return false;
         if (filters.taskId && record.taskId !== filters.taskId) return false;
         if (filters.workerName && record.workerName !== filters.workerName) return false;

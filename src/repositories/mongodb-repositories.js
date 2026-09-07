@@ -5,6 +5,9 @@ const COLLECTIONS = {
   approvals: 'approvals',
   executions: 'execution_records',
   operationalRuns: 'operational_runs'
+  ,organizations: 'organizations'
+  ,users: 'users'
+  ,organizationMemberships: 'organization_memberships'
 };
 
 function sanitizeMongoError(error) {
@@ -73,6 +76,21 @@ export class MongoOperationalRunRepository extends MongoRepository {
   async findLatestByProject(projectId) { const records = await this.list({ projectId }); return records.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null; }
 }
 
+export class MongoOrganizationRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.organizations }); }
+  async findBySlug(slug) { return clean(await this.collection.findOne({ slug })); }
+}
+
+export class MongoUserRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.users }); }
+  async findByEmail(email) { return clean(await this.collection.findOne({ email })); }
+}
+
+export class MongoOrganizationMembershipRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.organizationMemberships }); }
+  async findByOrganizationAndUser(organizationId, userId) { return clean(await this.collection.findOne({ organizationId, userId, status: { $ne: 'removed' } })); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -82,6 +100,9 @@ export function createMongoRepositories(database) {
     approvals: new MongoApprovalRepository(options),
     executions: new MongoExecutionRepository(options),
     operationalRuns: new MongoOperationalRunRepository(options)
+    ,organizations: new MongoOrganizationRepository(options)
+    ,users: new MongoUserRepository(options)
+    ,organizationMemberships: new MongoOrganizationMembershipRepository(options)
   };
 }
 

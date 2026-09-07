@@ -36,9 +36,10 @@ function normalizeUrl(url) {
 }
 
 export class ProjectService {
-  constructor({ repository, seoGoalsService } = {}) {
+  constructor({ repository, seoGoalsService, requireOrganizationId = false } = {}) {
     this.repository = repository || new ProjectRepository();
     this.seoGoalsService = seoGoalsService || new SeoGoalsService();
+    this.requireOrganizationId = requireOrganizationId;
   }
 
   validateProjectData(project) {
@@ -54,6 +55,9 @@ export class ProjectService {
 
     if (missing.length > 0) {
       throw new Error(`Missing required fields: ${missing.join(', ')}`);
+    }
+    if ((this.requireOrganizationId || project.organizationId !== undefined) && (!project.organizationId || !String(project.organizationId).trim())) {
+      throw new Error('organizationId is required for organization-aware projects.');
     }
 
     return true;
@@ -87,6 +91,7 @@ export class ProjectService {
       language: project.language.trim(),
       targetCountry: project.targetCountry.trim(),
       competitors: Array.isArray(project.competitors) ? project.competitors.filter(Boolean) : [],
+      organizationId: project.organizationId ? String(project.organizationId).trim() : '',
       goals,
       status,
       createdAt: project.createdAt || now,
@@ -130,6 +135,17 @@ export class ProjectService {
 
     const projects = await this.repository.listProjects();
     return projects.find((project) => project.id === id) || null;
+  }
+
+  async findProjectByIdScoped(id, organizationId) {
+    const project = await this.findProjectById(id);
+    if (!project || project.organizationId !== organizationId) return null;
+    return project;
+  }
+
+  async createOrganizationProject(project) {
+    const service = new ProjectService({ repository: this.repository, seoGoalsService: this.seoGoalsService, requireOrganizationId: true });
+    return service.createProject(project);
   }
 
   async updateProjectStatus(domain, status) {

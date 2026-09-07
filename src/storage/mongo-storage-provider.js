@@ -30,12 +30,15 @@ export class MongoStorageProvider extends StorageProvider {
   async health() { return this.connectionManager.ping(); }
   async initializeIndexes(database) {
     const definitions = {
-      projects: [['id', { unique: true }], ['organizationId'], ['domain']],
+      projects: [['id', { unique: true }], ['organizationId'], ['domain'], [['organizationId', 1], ['status', 1]]],
       prospects: [['id', { unique: true }], ['projectId'], ['domain'], [['projectId', 1], ['domain', 1]]],
       tasks: [['id', { unique: true }], ['projectId'], ['status'], [['projectId', 1], ['status', 1]]],
       approvals: [['id', { unique: true }], ['projectId'], ['status']],
       execution_records: [['id', { unique: true }], ['projectId'], ['taskId'], [['projectId', 1], ['executionStatus', 1]], [['taskId', 1], ['attemptNumber', 1]]],
       operational_runs: [['id', { unique: true }], ['projectId'], ['status'], [['projectId', 1], ['createdAt', -1]]]
+      ,organizations: [['id', { unique: true }], ['slug', { unique: true }]]
+      ,users: [['id', { unique: true }], ['email', { unique: true }]]
+      ,organization_memberships: [['id', { unique: true }], ['organizationId'], ['userId'], [['organizationId', 1], ['userId', 1]], [['organizationId', 1], ['role', 1]]]
     };
     for (const [collectionName, indexes] of Object.entries(definitions)) {
       for (const [field, options] of indexes) {
