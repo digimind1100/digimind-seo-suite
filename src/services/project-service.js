@@ -66,7 +66,15 @@ export class ProjectService {
     const domain = normalizeDomain(project.domain);
     const websiteUrl = normalizeUrl(project.websiteUrl);
     const status = project.status && ALLOWED_PROJECT_STATUSES.includes(project.status) ? project.status : DEFAULT_STATUS;
-    const goals = project.goals ? this.seoGoalsService.normalizeGoals(project.goals) : null;
+    const hasSeoGoals = Object.prototype.hasOwnProperty.call(project, 'seoGoals');
+    const suppliedGoals = hasSeoGoals ? project.seoGoals : project.goals;
+    const goals = suppliedGoals == null
+      ? null
+      : hasSeoGoals
+        ? this.seoGoalsService.normalizeGoals(suppliedGoals)
+        : Array.isArray(suppliedGoals)
+          ? suppliedGoals
+          : this.seoGoalsService.normalizeGoals(suppliedGoals);
 
     return {
       ...project,

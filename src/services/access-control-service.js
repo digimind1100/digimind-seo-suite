@@ -67,6 +67,9 @@ export class AccessControlService {
     }
 
     const normalizedRole = role.trim().toLowerCase();
+    if (permission === 'run_workflow' && ['owner', 'admin'].includes(normalizedRole)) {
+      return true;
+    }
     const permissions = this.roles[normalizedRole] || [];
     return permissions.includes(permission);
   }

@@ -256,3 +256,23 @@ The new integration creates a deterministic bridge between qualified prospects a
 Status: Completed
 
 The complete deterministic workflow now runs from project and SEO goal validation through Planner Agent, Opportunity Discovery Engine, task generation, approval-gated worker dispatch, prospect scoring, and final reporting. The `demo:vertical-slice-v2` command also demonstrates an approved sensitive task executing and a rejected sensitive task being blocked.
+
+---
+
+## Milestone — Workflow Hardening & Operational Orchestration
+
+Status: Started
+
+### Objective
+
+Coordinate existing SEO operational layers with a durable, resumable OperationalRun audit record while preserving service boundaries.
+
+### Current Focus
+
+- OperationalRun and structured stage tracking
+- Resumable workflows with approval pause/resume
+- Idempotency through existing prospect, task, approval, and execution services
+- Deterministic failure handling and controlled cancellation
+- Timeline events and orchestration metrics
+
+This milestone remains Started until all operational demos and focused tests pass.

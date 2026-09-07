@@ -3,7 +3,7 @@ export class ReportingService {
     this.name = 'ReportingService';
   }
 
-  generateReport({ project, goalsSummary, prospects, scoredProspects, plannerOutput, executionSummary } = {}) {
+  generateReport({ project, goalsSummary, prospects, scoredProspects, plannerOutput, executionSummary, operationalRunSummary } = {}) {
     const projectSummaryReport = this.buildProjectSummaryReport(project);
     const goalsReport = this.buildGoalsReport(goalsSummary);
     const prospectSummaryReport = this.buildProspectSummaryReport(prospects, scoredProspects);
@@ -18,6 +18,7 @@ export class ReportingService {
       scoringSummaryReport,
       plannerStrategyReport,
       executionSummary: executionSummaryReport,
+      operationalRunSummary: operationalRunSummary || null,
       textSummary: this.buildTextSummary({
         projectSummaryReport,
         goalsReport,

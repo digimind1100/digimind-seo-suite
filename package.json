@@ -7,6 +7,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
+    "test": "node --test",
     "test:backlink": "node src/agents/backlink/run.js",
     "demo:backlink": "node src/agents/backlink/demo.js",
     "demo:orchestrator": "node src/orchestrator/demo.js",
@@ -43,7 +44,10 @@
     "demo:execution-tracking": "node src/services/execution-tracking-demo.js",
     "demo:execution-monitoring": "node src/services/execution-monitoring-demo.js",
     "demo:retry-recovery": "node src/services/retry-recovery-demo.js",
-    "demo:recovery-monitoring": "node src/services/recovery-monitoring-demo.js"
+    "demo:recovery-monitoring": "node src/services/recovery-monitoring-demo.js",
+    "demo:operational-workflow": "node src/services/operational-workflow-demo.js",
+    "demo:workflow-resume": "node src/services/workflow-resume-demo.js",
+    "demo:workflow-failure": "node src/services/workflow-failure-demo.js"
   },
   "keywords": [
     "seo",

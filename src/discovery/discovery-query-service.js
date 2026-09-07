@@ -16,6 +16,10 @@ const PRIORITY_BY_CATEGORY = {
   industry_content: 'medium'
 };
 
+const LEGACY_CATEGORY_ALIASES = {
+  competitor_discovery: 'ai_directories'
+};
+
 function normalizeText(value) {
   return String(value ?? '').trim();
 }
@@ -171,6 +175,7 @@ export class DiscoveryQueryService {
         queryList.push({
           id: toQueryId(projectId, category, query),
           category,
+          legacyCategory: LEGACY_CATEGORY_ALIASES[category] || '',
           query,
           priority: PRIORITY_BY_CATEGORY[category] || 'medium',
           targetCountry: country,

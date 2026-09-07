@@ -328,3 +328,15 @@ Live requests use the synchronous SERP endpoint with one task, explicit search e
 v0.1 Foundation is complete.
 v0.2 Opportunity Discovery Engine is in progress.
 v0.3 Task Management Foundation is in progress.
+
+## 26. Operational Orchestration Layer
+
+OperationalOrchestratorService
+        ↓
+Existing Domain Services
+        ↓
+OperationalRunRepository / OperationalRun
+        ↓
+Monitoring / Reporting
+
+OperationalOrchestratorService coordinates the SEO lifecycle and records stage state, metrics, warnings, errors, and timeline events. Domain services remain responsible for qualification, scoring, task generation, approval decisions, worker execution, retry policy, monitoring calculations, and report construction. WorkflowEngine remains the generic workflow primitive; the operational orchestrator is the DigiMind SEO-specific lifecycle coordinator.

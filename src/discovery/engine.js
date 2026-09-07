@@ -114,6 +114,7 @@ function normalizeSearchResult(result, query, providerName, projectId) {
     source: result?.source || providerName || 'SearchProvider',
     provider: result?.provider || providerName || result?.source || 'SearchProvider',
     query: result?.query || query?.query || query || '',
+    category: result?.category || query?.legacyCategory || query?.category || result?.queryCategory || '',
     queryCategory: result?.queryCategory || query?.category || '',
     queryPriority: result?.queryPriority || query?.priority || 'medium',
     projectId: result?.projectId || projectId || ''
@@ -154,6 +155,7 @@ function buildOpportunities(results) {
     domain: result.domain || '',
     url: result.url || '',
     notes: result.snippet || result.description || '',
+    category: result.category || result.queryCategory || '',
     query: result.query || '',
     queryCategory: result.queryCategory || result.category || '',
     queryPriority: result.queryPriority || result.priority || 'medium',

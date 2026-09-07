@@ -35,6 +35,30 @@ DigiMind SEO Suite is a commercial AI-powered SEO operating system for multiple 
 - Services Used: ProjectService, SeoGoalsService.
 - Human Approval Required: No.
 
+## 11. Operational Orchestration Traversal
+
+Planning
+↓
+Discovery
+↓
+Qualification
+↓
+Strategy
+↓
+Execution
+↓
+Approval
+↓
+Monitoring
+↓
+Recovery
+↓
+Reporting
+↓
+Optimization
+
+OperationalOrchestratorService coordinates this traversal, records the OperationalRun, pauses resumably at approval, and delegates recovery evaluation without automatic retry.
+
 ### Planning
 
 - Purpose: Convert business goals into an initial SEO operating plan.
