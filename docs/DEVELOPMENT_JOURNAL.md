@@ -361,3 +361,25 @@ Review and harden DigiMind dependency direction so domain logic remains independ
 - Regression protections added for forbidden domain-service and API auth couplings
 
 This milestone remains Started until validation passes.
+
+---
+
+## Milestone - Clerk Authentication Provider Foundation
+
+Status: Started
+
+### Objective
+
+Add Clerk as a replaceable authentication infrastructure adapter while keeping DigiMind Users, organizations, memberships, roles, permissions, projects, and tenant context authoritative inside DigiMind.
+
+### Current Focus
+
+- ClerkAuthenticationProvider implementing the AuthenticationProvider contract
+- ExternalIdentity model, repository, contract, and service for vendor-neutral user mapping
+- Safe mapping behavior: known external identity required, disabled DigiMind users denied, no automatic organization or role grants
+- Provider bootstrap supporting `development` and `clerk`
+- Tenant isolation preserved after Clerk authentication resolves a DigiMind user ID
+- Role and organization claims from Clerk/request metadata explicitly distrusted
+- Architecture replaceability protected by focused regression tests
+
+This milestone remains Started until `npm test`, `npm run demo:clerk-auth`, and `npm run demo:clerk-tenant-security` pass.

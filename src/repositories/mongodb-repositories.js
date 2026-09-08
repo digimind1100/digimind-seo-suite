@@ -8,6 +8,7 @@ const COLLECTIONS = {
   ,organizations: 'organizations'
   ,users: 'users'
   ,organizationMemberships: 'organization_memberships'
+  ,externalIdentities: 'external_identities'
 };
 
 function sanitizeMongoError(error) {
@@ -24,7 +25,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  return Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'taskId', 'executionStatus'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  return Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'taskId', 'executionStatus', 'userId', 'provider', 'providerUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
 }
 
 export class MongoRepository {
@@ -91,6 +92,12 @@ export class MongoOrganizationMembershipRepository extends MongoRepository {
   async findByOrganizationAndUser(organizationId, userId) { return clean(await this.collection.findOne({ organizationId, userId, status: { $ne: 'removed' } })); }
 }
 
+export class MongoExternalIdentityRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.externalIdentities }); }
+  async findByProviderUserId(provider, providerUserId) { return clean(await this.collection.findOne({ provider, providerUserId })); }
+  async findByUserId(userId) { return this.list({ userId }); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -103,6 +110,7 @@ export function createMongoRepositories(database) {
     ,organizations: new MongoOrganizationRepository(options)
     ,users: new MongoUserRepository(options)
     ,organizationMemberships: new MongoOrganizationMembershipRepository(options)
+    ,externalIdentities: new MongoExternalIdentityRepository(options)
   };
 }
 

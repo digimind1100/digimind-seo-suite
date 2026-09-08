@@ -18,6 +18,28 @@ Clients must never supply trusted `role`, `permissions`, organization ownership,
 
 Future providers can adapt Google OAuth, Auth0, Clerk, Firebase Auth, custom JWT, or session auth without changing domain services.
 
+Production authentication providers sit behind the same `AuthenticationProvider` contract. The Clerk foundation uses `ClerkAuthenticationProvider` as an adapter around Clerk server-side verification, then resolves the Clerk user ID through `ExternalIdentityService`.
+
+Clerk authenticates identity. DigiMind authorizes access. Clerk Organizations, role claims, and request metadata are never treated as DigiMind organization membership, project access, role, or permission authority.
+
+Configure provider selection in bootstrap with:
+
+```text
+DIGIMIND_AUTH_PROVIDER=development
+```
+
+or:
+
+```text
+DIGIMIND_AUTH_PROVIDER=clerk
+CLERK_SECRET_KEY=
+CLERK_PUBLISHABLE_KEY=
+CLERK_JWT_KEY=
+CLERK_AUTHORIZED_PARTIES=
+```
+
+`DevelopmentAuthenticationProvider` remains for local demos/tests only.
+
 ## Tenant Scoping
 
 Authenticated endpoints with organization/project paths treat URL IDs as requested targets only. `TenantContextService` verifies active organization membership and project ownership before controllers execute business operations.

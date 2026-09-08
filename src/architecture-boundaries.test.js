@@ -52,6 +52,9 @@ test('domain services do not import replaceable vendor or HTTP adapters', async 
     'dataforseo-search-provider',
     'DevelopmentAuthenticationProvider',
     'development-authentication-provider',
+    '@clerk',
+    'ClerkAuthenticationProvider',
+    'clerk-authentication-provider',
     'express',
     '../api/',
     '../storage/'
@@ -81,6 +84,7 @@ test('API app is authentication-provider neutral and dev auth is selected only b
   const app = await read(path.join(ROOT, 'src', 'api', 'app.js'));
   const allowedDevAuthFiles = new Set([
     'src/api/auth/development-authentication-provider.js',
+    'src/api/auth/authentication-provider-factory.js',
     'src/api/server.js',
     'src/api/fixtures/demo-api-fixtures.js'
   ]);
@@ -94,6 +98,25 @@ test('API app is authentication-provider neutral and dev auth is selected only b
     const file = relative(filePath);
     const content = await read(filePath);
     if (!allowedDevAuthFiles.has(file) && /DevelopmentAuthenticationProvider|development-authentication-provider/.test(content)) {
+      violations.push(file);
+    }
+  }
+
+  assert.deepEqual(violations, []);
+});
+
+test('Clerk SDK stays inside Clerk auth adapter infrastructure', async () => {
+  const allowedClerkFiles = new Set([
+    'src/api/auth/clerk-authentication-provider.js',
+    'src/api/auth/authentication-provider-factory.js'
+  ]);
+  const files = await filesUnder('src');
+  const violations = [];
+
+  for (const filePath of files) {
+    const file = relative(filePath);
+    const content = await read(filePath);
+    if (!allowedClerkFiles.has(file) && /@clerk|ClerkAuthenticationProvider|clerk-authentication-provider/.test(content)) {
       violations.push(file);
     }
   }

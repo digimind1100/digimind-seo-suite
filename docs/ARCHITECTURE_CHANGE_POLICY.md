@@ -23,6 +23,8 @@ Examples:
 
 Example: replacing DataForSEO with another search provider.
 
+Example: adding Clerk behind AuthenticationProvider.
+
 Adapter changes normally should not affect domain architecture. They may add configuration, provider registration, tests, and documentation, but they should preserve the provider contract.
 
 ### B. Internal Architecture Change

@@ -57,6 +57,8 @@
     "demo:api-auth": "node src/api/demo-api-auth.js",
     "demo:api-tenant-security": "node src/api/demo-api-tenant-security.js",
     "demo:api-workflow": "node src/api/demo-api-workflow.js",
+    "demo:clerk-auth": "node src/api/demo-clerk-auth.js",
+    "demo:clerk-tenant-security": "node src/api/demo-clerk-tenant-security.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [
@@ -68,6 +70,7 @@
   "author": "DigiMind",
   "license": "MIT",
   "dependencies": {
+    "@clerk/backend": "^3.17.1",
     "mongodb": "^7.6.0"
   }
 }

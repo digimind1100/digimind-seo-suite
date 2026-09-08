@@ -22,6 +22,8 @@ class MemoryRepository {
   async findBySlug(slug) { return [...this.records.values()].find((record) => record.slug === slug) || null; }
   async findByEmail(email) { return [...this.records.values()].find((record) => record.email === email) || null; }
   async findByOrganizationAndUser(organizationId, userId) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.userId === userId && record.status !== 'removed') || null; }
+  async findByProviderUserId(provider, providerUserId) { return [...this.records.values()].find((record) => record.provider === provider && record.providerUserId === providerUserId) || null; }
+  async findByUserId(userId) { return this.list({ userId }); }
 }
 
 export class MockDatabaseStorageProvider extends StorageProvider {

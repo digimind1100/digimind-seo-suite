@@ -15,6 +15,7 @@ import { TenantContextService } from '../services/tenant-context-service.js';
 import { UserService } from '../services/user-service.js';
 import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
 import { ExecutionRepository } from '../data/execution-repository.js';
+import { ExternalIdentityRepository } from '../data/external-identity-repository.js';
 import { OperationalRunRepository } from '../data/operational-run-repository.js';
 import { OrganizationMembershipRepository } from '../data/organization-membership-repository.js';
 import { OrganizationRepository } from '../data/organization-repository.js';
@@ -22,6 +23,7 @@ import { ProjectRepository } from '../data/project-repository.js';
 import { ProspectRepository } from '../data/prospect-repository.js';
 import { TaskRepository } from '../data/task-repository.js';
 import { UserRepository } from '../data/user-repository.js';
+import { ExternalIdentityService } from '../services/external-identity-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -33,11 +35,13 @@ export function createApiServices({ repositories = {} } = {}) {
   const approvalRepository = repositories.approvalRepository || new ApprovalRequestRepository();
   const operationalRunRepository = repositories.operationalRunRepository || new OperationalRunRepository();
   const executionRepository = repositories.executionRepository || new ExecutionRepository();
+  const externalIdentityRepository = repositories.externalIdentityRepository || new ExternalIdentityRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
   const userService = new UserService({ repository: userRepository });
   const membershipService = new OrganizationMembershipService({ repository: membershipRepository, organizationRepository, userRepository });
+  const externalIdentityService = new ExternalIdentityService({ repository: externalIdentityRepository, userService });
   const projectService = new ProjectService({ repository: projectRepository, requireOrganizationId: true });
   const prospectService = new ProspectService({ repository: prospectRepository });
   const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService });
@@ -71,12 +75,14 @@ export function createApiServices({ repositories = {} } = {}) {
       taskRepository,
       approvalRepository,
       operationalRunRepository,
-      executionRepository
+      executionRepository,
+      externalIdentityRepository
     },
     accessControlService,
     organizationService,
     userService,
     membershipService,
+    externalIdentityService,
     projectService,
     prospectService,
     approvalService,

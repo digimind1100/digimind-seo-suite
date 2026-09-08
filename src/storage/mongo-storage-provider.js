@@ -39,6 +39,7 @@ export class MongoStorageProvider extends StorageProvider {
       ,organizations: [['id', { unique: true }], ['slug', { unique: true }]]
       ,users: [['id', { unique: true }], ['email', { unique: true }]]
       ,organization_memberships: [['id', { unique: true }], ['organizationId'], ['userId'], [['organizationId', 1], ['userId', 1]], [['organizationId', 1], ['role', 1]]]
+      ,external_identities: [['id', { unique: true }], ['userId'], [[['provider', 1], ['providerUserId', 1]], { unique: true }]]
     };
     for (const [collectionName, indexes] of Object.entries(definitions)) {
       for (const [field, options] of indexes) {

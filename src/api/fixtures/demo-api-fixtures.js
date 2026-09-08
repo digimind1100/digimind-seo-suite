@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ApprovalRequestRepository } from '../../data/approval-request-repository.js';
 import { ExecutionRepository } from '../../data/execution-repository.js';
+import { ExternalIdentityRepository } from '../../data/external-identity-repository.js';
 import { OperationalRunRepository } from '../../data/operational-run-repository.js';
 import { OrganizationMembershipRepository } from '../../data/organization-membership-repository.js';
 import { OrganizationRepository } from '../../data/organization-repository.js';
@@ -29,7 +30,10 @@ export const DEMO_IDS = {
   runA1: 'run-a-1',
   runB1: 'run-b-1',
   executionA1: 'execution-a-1',
-  executionB1: 'execution-b-1'
+  executionB1: 'execution-b-1',
+  clerkOwnerA: 'clerk-user-owner-a',
+  clerkViewerB: 'clerk-user-viewer-b',
+  clerkDisabled: 'clerk-user-disabled'
 };
 
 export async function createDemoApiFixture({ directory = null } = {}) {
@@ -46,7 +50,8 @@ export async function createDemoApiFixture({ directory = null } = {}) {
     taskRepository: new TaskRepository({ filePath: path.join(dataDirectory, 'tasks.csv') }),
     approvalRepository: new ApprovalRequestRepository({ filePath: path.join(dataDirectory, 'approval-requests.csv') }),
     operationalRunRepository: new OperationalRunRepository({ filePath: path.join(dataDirectory, 'operational-runs.csv') }),
-    executionRepository: new ExecutionRepository({ filePath: path.join(dataDirectory, 'execution-records.csv') })
+    executionRepository: new ExecutionRepository({ filePath: path.join(dataDirectory, 'execution-records.csv') }),
+    externalIdentityRepository: new ExternalIdentityRepository({ filePath: path.join(dataDirectory, 'external-identities.csv') })
   };
 
   const services = createApiServices({ repositories });
@@ -68,6 +73,11 @@ export async function seedDemoData(services) {
   await services.userService.createUser({ id: DEMO_IDS.userOwnerA, email: 'owner-a@digimind.local', displayName: 'Owner A', status: 'active', createdAt: now, updatedAt: now });
   await services.userService.createUser({ id: DEMO_IDS.userManagerA, email: 'manager-a@digimind.local', displayName: 'Manager A', status: 'active', createdAt: now, updatedAt: now });
   await services.userService.createUser({ id: DEMO_IDS.userViewerB, email: 'viewer-b@digimind.local', displayName: 'Viewer B', status: 'active', createdAt: now, updatedAt: now });
+  await services.userService.createUser({ id: 'user-disabled', email: 'disabled@digimind.local', displayName: 'Disabled User', status: 'disabled', createdAt: now, updatedAt: now });
+
+  await services.externalIdentityService.linkIdentity({ id: 'identity-clerk-owner-a', userId: DEMO_IDS.userOwnerA, provider: 'clerk', providerUserId: DEMO_IDS.clerkOwnerA, createdAt: now, updatedAt: now });
+  await services.externalIdentityService.linkIdentity({ id: 'identity-clerk-viewer-b', userId: DEMO_IDS.userViewerB, provider: 'clerk', providerUserId: DEMO_IDS.clerkViewerB, createdAt: now, updatedAt: now });
+  await services.externalIdentityService.linkIdentity({ id: 'identity-clerk-disabled', userId: 'user-disabled', provider: 'clerk', providerUserId: DEMO_IDS.clerkDisabled, createdAt: now, updatedAt: now });
 
   await services.organizationService.createOrganization({ id: DEMO_IDS.orgA, name: 'DigiMind Org A', slug: 'org-a', status: 'active', plan: 'internal', createdAt: now, updatedAt: now });
   await services.organizationService.createOrganization({ id: DEMO_IDS.orgB, name: 'DigiMind Org B', slug: 'org-b', status: 'active', plan: 'internal', createdAt: now, updatedAt: now });

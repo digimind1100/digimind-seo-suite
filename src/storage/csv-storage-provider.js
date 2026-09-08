@@ -9,6 +9,7 @@ import { OperationalRunRepository } from '../data/operational-run-repository.js'
 import { OrganizationRepository } from '../data/organization-repository.js';
 import { UserRepository } from '../data/user-repository.js';
 import { OrganizationMembershipRepository } from '../data/organization-membership-repository.js';
+import { ExternalIdentityRepository } from '../data/external-identity-repository.js';
 
 export class CsvStorageProvider extends StorageProvider {
   constructor({ dataDirectory = path.resolve('data') } = {}) {
@@ -36,6 +37,7 @@ export class CsvStorageProvider extends StorageProvider {
         ,organizations: () => new OrganizationRepository({ filePath: file('organizations.csv') })
         ,users: () => new UserRepository({ filePath: file('users.csv') })
         ,organizationMemberships: () => new OrganizationMembershipRepository({ filePath: file('organization-memberships.csv') })
+        ,externalIdentities: () => new ExternalIdentityRepository({ filePath: file('external-identities.csv') })
       };
       if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
       this.repositories.set(name, repositories[name]());

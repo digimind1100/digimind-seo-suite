@@ -424,3 +424,22 @@ Examples:
 - Task execution depends on WorkerRegistry behavior so future workers can be registered without changing orchestration logic.
 
 Major contract changes follow `docs/ARCHITECTURE_CHANGE_POLICY.md`.
+
+## Authentication Infrastructure
+
+Clerk is an authentication infrastructure adapter, not a DigiMind authorization authority:
+
+Clerk
+-> ClerkAuthenticationProvider
+-> AuthenticationProvider Contract
+-> ExternalIdentityService
+-> DigiMind User
+-> TenantContextService
+-> Organization Membership
+-> AccessControlService
+
+Clerk authenticates identity. DigiMind authorizes access.
+
+The Clerk adapter verifies Clerk session/token state and extracts the trusted external Clerk user ID. ExternalIdentityService maps that external identity to a DigiMind User record. After that point, the existing tenant flow remains authoritative: TenantContextService resolves membership, validates requested organization and project scope, and AccessControlService derives permissions from the DigiMind membership role.
+
+Clerk organization claims, role-like claims, request headers, and token metadata must not grant DigiMind organization access, project access, roles, or permissions. Clerk can be replaced by another AuthenticationProvider adapter without changing TenantContextService, AccessControlService, OrganizationService, OrganizationMembershipService, ProjectService, or operational domain services.
