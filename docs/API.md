@@ -1,0 +1,115 @@
+# DigiMind SEO Suite API
+
+## API v1
+
+The first public API contract is grouped under `/api/v1`. `GET /api/health` is also available as a public health alias.
+
+Request flow:
+
+HTTP client -> AuthenticationProvider -> TenantContextService -> AccessControlService -> Controller -> Domain Service -> Scoped Repository
+
+## Authentication Boundary
+
+The API uses an `AuthenticationProvider` contract with `authenticate(request)`, `getProviderName()`, and `isAvailable()`.
+
+`DevelopmentAuthenticationProvider` reads `x-digimind-user-id` and resolves the user server-side. It is deterministic and is marked local/testing only. It must not be used for production authentication.
+
+Clients must never supply trusted `role`, `permissions`, organization ownership, or membership status. These values are resolved from persisted membership and AccessControlService.
+
+Future providers can adapt Google OAuth, Auth0, Clerk, Firebase Auth, custom JWT, or session auth without changing domain services.
+
+## Tenant Scoping
+
+Authenticated endpoints with organization/project paths treat URL IDs as requested targets only. `TenantContextService` verifies active organization membership and project ownership before controllers execute business operations.
+
+Cross-tenant requests return `403` before accessing hidden project data.
+
+## Response Format
+
+Success:
+
+```json
+{
+  "success": true,
+  "data": {},
+  "meta": {
+    "requestId": "..."
+  }
+}
+```
+
+Error:
+
+```json
+{
+  "success": false,
+  "error": {
+    "code": "ACCESS_DENIED",
+    "message": "Access denied.",
+    "details": null,
+    "requestId": "..."
+  }
+}
+```
+
+Error codes include `AUTHENTICATION_REQUIRED`, `ACCESS_DENIED`, `TENANT_CONTEXT_REQUIRED`, `ORGANIZATION_ACCESS_DENIED`, `PROJECT_ACCESS_DENIED`, `VALIDATION_ERROR`, `NOT_FOUND`, `CONFLICT`, and `INTERNAL_ERROR`.
+
+List endpoints support `limit` and `offset`, defaulting to `25` and `0` with a max limit of `100`.
+
+## Endpoints
+
+Public:
+
+- `GET /api/health`
+- `GET /api/v1/health`
+
+Authenticated:
+
+- `GET /api/v1/me`
+- `GET /api/v1/organizations`
+
+Organization scoped:
+
+- `GET /api/v1/organizations/:organizationId`
+- `GET /api/v1/organizations/:organizationId/members`
+- `POST /api/v1/organizations/:organizationId/members` requires `manage_team`
+
+Projects:
+
+- `GET /api/v1/organizations/:organizationId/projects`
+- `POST /api/v1/organizations/:organizationId/projects` requires `create_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId`
+- `PATCH /api/v1/organizations/:organizationId/projects/:projectId` requires `update_project`
+
+Prospects:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/prospects`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/prospects/:prospectId`
+
+Tasks:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/tasks`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/tasks/:taskId`
+
+Approvals:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId/approve` requires `approve_outreach`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId/reject` requires `approve_outreach`
+
+Workflow:
+
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/workflows/run` requires `run_workflow`
+
+Runs and monitoring:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/runs`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/runs/:runId`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/monitoring`
+
+## Security Foundation
+
+The API sets basic HTTP security headers, disables framework signature exposure by using the built-in HTTP server, and supports configurable CORS through `DIGIMIND_ALLOWED_ORIGINS`. Production authenticated APIs should not default to unrestricted origins.
+
+Rate limiting is intentionally a future boundary. Public health can remain open, while authenticated and decision endpoints should receive rate limiting when shared infrastructure such as Redis is introduced.

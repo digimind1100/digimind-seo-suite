@@ -1,0 +1,229 @@
+import { sendJson } from '../router.js';
+import { conflict, notFound, validationError } from '../errors/api-error.js';
+import { paginate, successResponse } from '../serializers/response.js';
+import {
+  serializeApproval,
+  serializeMembership,
+  serializeOrganization,
+  serializeProject,
+  serializeProspect,
+  serializeRun,
+  serializeTask,
+  serializeUser
+} from '../serializers/public-serializers.js';
+import { parsePagination, rejectSensitiveFields, requireBodyFields } from '../validation/request-validation.js';
+
+function listWithPagination(req, items, serializer) {
+  const pagination = parsePagination(req.query);
+  const page = paginate(items, pagination);
+  return { data: page.items.map(serializer), meta: page.meta };
+}
+
+export function createControllers({ services, storageProvider }) {
+  return {
+    async health(req, res) {
+      sendJson(res, 200, successResponse({
+        status: 'ok',
+        service: 'digimind-seo-suite',
+        storage: {
+          provider: storageProvider?.name || 'unknown',
+          available: storageProvider ? Boolean(storageProvider.isAvailable()) : false
+        }
+      }, req));
+    },
+
+    async me(req, res) {
+      const user = await services.userService.getUser(req.auth.userId);
+      const memberships = await services.membershipService.listUserOrganizations(req.auth.userId);
+      const organizations = [];
+      for (const membership of memberships) {
+        const organization = await services.organizationService.getOrganization(membership.organizationId);
+        if (organization) {
+          organizations.push({
+            ...serializeOrganization(organization),
+            role: membership.role,
+            permissions: services.accessControlService.listPermissions(membership.role)
+          });
+        }
+      }
+      sendJson(res, 200, successResponse({ user: serializeUser(user), organizations }, req));
+    },
+
+    async listOrganizations(req, res) {
+      const memberships = await services.membershipService.listUserOrganizations(req.auth.userId);
+      const organizations = [];
+      for (const membership of memberships) {
+        const organization = await services.organizationService.getOrganization(membership.organizationId);
+        if (organization) organizations.push(serializeOrganization(organization));
+      }
+      const result = listWithPagination(req, organizations, (item) => item);
+      sendJson(res, 200, successResponse(result.data, req, result.meta));
+    },
+
+    async getOrganization(req, res) {
+      sendJson(res, 200, successResponse({ organization: serializeOrganization(req.tenantContext.organization) }, req));
+    },
+
+    async listMembers(req, res) {
+      const members = await services.membershipService.listOrganizationMembers(req.params.organizationId);
+      const result = listWithPagination(req, members, serializeMembership);
+      sendJson(res, 200, successResponse(result.data, req, result.meta));
+    },
+
+    async addMember(req, res) {
+      requireBodyFields(req.body, ['id', 'userId', 'role']);
+      if (Object.prototype.hasOwnProperty.call(req.body, 'permissions') || Object.prototype.hasOwnProperty.call(req.body, 'membershipStatus')) {
+        throw validationError('Sensitive authorization fields are not accepted in request body.');
+      }
+      try {
+        const result = await services.membershipService.addMember({
+          id: req.body.id,
+          organizationId: req.params.organizationId,
+          userId: req.body.userId,
+          role: req.body.role,
+          invitedBy: req.auth.userId,
+          metadata: {
+            performedByUserId: req.context.userId,
+            performedByRole: req.context.role,
+            requestId: req.context.requestId
+          }
+        });
+        sendJson(res, 201, successResponse({ membership: serializeMembership(result.membership) }, req));
+      } catch (error) {
+        if (error.message.includes('already exists')) throw conflict(error.message);
+        throw error;
+      }
+    },
+
+    async listProjects(req, res) {
+      const result = await services.projectService.listProjects({ organizationId: req.params.organizationId });
+      const page = listWithPagination(req, result.projects, serializeProject);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getProject(req, res) {
+      sendJson(res, 200, successResponse({ project: serializeProject(req.tenantContext.project) }, req));
+    },
+
+    async createProject(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['projectName', 'domain', 'websiteUrl', 'industry', 'language', 'targetCountry']);
+      const input = {
+        ...req.body,
+        organizationId: req.params.organizationId,
+        organizationName: req.tenantContext.organization.name
+      };
+      try {
+        const result = await services.projectService.createOrganizationProject(input);
+        sendJson(res, 201, successResponse({ project: serializeProject(result.project) }, req));
+      } catch (error) {
+        if (error.message.includes('Duplicate')) throw conflict(error.message);
+        throw error;
+      }
+    },
+
+    async updateProject(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const allowed = new Set(['status']);
+      const unexpected = Object.keys(req.body || {}).filter((field) => !allowed.has(field));
+      if (unexpected.length > 0) throw validationError('Only status updates are supported by this foundation endpoint.', { fields: unexpected });
+      const result = await services.projectService.updateProjectStatus(req.tenantContext.project.domain, req.body.status);
+      sendJson(res, 200, successResponse({ project: serializeProject(result.project) }, req));
+    },
+
+    async listProspects(req, res) {
+      const result = await services.prospectService.listProspects({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, result.prospects, serializeProspect);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getProspect(req, res) {
+      const prospects = await services.prospectService.listProspects({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const prospect = prospects.find((item) => item.id === req.params.prospectId);
+      if (!prospect) throw notFound('Prospect not found.');
+      sendJson(res, 200, successResponse({ prospect: serializeProspect(prospect) }, req));
+    },
+
+    async listTasks(req, res) {
+      const result = await services.taskService.listTasks({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const tasks = result.tasks.filter((task) => task.organizationId === req.params.organizationId && task.projectId === req.params.projectId);
+      const page = listWithPagination(req, tasks, serializeTask);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getTask(req, res) {
+      const task = await services.taskService.repository.findById(req.params.taskId);
+      if (!task || task.organizationId !== req.params.organizationId || task.projectId !== req.params.projectId) throw notFound('Task not found.');
+      sendJson(res, 200, successResponse({ task: serializeTask(task) }, req));
+    },
+
+    async listApprovals(req, res) {
+      const result = await services.approvalService.listApprovalRequests({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, result.requests, serializeApproval);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getApproval(req, res) {
+      const result = await services.approvalService.findApprovalRequestById(req.params.approvalId);
+      const approval = result.request;
+      if (!approval || approval.organizationId !== req.params.organizationId || approval.projectId !== req.params.projectId) throw notFound('Approval not found.');
+      sendJson(res, 200, successResponse({ approval: serializeApproval(approval) }, req));
+    },
+
+    async decideApproval(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const note = typeof req.body?.decisionNote === 'string' ? req.body.decisionNote : '';
+      const operation = req.params.decision === 'approve' ? 'approveRequest' : 'rejectRequest';
+      const result = await services.approvalService[operation](req.params.approvalId, {
+        role: req.tenantContext.role,
+        decisionNote: note || `${req.params.decision} by ${req.tenantContext.userId}`,
+        performedByUserId: req.tenantContext.userId,
+        performedByRole: req.tenantContext.role,
+        organizationId: req.tenantContext.organizationId,
+        projectId: req.tenantContext.projectId,
+        requestId: req.context.requestId
+      });
+      if (!result.success) throw validationError(result.error.message, result.error);
+      sendJson(res, 200, successResponse({ approval: serializeApproval(result.request) }, req));
+    },
+
+    async runWorkflow(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.orchestratorService.runDiscoveryCycle(req.params.projectId, {
+        workflowId: req.body?.workflowId || `api-${req.context.requestId}`,
+        context: {
+          performedByUserId: req.tenantContext.userId,
+          performedByRole: req.tenantContext.role,
+          userId: req.tenantContext.userId,
+          organizationId: req.tenantContext.organizationId,
+          projectId: req.tenantContext.projectId,
+          role: req.tenantContext.role,
+          requestId: req.context.requestId
+        }
+      });
+      const patched = await services.orchestratorService.repository.update(result.id, { organizationId: req.params.organizationId });
+      sendJson(res, 202, successResponse({ run: serializeRun({ ...result, ...patched }) }, req));
+    },
+
+    async listRuns(req, res) {
+      const runs = await services.orchestratorService.repository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, runs, serializeRun);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getRun(req, res) {
+      const run = await services.orchestratorService.getRun(req.params.runId);
+      if (!run || run.organizationId !== req.params.organizationId || run.projectId !== req.params.projectId) throw notFound('Run not found.');
+      sendJson(res, 200, successResponse({ run: serializeRun(services.orchestratorService.result(run)) }, req));
+    },
+
+    async monitoring(req, res) {
+      const [summary, timeline, waitingApproval] = await Promise.all([
+        services.monitoringService.getExecutionSummary(req.params.projectId),
+        services.monitoringService.getExecutionTimeline(req.params.projectId),
+        services.monitoringService.getWaitingApprovalTasks(req.params.projectId)
+      ]);
+      sendJson(res, 200, successResponse({ summary, timeline, waitingApproval }, req));
+    }
+  };
+}

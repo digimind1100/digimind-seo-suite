@@ -1,0 +1,91 @@
+import { AccessControlService } from '../services/access-control-service.js';
+import { ApprovalService } from '../services/approval-service.js';
+import { ExecutionMonitoringService } from '../services/execution-monitoring-service.js';
+import { ExecutionTrackingService } from '../services/execution-tracking-service.js';
+import { OperationalOrchestratorService } from '../services/operational-orchestrator-service.js';
+import { OrganizationMembershipService } from '../services/organization-membership-service.js';
+import { OrganizationService } from '../services/organization-service.js';
+import { ProjectService } from '../services/project-service.js';
+import { ProspectService } from '../services/prospect-service.js';
+import { RecoveryService } from '../services/recovery-service.js';
+import { ReportingService } from '../services/reporting-service.js';
+import { TaskExecutionService } from '../services/task-execution-service.js';
+import { TaskService } from '../services/task-service.js';
+import { TenantContextService } from '../services/tenant-context-service.js';
+import { UserService } from '../services/user-service.js';
+import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
+import { ExecutionRepository } from '../data/execution-repository.js';
+import { OperationalRunRepository } from '../data/operational-run-repository.js';
+import { OrganizationMembershipRepository } from '../data/organization-membership-repository.js';
+import { OrganizationRepository } from '../data/organization-repository.js';
+import { ProjectRepository } from '../data/project-repository.js';
+import { ProspectRepository } from '../data/prospect-repository.js';
+import { TaskRepository } from '../data/task-repository.js';
+import { UserRepository } from '../data/user-repository.js';
+
+export function createApiServices({ repositories = {} } = {}) {
+  const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
+  const membershipRepository = repositories.membershipRepository || new OrganizationMembershipRepository();
+  const userRepository = repositories.userRepository || new UserRepository();
+  const projectRepository = repositories.projectRepository || new ProjectRepository();
+  const prospectRepository = repositories.prospectRepository || new ProspectRepository();
+  const taskRepository = repositories.taskRepository || new TaskRepository();
+  const approvalRepository = repositories.approvalRepository || new ApprovalRequestRepository();
+  const operationalRunRepository = repositories.operationalRunRepository || new OperationalRunRepository();
+  const executionRepository = repositories.executionRepository || new ExecutionRepository();
+
+  const accessControlService = new AccessControlService();
+  const organizationService = new OrganizationService({ repository: organizationRepository });
+  const userService = new UserService({ repository: userRepository });
+  const membershipService = new OrganizationMembershipService({ repository: membershipRepository, organizationRepository, userRepository });
+  const projectService = new ProjectService({ repository: projectRepository, requireOrganizationId: true });
+  const prospectService = new ProspectService({ repository: prospectRepository });
+  const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService });
+  const taskService = new TaskService({ repository: taskRepository, approvalService });
+  const trackingService = new ExecutionTrackingService({ repository: executionRepository });
+  const recoveryService = new RecoveryService({ taskService, approvalService, trackingService });
+  const executionService = new TaskExecutionService({ taskService, approvalService, trackingService });
+  const monitoringService = new ExecutionMonitoringService({ trackingService, taskService, recoveryService });
+  const reportingService = new ReportingService();
+  const orchestratorService = new OperationalOrchestratorService({
+    repository: operationalRunRepository,
+    projectService,
+    approvalService,
+    taskService,
+    trackingService,
+    executionService,
+    recoveryService,
+    monitoringService,
+    reportingService,
+    accessControlService
+  });
+  const tenantContextService = new TenantContextService({ organizationRepository, membershipRepository, projectService, accessControlService });
+
+  return {
+    repositories: {
+      organizationRepository,
+      membershipRepository,
+      userRepository,
+      projectRepository,
+      prospectRepository,
+      taskRepository,
+      approvalRepository,
+      operationalRunRepository,
+      executionRepository
+    },
+    accessControlService,
+    organizationService,
+    userService,
+    membershipService,
+    projectService,
+    prospectService,
+    approvalService,
+    taskService,
+    trackingService,
+    recoveryService,
+    monitoringService,
+    reportingService,
+    orchestratorService,
+    tenantContextService
+  };
+}

@@ -1,0 +1,140 @@
+export function serializeUser(user) {
+  if (!user) return null;
+  return {
+    id: user.id,
+    email: user.email,
+    displayName: user.displayName,
+    status: user.status
+  };
+}
+
+export function serializeOrganization(organization) {
+  if (!organization) return null;
+  return {
+    id: organization.id,
+    name: organization.name,
+    slug: organization.slug,
+    status: organization.status,
+    plan: organization.plan,
+    createdAt: organization.createdAt,
+    updatedAt: organization.updatedAt
+  };
+}
+
+export function serializeMembership(membership) {
+  if (!membership) return null;
+  return {
+    id: membership.id,
+    organizationId: membership.organizationId,
+    userId: membership.userId,
+    role: membership.role,
+    status: membership.status,
+    createdAt: membership.createdAt,
+    updatedAt: membership.updatedAt
+  };
+}
+
+export function serializeProject(project) {
+  if (!project) return null;
+  return {
+    id: project.id,
+    organizationId: project.organizationId,
+    organizationName: project.organizationName,
+    projectName: project.projectName,
+    domain: project.domain,
+    websiteUrl: project.websiteUrl,
+    industry: project.industry,
+    language: project.language,
+    targetCountry: project.targetCountry,
+    competitors: project.competitors || [],
+    goals: project.goals || null,
+    status: project.status,
+    createdAt: project.createdAt,
+    updatedAt: project.updatedAt
+  };
+}
+
+export function serializeProspect(prospect) {
+  if (!prospect) return null;
+  return {
+    id: prospect.id,
+    organizationId: prospect.organizationId,
+    projectId: prospect.projectId,
+    domain: prospect.domain,
+    websiteUrl: prospect.websiteUrl,
+    category: prospect.category,
+    source: prospect.source,
+    contactEmail: prospect.contactEmail,
+    contactPage: prospect.contactPage,
+    targetPage: prospect.targetPage,
+    anchorText: prospect.anchorText,
+    priority: prospect.priority,
+    status: prospect.status,
+    notes: prospect.notes,
+    createdAt: prospect.createdAt,
+    updatedAt: prospect.updatedAt
+  };
+}
+
+export function serializeTask(task) {
+  if (!task) return null;
+  return {
+    id: task.id,
+    organizationId: task.organizationId,
+    projectId: task.projectId,
+    workflowId: task.workflowId,
+    title: task.title,
+    description: task.description,
+    category: task.category,
+    priority: task.priority,
+    status: task.status,
+    assignedRole: task.assignedRole,
+    estimatedHours: task.estimatedHours,
+    dueDate: task.dueDate,
+    dependencies: task.dependencies || [],
+    sourceAgent: task.sourceAgent,
+    createdAt: task.createdAt,
+    updatedAt: task.updatedAt
+  };
+}
+
+export function serializeApproval(approval) {
+  if (!approval) return null;
+  return {
+    id: approval.id,
+    organizationId: approval.organizationId,
+    projectId: approval.projectId,
+    actionType: approval.actionType,
+    requiredPermission: approval.requiredPermission,
+    title: approval.title,
+    description: approval.description,
+    payload: approval.payload || {},
+    status: approval.status,
+    decisionBy: approval.decisionBy,
+    decisionNote: approval.decisionNote,
+    createdAt: approval.createdAt,
+    updatedAt: approval.updatedAt
+  };
+}
+
+export function serializeRun(run) {
+  if (!run) return null;
+  return {
+    id: run.id,
+    runId: run.runId || run.id,
+    organizationId: run.organizationId,
+    projectId: run.projectId,
+    workflowId: run.workflowId,
+    runType: run.runType,
+    status: run.status,
+    currentStage: run.currentStage,
+    startedAt: run.startedAt,
+    completedAt: run.completedAt,
+    durationMs: run.durationMs,
+    metrics: run.metrics || {},
+    warnings: run.warnings || [],
+    errors: run.errors || [],
+    health: run.health,
+    stageSummary: run.stageSummary || run.stages
+  };
+}

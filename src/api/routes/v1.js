@@ -1,0 +1,40 @@
+import { createControllers } from '../controllers/controllers.js';
+import { authenticateRequest } from '../middleware/authenticate-request.js';
+import { resolveTenantContext } from '../middleware/tenant-context.js';
+import { requirePermission } from '../middleware/require-permission.js';
+
+export function registerV1Routes(router, { services, authenticationProvider, storageProvider }) {
+  const controllers = createControllers({ services, storageProvider });
+  const auth = authenticateRequest(authenticationProvider);
+  const tenant = resolveTenantContext(services.tenantContextService);
+  const can = (permission) => requirePermission(permission, services.accessControlService);
+
+  router.get('/api/health', controllers.health);
+  router.get('/api/v1/health', controllers.health);
+
+  router.get('/api/v1/me', auth, controllers.me);
+  router.get('/api/v1/organizations', auth, controllers.listOrganizations);
+  router.get('/api/v1/organizations/:organizationId', auth, tenant, can('view_project'), controllers.getOrganization);
+  router.get('/api/v1/organizations/:organizationId/members', auth, tenant, can('view_project'), controllers.listMembers);
+  router.post('/api/v1/organizations/:organizationId/members', auth, tenant, can('manage_team'), controllers.addMember);
+
+  router.get('/api/v1/organizations/:organizationId/projects', auth, tenant, can('view_project'), controllers.listProjects);
+  router.post('/api/v1/organizations/:organizationId/projects', auth, tenant, can('create_project'), controllers.createProject);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('view_project'), controllers.getProject);
+  router.patch('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('update_project'), controllers.updateProject);
+
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/prospects', auth, tenant, can('view_project'), controllers.listProspects);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/prospects/:prospectId', auth, tenant, can('view_project'), controllers.getProspect);
+
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/tasks', auth, tenant, can('view_project'), controllers.listTasks);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/tasks/:taskId', auth, tenant, can('view_project'), controllers.getTask);
+
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/approvals', auth, tenant, can('view_project'), controllers.listApprovals);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId', auth, tenant, can('view_project'), controllers.getApproval);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId/:decision', auth, tenant, can('approve_outreach'), controllers.decideApproval);
+
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/workflows/run', auth, tenant, can('run_workflow'), controllers.runWorkflow);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs', auth, tenant, can('view_project'), controllers.listRuns);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs/:runId', auth, tenant, can('view_project'), controllers.getRun);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/monitoring', auth, tenant, can('view_project'), controllers.monitoring);
+}

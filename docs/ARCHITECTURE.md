@@ -380,3 +380,24 @@ OperationalRunRepository / OperationalRun
 Monitoring / Reporting
 
 OperationalOrchestratorService coordinates the SEO lifecycle and records stage state, metrics, warnings, errors, and timeline events. Domain services remain responsible for qualification, scoring, task generation, approval decisions, worker execution, retry policy, monitoring calculations, and report construction. WorkflowEngine remains the generic workflow primitive; the operational orchestrator is the DigiMind SEO-specific lifecycle coordinator.
+## API & Authentication Boundary
+
+The production API foundation introduces a vendor-neutral HTTP boundary without changing existing domain ownership:
+
+HTTP client
+-> AuthenticationProvider
+-> TenantContextService
+-> AccessControlService
+-> API Controller
+-> Domain Service
+-> Scoped Repository
+
+Authentication only verifies identity. It returns a trusted `userId` and provider name, but it does not decide organization access, project ownership, roles, or permissions.
+
+TenantContextService resolves the authenticated user against persisted organization membership and verifies that any requested project belongs to the requested organization. It derives role and permissions from server-side membership and AccessControlService.
+
+AccessControlService remains the single place for permission checks. TenantContext does not duplicate RBAC rules, and controllers call reusable permission middleware instead of reimplementing role logic.
+
+Controllers validate request shape, reject client-supplied authorization fields, call domain services, and serialize public API responses. They do not contain domain workflow logic.
+
+Repositories continue to provide persistence and scoped filters only. They do not authorize users and must not be treated as the security boundary.

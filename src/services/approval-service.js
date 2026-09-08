@@ -43,6 +43,7 @@ export class ApprovalService {
 
     return {
       id: request.id || createId(),
+      organizationId: String(request.organizationId || '').trim(),
       projectId: request.projectId.trim(),
       actionType: request.actionType.trim(),
       requestedByRole: request.requestedByRole.trim(),

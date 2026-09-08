@@ -1,0 +1,149 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createDemoApiFixture, DEMO_IDS } from './fixtures/demo-api-fixtures.js';
+import { apiRequest, startTestServer } from './test-client.js';
+
+async function withApi(t) {
+  const fixture = await createDemoApiFixture();
+  const server = await startTestServer(fixture.app);
+  t.after(async () => {
+    await server.close();
+  });
+  return { fixture, server };
+}
+
+test('health endpoint is public and returns storage status', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, '/api/v1/health');
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.success, true);
+  assert.equal(response.body.data.status, 'ok');
+  assert.equal(response.body.data.storage.provider, 'csv');
+  assert.ok(response.body.meta.requestId);
+});
+
+test('protected endpoints require authentication', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, '/api/v1/me');
+
+  assert.equal(response.status, 401);
+  assert.equal(response.body.success, false);
+  assert.equal(response.body.error.code, 'AUTHENTICATION_REQUIRED');
+  assert.ok(response.body.error.requestId);
+});
+
+test('development auth returns verified user and memberships', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, '/api/v1/me', { userId: DEMO_IDS.userOwnerA });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.data.user.id, DEMO_IDS.userOwnerA);
+  assert.equal(response.body.data.organizations[0].id, DEMO_IDS.orgA);
+  assert.equal(response.body.data.organizations[0].role, 'owner');
+});
+
+test('fake role header is ignored and server-side viewer role is preserved', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}`, {
+    userId: DEMO_IDS.userViewerB,
+    headers: { role: 'owner', permissions: 'run_workflow' }
+  });
+  const me = await apiRequest(server.baseUrl, '/api/v1/me', {
+    userId: DEMO_IDS.userViewerB,
+    headers: { role: 'owner' }
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(me.body.data.organizations.find((organization) => organization.id === DEMO_IDS.orgB).role, 'viewer');
+});
+
+test('tenant context resolves organization membership', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}`, { userId: DEMO_IDS.userManagerA });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.body.data.organization.id, DEMO_IDS.orgA);
+});
+
+test('project ownership check blocks cross-organization project URLs', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectB1}`, { userId: DEMO_IDS.userOwnerA });
+
+  assert.equal(response.status, 403);
+  assert.equal(response.body.error.code, 'PROJECT_ACCESS_DENIED');
+});
+
+test('owner can run workflow and viewer cannot', async (t) => {
+  const { server } = await withApi(t);
+  const owner = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/workflows/run`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { workflowId: 'test-owner-workflow' }
+  });
+  const viewer = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/workflows/run`, {
+    method: 'POST',
+    userId: DEMO_IDS.userViewerB,
+    body: { workflowId: 'test-viewer-workflow' }
+  });
+
+  assert.equal(owner.status, 202);
+  assert.equal(owner.body.data.run.organizationId, DEMO_IDS.orgA);
+  assert.equal(viewer.status, 403);
+  assert.equal(viewer.body.error.code, 'ACCESS_DENIED');
+});
+
+test('Org A cannot access Org B tasks, approvals, or runs', async (t) => {
+  const { server } = await withApi(t);
+  const task = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/tasks/${DEMO_IDS.taskB1}`, { userId: DEMO_IDS.userOwnerA });
+  const approval = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/approvals/${DEMO_IDS.approvalB1}`, { userId: DEMO_IDS.userOwnerA });
+  const run = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/runs/${DEMO_IDS.runB1}`, { userId: DEMO_IDS.userOwnerA });
+
+  assert.equal(task.status, 403);
+  assert.equal(approval.status, 403);
+  assert.equal(run.status, 403);
+});
+
+test('standard API error format is used for validation errors', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { role: 'owner', projectName: 'Bad' }
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.success, false);
+  assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+  assert.ok(response.body.error.requestId);
+});
+
+test('permission middleware delegates to AccessControlService', async (t) => {
+  const { fixture, server } = await withApi(t);
+  let calls = 0;
+  const original = fixture.services.accessControlService.hasPermission.bind(fixture.services.accessControlService);
+  fixture.services.accessControlService.hasPermission = (role, permission) => {
+    calls += 1;
+    return original(role, permission);
+  };
+
+  await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/workflows/run`, {
+    method: 'POST',
+    userId: DEMO_IDS.userViewerB,
+    body: { workflowId: 'delegation-check' }
+  });
+
+  assert.ok(calls > 0);
+});
+
+test('controllers do not trust client role for approval decisions', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/approvals/${DEMO_IDS.approvalA1}/approve`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { decisionNote: 'please', role: 'owner' }
+  });
+
+  assert.equal(response.status, 400);
+  assert.equal(response.body.error.code, 'VALIDATION_ERROR');
+});

@@ -318,3 +318,26 @@ Establish organization ownership, membership-based roles, tenant context, and se
 - CSV and MongoDB-ready tenant persistence
 
 This milestone remains Started until all organization and tenant validation demos and tests pass.
+---
+
+## Milestone - Production API Layer + Auth Boundary Foundation
+
+Status: Started
+
+### Objective
+
+Introduce a production-oriented HTTP API boundary for DigiMind SEO Suite while preserving the existing organization, tenant, access-control, project, prospect, task, approval, operational orchestration, monitoring, reporting, storage-provider, and repository layers.
+
+### Current Focus
+
+- API application foundation with testable app/server separation
+- Vendor-neutral AuthenticationProvider abstraction
+- DevelopmentAuthenticationProvider for local demos and tests only
+- Request context, authentication, tenant context, and permission middleware
+- API v1 route grouping and normalized success/error responses
+- Health, current-user, organization, project, prospect, task, approval, workflow, run, and monitoring endpoints
+- Cross-tenant checks before controller business operations
+- Security headers, CORS configuration, structured request logging, and graceful server bootstrap
+- Deterministic API demos and tests for forged-role and cross-tenant access attempts
+
+This milestone remains Started until `npm test`, `npm run demo:api-auth`, `npm run demo:api-tenant-security`, and `npm run demo:api-workflow` pass.
