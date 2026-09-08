@@ -1,5 +1,4 @@
 import { ApiRouter } from './router.js';
-import { DevelopmentAuthenticationProvider } from './auth/development-authentication-provider.js';
 import { createApiServices } from './service-factory.js';
 import { registerV1Routes } from './routes/v1.js';
 import { attachRequestContext } from './middleware/request-context.js';
@@ -10,11 +9,11 @@ export function createApiApp({
   services = createApiServices(),
   authenticationProvider = null,
   storageProvider = null,
-  allowedOrigins = parseAllowedOrigins(process.env.DIGIMIND_ALLOWED_ORIGINS),
+  allowedOrigins = [],
   enableRequestLogging = false
 } = {}) {
   const router = new ApiRouter();
-  const provider = authenticationProvider || new DevelopmentAuthenticationProvider({ userService: services.userService });
+  const provider = authenticationProvider || createUnavailableAuthenticationProvider();
 
   router.use(attachRequestContext, applySecurityHeaders, corsMiddleware({ allowedOrigins }));
   if (enableRequestLogging) router.use(logRequest);
@@ -29,4 +28,18 @@ export function createApiApp({
 
 export function parseAllowedOrigins(value = '') {
   return String(value || '').split(',').map((origin) => origin.trim()).filter(Boolean);
+}
+
+function createUnavailableAuthenticationProvider() {
+  return {
+    async authenticate() {
+      return { authenticated: false, reason: 'Authentication provider is not configured.' };
+    },
+    getProviderName() {
+      return 'unconfigured';
+    },
+    isAvailable() {
+      return false;
+    }
+  };
 }

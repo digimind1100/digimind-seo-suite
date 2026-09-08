@@ -401,3 +401,26 @@ AccessControlService remains the single place for permission checks. TenantConte
 Controllers validate request shape, reject client-supplied authorization fields, call domain services, and serialize public API responses. They do not contain domain workflow logic.
 
 Repositories continue to provide persistence and scoped filters only. They do not authorize users and must not be treated as the security boundary.
+
+## Architecture Flexibility & Dependency Direction
+
+DigiMind follows a replaceable infrastructure pattern:
+
+UI/API
+-> Application Layer
+-> Domain Services
+-> Contracts
+-> Infrastructure Adapters
+
+Infrastructure adapters are replaceable. Authentication, storage, search providers, workers, HTTP frameworks, UI frameworks, queues, schedulers, and external APIs must sit behind contracts or bootstrap wiring rather than leaking into domain services.
+
+The allowed direction is inward from delivery mechanisms toward stable business logic. API controllers may depend on domain/application services. Bootstrap code may choose adapters from configuration. Adapters may implement contracts. Domain services should receive plain JavaScript objects and injected repositories/providers/registries.
+
+Examples:
+
+- AuthenticationProvider can use local development auth today and a vendor auth adapter later without changing TenantContextService or AccessControlService.
+- Repository contracts can be backed by CSV, MongoDB, or future PostgreSQL adapters without rewriting ProjectService, TaskService, ApprovalService, or operational services.
+- SearchProvider can be backed by MockSearchProvider, DataForSEO, or another provider without changing OpportunityDiscoveryEngine.
+- Task execution depends on WorkerRegistry behavior so future workers can be registered without changing orchestration logic.
+
+Major contract changes follow `docs/ARCHITECTURE_CHANGE_POLICY.md`.

@@ -341,3 +341,23 @@ Introduce a production-oriented HTTP API boundary for DigiMind SEO Suite while p
 - Deterministic API demos and tests for forged-role and cross-tenant access attempts
 
 This milestone remains Started until `npm test`, `npm run demo:api-auth`, `npm run demo:api-tenant-security`, and `npm run demo:api-workflow` pass.
+
+---
+
+## Milestone - Architecture Flexibility Hardening
+
+Status: Started
+
+### Objective
+
+Review and harden DigiMind dependency direction so domain logic remains independent from replaceable infrastructure vendors and delivery frameworks.
+
+### Current Focus
+
+- Dependency direction reviewed across authentication, storage, search, repositories, domain services, API routes/controllers, tenant context, access control, worker registry, and operational orchestration
+- Infrastructure boundaries reviewed for database, auth, search provider, HTTP framework, worker, environment, and future queue/scheduler coupling
+- Adapter replaceability documented for AuthenticationProvider, repository contracts, SearchProvider, and Worker contracts
+- Architecture change policy added for adapter, internal architecture, and contract-breaking changes
+- Regression protections added for forbidden domain-service and API auth couplings
+
+This milestone remains Started until validation passes.

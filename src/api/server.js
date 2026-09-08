@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createApiApp, parseAllowedOrigins } from './app.js';
+import { DevelopmentAuthenticationProvider } from './auth/development-authentication-provider.js';
 import { createApiServices } from './service-factory.js';
 import { createStorageBootstrap } from '../storage/storage-bootstrap.js';
 
@@ -8,6 +9,7 @@ const storage = createStorageBootstrap();
 const services = createApiServices();
 const app = createApiApp({
   services,
+  authenticationProvider: new DevelopmentAuthenticationProvider({ userService: services.userService }),
   storageProvider: storage.provider,
   allowedOrigins: parseAllowedOrigins(process.env.DIGIMIND_ALLOWED_ORIGINS),
   enableRequestLogging: true
