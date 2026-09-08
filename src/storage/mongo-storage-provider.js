@@ -1,11 +1,13 @@
 import { StorageProvider } from './storage-provider.js';
 import { MongoConnectionManager } from './mongo-connection-manager.js';
 import { createMongoRepositories } from '../repositories/mongodb-repositories.js';
+import { MongoIndexManager } from './mongo-index-manager.js';
 
 export class MongoStorageProvider extends StorageProvider {
-  constructor({ uri, dbName, connectionManager } = {}) {
+  constructor({ uri, dbName, connectTimeoutMS, serverSelectionTimeoutMS, connectionManager, indexManager } = {}) {
     super({ name: 'mongodb' });
-    this.connectionManager = connectionManager || new MongoConnectionManager({ uri, dbName });
+    this.connectionManager = connectionManager || new MongoConnectionManager({ uri, dbName, connectTimeoutMS, serverSelectionTimeoutMS });
+    this.indexManager = indexManager || new MongoIndexManager();
     this.repositories = null;
   }
 
@@ -15,7 +17,7 @@ export class MongoStorageProvider extends StorageProvider {
     const result = await this.connectionManager.connect();
     if (!result.success) return result;
     this.repositories = createMongoRepositories(result.database);
-    await this.initializeIndexes(result.database);
+    await this.indexManager.initialize(result.database);
     this.connected = true;
     return { success: true, provider: this };
   }
@@ -28,25 +30,6 @@ export class MongoStorageProvider extends StorageProvider {
   }
 
   async health() { return this.connectionManager.ping(); }
-  async initializeIndexes(database) {
-    const definitions = {
-      projects: [['id', { unique: true }], ['organizationId'], ['domain'], [['organizationId', 1], ['status', 1]]],
-      prospects: [['id', { unique: true }], ['projectId'], ['domain'], [['projectId', 1], ['domain', 1]]],
-      tasks: [['id', { unique: true }], ['projectId'], ['status'], [['projectId', 1], ['status', 1]]],
-      approvals: [['id', { unique: true }], ['projectId'], ['status']],
-      execution_records: [['id', { unique: true }], ['projectId'], ['taskId'], [['projectId', 1], ['executionStatus', 1]], [['taskId', 1], ['attemptNumber', 1]]],
-      operational_runs: [['id', { unique: true }], ['projectId'], ['status'], [['projectId', 1], ['createdAt', -1]]]
-      ,organizations: [['id', { unique: true }], ['slug', { unique: true }]]
-      ,users: [['id', { unique: true }], ['email', { unique: true }]]
-      ,organization_memberships: [['id', { unique: true }], ['organizationId'], ['userId'], [['organizationId', 1], ['userId', 1]], [['organizationId', 1], ['role', 1]]]
-      ,external_identities: [['id', { unique: true }], ['userId'], [[['provider', 1], ['providerUserId', 1]], { unique: true }]]
-    };
-    for (const [collectionName, indexes] of Object.entries(definitions)) {
-      for (const [field, options] of indexes) {
-        const key = Array.isArray(field) ? Object.fromEntries(field) : { [field]: 1 };
-        await database.collection(collectionName).createIndex(key, options || {});
-      }
-    }
-  }
+  async initializeIndexes(database) { return this.indexManager.initialize(database); }
   getMetadata() { return { name: this.name, connected: this.connected, configured: this.isAvailable(), dbName: this.connectionManager.dbName }; }
 }

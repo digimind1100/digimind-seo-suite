@@ -383,3 +383,26 @@ Add Clerk as a replaceable authentication infrastructure adapter while keeping D
 - Architecture replaceability protected by focused regression tests
 
 This milestone remains Started until `npm test`, `npm run demo:clerk-auth`, and `npm run demo:clerk-tenant-security` pass.
+
+---
+
+## Milestone - MongoDB Production Persistence + Migration Foundation
+
+Status: Started
+
+### Objective
+
+Move MongoDB support from adapter foundation to production-ready persistence validation while preserving CSV, repository contracts, tenant authorization, API/auth boundaries, and audit-oriented execution semantics.
+
+### Current Focus
+
+- MongoConnectionManager reuse, timeout configuration, health, safe missing-config behavior, and sanitized errors
+- MongoIndexManager with intentional collection/index definitions
+- Mongo repository scoped filtering, duplicate error normalization, and application ID preservation
+- External identity, tenant, project, task, approval, execution, and operational run collection coverage
+- Lightweight migration runner and initial index migration
+- CSV-to-repository migration import dry-run foundation
+- Provider parity, migration dry-run, and live Mongo skip/validation demos
+- Documentation for collections, indexes, migrations, schema version strategy, audit records, and transaction candidates
+
+This milestone remains Started until `npm test`, `npm run demo:storage-parity`, `npm run demo:migration-dry-run`, and configured live Mongo validation pass.

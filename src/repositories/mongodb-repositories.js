@@ -12,6 +12,9 @@ const COLLECTIONS = {
 };
 
 function sanitizeMongoError(error) {
+  if (error?.code === 11000) {
+    return new Error('Duplicate key conflict.');
+  }
   const message = String(error?.message || 'MongoDB repository operation failed.')
     .replace(/mongodb(?:\+srv)?:\/\/[^\s]+/gi, '[redacted connection]')
     .replace(/(password|username|user|auth)[^,;\s]*[=:][^,;\s]*/gi, '$1=[redacted]');
@@ -25,7 +28,9 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  return Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'taskId', 'executionStatus', 'userId', 'provider', 'providerUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  if (filters.taskId) mapped.taskId = filters.taskId;
+  return mapped;
 }
 
 export class MongoRepository {
@@ -63,7 +68,14 @@ export class MongoTaskRepository extends MongoRepository {
 
 export class MongoApprovalRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.approvals }); }
-  async list() { return super.list(); }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    if (filters.taskId) {
+      delete query.taskId;
+      query['payload.taskId'] = filters.taskId;
+    }
+    try { return (await this.collection.find(query).toArray()).map(clean); } catch (error) { throw sanitizeMongoError(error); }
+  }
 }
 
 export class MongoExecutionRepository extends MongoRepository {

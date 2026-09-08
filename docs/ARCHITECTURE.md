@@ -443,3 +443,16 @@ Clerk authenticates identity. DigiMind authorizes access.
 The Clerk adapter verifies Clerk session/token state and extracts the trusted external Clerk user ID. ExternalIdentityService maps that external identity to a DigiMind User record. After that point, the existing tenant flow remains authoritative: TenantContextService resolves membership, validates requested organization and project scope, and AccessControlService derives permissions from the DigiMind membership role.
 
 Clerk organization claims, role-like claims, request headers, and token metadata must not grant DigiMind organization access, project access, roles, or permissions. Clerk can be replaced by another AuthenticationProvider adapter without changing TenantContextService, AccessControlService, OrganizationService, OrganizationMembershipService, ProjectService, or operational domain services.
+
+## Production Persistence
+
+DigiMind production persistence follows the replaceable adapter pattern:
+
+Domain Services
+-> Repository Contracts
+-> Storage Provider
+-> MongoDB Adapter
+
+MongoDB is infrastructure, not domain architecture. Domain services receive repository-contract implementations and plain JavaScript entities, preserving DigiMind application IDs while hiding MongoDB `_id` values from public and domain identity.
+
+CSV remains the deterministic local/test storage adapter. MongoDB adds production persistence, index initialization, migration metadata, safe connection management, and scoped query parity without replacing service contracts. A future PostgreSQL adapter should fit behind the same repository contracts without rewriting ProjectService, TaskService, ApprovalService, TenantContextService, OperationalOrchestratorService, or ReportingService.

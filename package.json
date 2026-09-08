@@ -50,6 +50,8 @@
     "demo:workflow-failure": "node src/services/workflow-failure-demo.js",
     "demo:storage-csv": "node src/storage/storage-csv-demo.js",
     "demo:storage-provider-switch": "node src/storage/storage-provider-switch-demo.js",
+    "demo:storage-parity": "node src/storage/storage-parity-demo.js",
+    "demo:migration-dry-run": "node src/storage/migration-dry-run-demo.js",
     "demo:mongodb-live": "node src/storage/mongodb-live-demo.js",
     "demo:organizations": "node src/services/organization-demo.js",
     "demo:tenant-scope": "node src/services/tenant-scope-demo.js",

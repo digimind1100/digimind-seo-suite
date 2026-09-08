@@ -1,0 +1,102 @@
+# DigiMind Database
+
+## Production Persistence
+
+DigiMind persistence follows:
+
+Domain Services -> Repository Contracts -> Storage Provider -> MongoDB Adapter
+
+MongoDB is infrastructure, not domain architecture. Domain services continue to use DigiMind application IDs such as `project-...`, not MongoDB `_id` values.
+
+## Collections
+
+- `organizations`
+- `users`
+- `external_identities`
+- `organization_memberships`
+- `projects`
+- `prospects`
+- `tasks`
+- `approvals`
+- `execution_records`
+- `operational_runs`
+- `digimind_migrations`
+
+`seo_goals` are currently embedded in project records and are not separately persisted.
+
+## Indexes
+
+Core indexes are defined in `src/storage/mongo-index-manager.js`.
+
+- `organizations`: unique `id`, unique `slug`
+- `users`: unique `id`, unique `email`
+- `external_identities`: unique `id`, unique `provider + providerUserId`, `userId`
+- `organization_memberships`: unique `id`, unique `organizationId + userId`, `organizationId + role`, `userId`
+- `projects`: unique `id`, `organizationId`, `organizationId + status`, unique `organizationId + domain`
+- `prospects`: unique `id`, `projectId`, `projectId + domain`, `projectId + status`
+- `tasks`: unique `id`, `projectId + status`, `projectId + category`, `projectId + createdAt`
+- `approvals`: unique `id`, `projectId + status`, `payload.taskId`, `projectId + createdAt`
+- `execution_records`: unique `id`, `projectId + taskId`, `taskId + attemptNumber`, `projectId + executionStatus`, `projectId + createdAt`
+- `operational_runs`: unique `id`, `projectId + status`, `projectId + createdAt`
+
+## Connection Management
+
+`MongoConnectionManager` owns a reusable `MongoClient`, one connection pool, safe connect/disconnect behavior, health ping, missing-config handling, reconnect-safe connect reuse, and sanitized errors.
+
+Configuration:
+
+```text
+DIGIMIND_STORAGE_PROVIDER=mongodb
+MONGODB_URI=
+MONGODB_DB_NAME=digimind_seo_suite
+MONGODB_CONNECT_TIMEOUT_MS=10000
+MONGODB_SERVER_SELECTION_TIMEOUT_MS=10000
+```
+
+Never log connection strings, usernames, passwords, tokens, or raw credential-bearing errors.
+
+## Tenant Scoping
+
+Mongo repositories support `organizationId` and `projectId` filters where appropriate. Repository filtering is data isolation support, not authorization.
+
+Authorization remains:
+
+Verified Identity -> Membership -> TenantContext -> AccessControl -> Scoped Repository
+
+## Serialization
+
+Mongo repository output must match CSV repository output for domain use:
+
+- Application `id` fields are preserved.
+- Mongo `_id` is removed before returning entities.
+- Arrays, metadata, approval payloads, execution `resultData`, operational run stages, metrics, warnings, errors, and timeline remain plain JavaScript values.
+- Date/timestamp fields remain ISO strings at the service boundary.
+
+## Audit Rules
+
+Execution records are append-oriented:
+
+- New execution attempts create new records.
+- `started` to `executed` or `failed` updates the same attempt record.
+- Blocked approval checks may use `attemptNumber: 0`.
+- History must not be destructively rewritten.
+
+Operational runs preserve stage/timeline metadata and should remain audit-safe.
+
+## Schema Version
+
+Current entities do not require a mass schema change. Future persisted entities may add `schemaVersion: 1` when a migration needs explicit version tracking. Migration code should be able to detect legacy documents without `schemaVersion` and upgrade them deliberately.
+
+## Backups
+
+Backups should include all domain collections and `digimind_migrations`. Restore validation should check application IDs, unique indexes, tenant-scoped reads, and migration metadata before serving production traffic.
+
+## Transaction Candidates
+
+Transactions are not applied broadly yet. Future atomicity may matter for:
+
+- Organization creation plus owner membership.
+- Approval decision plus task transition.
+- Workflow run creation plus stage metadata initialization.
+
+These should be reviewed case by case before adding transaction complexity.

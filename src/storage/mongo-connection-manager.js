@@ -7,12 +7,14 @@ function safeMessage(error) {
 }
 
 export class MongoConnectionManager {
-  constructor({ uri, dbName, clientFactory = (value) => new MongoClient(value) } = {}) {
+  constructor({ uri, dbName, connectTimeoutMS = 10000, serverSelectionTimeoutMS = 10000, clientFactory = (value, options) => new MongoClient(value, options) } = {}) {
     this.uri = uri || '';
     this.dbName = dbName || 'digimind_seo_suite';
+    this.options = { connectTimeoutMS, serverSelectionTimeoutMS };
     this.clientFactory = clientFactory;
     this.client = null;
     this.database = null;
+    this.connecting = null;
   }
 
   isConfigured() { return Boolean(this.uri); }
@@ -21,8 +23,16 @@ export class MongoConnectionManager {
   async connect() {
     if (!this.isConfigured()) return { success: false, error: { code: 'MONGODB_NOT_CONFIGURED', message: 'MongoDB is not configured.' } };
     if (this.database) return { success: true, database: this.database };
+    if (this.connecting) return this.connecting;
+    this.connecting = this.openConnection();
+    const result = await this.connecting;
+    this.connecting = null;
+    return result;
+  }
+
+  async openConnection() {
     try {
-      this.client = this.clientFactory(this.uri);
+      this.client = this.clientFactory(this.uri, this.options);
       await this.client.connect();
       this.database = this.client.db(this.dbName);
       return { success: true, database: this.database };

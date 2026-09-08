@@ -1,0 +1,226 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { MongoConnectionManager } from './mongo-connection-manager.js';
+import { MongoIndexManager, MONGO_INDEX_DEFINITIONS } from './mongo-index-manager.js';
+import { MigrationRunner } from './migrations/migration-runner.js';
+import { initialIndexesMigration } from './migrations/001-initial-indexes.js';
+import { MigrationImportService } from './migration-import-service.js';
+import { createMongoRepositories } from '../repositories/mongodb-repositories.js';
+
+class FakeCursor {
+  constructor(records) { this.records = records; }
+  async toArray() { return this.records.map((record) => structuredClone(record)); }
+}
+
+class FakeCollection {
+  constructor(name) {
+    this.name = name;
+    this.records = [];
+    this.indexDefinitions = [{ key: { _id: 1 }, options: { name: '_id_' } }];
+  }
+
+  async createIndex(key, options = {}) {
+    this.indexDefinitions.push({ key, options });
+    return Object.keys(key).join('_');
+  }
+
+  async indexes() {
+    return this.indexDefinitions.map((definition) => structuredClone(definition));
+  }
+
+  async insertOne(document) {
+    this.assertUnique(document);
+    this.records.push({ _id: `fake-${this.records.length + 1}`, ...structuredClone(document) });
+    return { acknowledged: true };
+  }
+
+  find(query = {}) {
+    return new FakeCursor(this.records.filter((record) => matches(record, query)));
+  }
+
+  async findOne(query = {}) {
+    const record = this.records.find((candidate) => matches(candidate, query));
+    return record ? structuredClone(record) : null;
+  }
+
+  async findOneAndUpdate(query, update) {
+    const index = this.records.findIndex((candidate) => matches(candidate, query));
+    if (index < 0) return null;
+    this.records[index] = { ...this.records[index], ...(update.$set || {}) };
+    return structuredClone(this.records[index]);
+  }
+
+  async deleteMany(query = {}) {
+    const before = this.records.length;
+    this.records = this.records.filter((record) => !matches(record, query));
+    return { deletedCount: before - this.records.length };
+  }
+
+  assertUnique(document) {
+    for (const definition of this.indexDefinitions) {
+      if (!definition.options?.unique) continue;
+      const keys = Object.keys(definition.key);
+      const conflict = this.records.some((record) => keys.every((key) => valueAt(record, key) === valueAt(document, key)));
+      if (conflict) {
+        const error = new Error('duplicate key error collection: mongodb://user:password@example');
+        error.code = 11000;
+        throw error;
+      }
+    }
+  }
+}
+
+class FakeDatabase {
+  constructor() { this.collections = new Map(); }
+  collection(name) {
+    if (!this.collections.has(name)) this.collections.set(name, new FakeCollection(name));
+    return this.collections.get(name);
+  }
+  async command(command) {
+    if (command.ping) return { ok: 1 };
+    return { ok: 1 };
+  }
+}
+
+function valueAt(record, path) {
+  return String(path).split('.').reduce((current, segment) => current?.[segment], record);
+}
+
+function matches(record, query) {
+  return Object.entries(query).every(([key, expected]) => {
+    const actual = valueAt(record, key);
+    if (expected && typeof expected === 'object' && '$ne' in expected) return actual !== expected.$ne;
+    return actual === expected;
+  });
+}
+
+test('MongoConnectionManager reuses one client and handles missing config safely', async () => {
+  let created = 0;
+  const database = new FakeDatabase();
+  const manager = new MongoConnectionManager({
+    uri: 'mongodb://user:password@example/db',
+    dbName: 'digimind_test',
+    connectTimeoutMS: 123,
+    serverSelectionTimeoutMS: 456,
+    clientFactory: (_uri, options) => {
+      created += 1;
+      assert.equal(options.connectTimeoutMS, 123);
+      assert.equal(options.serverSelectionTimeoutMS, 456);
+      return { connect: async () => {}, db: () => database, close: async () => {} };
+    }
+  });
+
+  const first = await manager.connect();
+  const second = await manager.connect();
+  const missing = await new MongoConnectionManager({ uri: '' }).connect();
+
+  assert.equal(first.database, second.database);
+  assert.equal(created, 1);
+  assert.equal((await manager.ping()).available, true);
+  assert.equal(missing.success, false);
+  assert.equal(missing.error.code, 'MONGODB_NOT_CONFIGURED');
+});
+
+test('Mongo index manager defines production indexes for tenant and identity collections', async () => {
+  const database = new FakeDatabase();
+  const result = await new MongoIndexManager().initialize(database);
+
+  assert.equal(result.success, true);
+  assert.deepEqual(Object.keys(MONGO_INDEX_DEFINITIONS).sort(), [
+    'approvals',
+    'execution_records',
+    'external_identities',
+    'operational_runs',
+    'organization_memberships',
+    'organizations',
+    'projects',
+    'prospects',
+    'tasks',
+    'users'
+  ]);
+  assert.ok(database.collection('external_identities').indexDefinitions.some((index) => index.options.unique && index.key.provider === 1 && index.key.providerUserId === 1));
+  assert.ok(database.collection('organizations').indexDefinitions.some((index) => index.options.unique && index.key.slug === 1));
+});
+
+test('Mongo repositories preserve application IDs, unique identities, and scoped filtering', async () => {
+  const database = new FakeDatabase();
+  await new MongoIndexManager().initialize(database);
+  const repositories = createMongoRepositories(database);
+
+  await repositories.organizations.create({ id: 'mongo-org-a', name: 'Org A', slug: 'mongo-org-a', status: 'active' });
+  await repositories.organizations.create({ id: 'mongo-org-b', name: 'Org B', slug: 'mongo-org-b', status: 'active' });
+  await assert.rejects(() => repositories.organizations.create({ id: 'mongo-org-c', name: 'Org C', slug: 'mongo-org-a', status: 'active' }), /Duplicate key conflict/);
+
+  await repositories.externalIdentities.create({ id: 'identity-a', userId: 'user-a', provider: 'clerk', providerUserId: 'clerk-a' });
+  await assert.rejects(() => repositories.externalIdentities.create({ id: 'identity-b', userId: 'user-b', provider: 'clerk', providerUserId: 'clerk-a' }), /Duplicate key conflict/);
+
+  await repositories.projects.createProject({ id: 'mongo-project-a', organizationId: 'mongo-org-a', domain: 'a.example', competitors: [], goals: { targetKeywords: ['seo'] } });
+  await repositories.projects.createProject({ id: 'mongo-project-b', organizationId: 'mongo-org-b', domain: 'b.example', competitors: [], goals: null });
+  await repositories.prospects.createProspect({ id: 'mongo-prospect-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', domain: 'prospect-a.example' });
+  await repositories.tasks.createTask({ id: 'mongo-task-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', workflowId: 'wf', title: 'A', dependencies: [] });
+  await repositories.approvals.create({ id: 'mongo-approval-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', payload: { taskId: 'mongo-task-a' }, status: 'pending' });
+  await repositories.executions.create({ id: 'mongo-execution-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', taskId: 'mongo-task-a', attemptNumber: 1, resultData: { ok: true } });
+  await repositories.operationalRuns.create({ id: 'mongo-run-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', status: 'pending', timeline: [] });
+
+  assert.equal((await repositories.projects.findById('mongo-project-a')).id, 'mongo-project-a');
+  assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).length, 1);
+  assert.equal((await repositories.prospects.listProspects({ projectId: 'mongo-project-a' })).length, 1);
+  assert.equal((await repositories.tasks.listTasks({ projectId: 'mongo-project-a' })).length, 1);
+  assert.equal((await repositories.approvals.list({ taskId: 'mongo-task-a' })).length, 1);
+  assert.equal((await repositories.executions.list({ projectId: 'mongo-project-a' })).length, 1);
+  assert.equal((await repositories.operationalRuns.list({ projectId: 'mongo-project-a' })).length, 1);
+  assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).filter((project) => project.organizationId !== 'mongo-org-a').length, 0);
+});
+
+test('Mongo execution repository preserves audit append semantics', async () => {
+  const database = new FakeDatabase();
+  await new MongoIndexManager().initialize(database);
+  const { executions } = createMongoRepositories(database);
+
+  await executions.create({ id: 'exec-1', projectId: 'project-a', taskId: 'task-a', attemptNumber: 1, executionStatus: 'started' });
+  await executions.update('exec-1', { executionStatus: 'executed' });
+  await executions.create({ id: 'exec-2', projectId: 'project-a', taskId: 'task-a', attemptNumber: 2, executionStatus: 'started' });
+  await executions.create({ id: 'exec-blocked', projectId: 'project-a', taskId: 'task-a', attemptNumber: 0, executionStatus: 'blocked' });
+
+  const history = await executions.findByTaskId('task-a');
+  assert.equal(history.length, 3);
+  assert.equal(history.find((record) => record.id === 'exec-1').executionStatus, 'executed');
+  assert.ok(history.some((record) => record.attemptNumber === 0 && record.executionStatus === 'blocked'));
+});
+
+test('migration runner applies pending migrations once and records metadata', async () => {
+  const database = new FakeDatabase();
+  const runner = new MigrationRunner({ database, migrations: [initialIndexesMigration] });
+  const first = await runner.applyPending();
+  const second = await runner.applyPending();
+
+  assert.deepEqual(first.applied.map((migration) => migration.id), ['001-initial-indexes']);
+  assert.deepEqual(second.skipped, ['001-initial-indexes']);
+  assert.equal((await runner.listApplied()).length, 1);
+});
+
+test('migration import dry-run validates and detects conflicts without writes', async () => {
+  const sourceRecords = [
+    { id: 'project-a', organizationId: 'org-a', projectName: 'A', domain: 'a.example' },
+    { id: 'project-a', organizationId: 'org-a', projectName: 'A duplicate', domain: 'a2.example' },
+    { id: '', organizationId: 'org-a', projectName: 'Invalid', domain: 'invalid.example' }
+  ];
+  let writes = 0;
+  const sourceProvider = { getRepository: () => ({ listProjects: async () => sourceRecords }) };
+  const targetProvider = {
+    getRepository: () => ({
+      findById: async (id) => id === 'project-a' ? { id } : null,
+      createProject: async () => { writes += 1; }
+    })
+  };
+  const result = await new MigrationImportService({ sourceProvider, targetProvider, entityTypes: ['projects'] }).dryRun();
+  const report = result.reports[0];
+
+  assert.equal(result.dryRun, true);
+  assert.equal(result.writesPerformed, 0);
+  assert.equal(writes, 0);
+  assert.equal(report.totalRead, 3);
+  assert.equal(report.valid, 1);
+  assert.equal(report.invalid, 1);
+  assert.equal(report.conflicts, 1);
+});
