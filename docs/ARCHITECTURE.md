@@ -456,3 +456,22 @@ Domain Services
 MongoDB is infrastructure, not domain architecture. Domain services receive repository-contract implementations and plain JavaScript entities, preserving DigiMind application IDs while hiding MongoDB `_id` values from public and domain identity.
 
 CSV remains the deterministic local/test storage adapter. MongoDB adds production persistence, index initialization, migration metadata, safe connection management, and scoped query parity without replacing service contracts. A future PostgreSQL adapter should fit behind the same repository contracts without rewriting ProjectService, TaskService, ApprovalService, TenantContextService, OperationalOrchestratorService, or ReportingService.
+
+## Audit & Activity Layer
+
+Trusted Actor
+-> Tenant Context
+-> Domain Action
+-> AuditService
+-> AuditRepository
+-> Storage Adapter
+
+Audit logging observes important business, security, approval, workflow, execution, and recovery activity. It must not become the business logic itself. Domain services may emit high-level audit events through an injected AuditService, but storage remains behind the AuditRepository contract.
+
+Audit Event, Execution Record, and Request Log are separate concepts:
+
+- Audit Event records trusted actor/action/activity/security history for organization and project activity feeds.
+- Execution Record remains detailed operational worker-attempt history for monitoring, retry, and debugging.
+- Request Log remains HTTP request telemetry and must not be persisted as audit history by default.
+
+Audit storage is append-oriented. Normal application services do not expose generic update or delete operations for audit records. CSV and MongoDB adapters implement the same append/list/count/find contract so a future PostgreSQL adapter or external audit sink can replace storage without rewriting domain services.

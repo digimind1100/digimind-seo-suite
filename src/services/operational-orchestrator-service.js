@@ -14,6 +14,7 @@ import { ExecutionTrackingService } from './execution-tracking-service.js';
 import { RecoveryService } from './recovery-service.js';
 import { ExecutionMonitoringService } from './execution-monitoring-service.js';
 import { ReportingService } from './reporting-service.js';
+import { createAuditEventFromContext } from './audit-event-factory.js';
 
 const RUNNING_STATUSES = ['pending', 'running'];
 const METRIC_DEFAULTS = { discoveryOpportunities: 0, qualifiedProspects: 0, reviewProspects: 0, rejectedProspects: 0, tasksGenerated: 0, waitingApprovalTasks: 0, executedTasks: 0, failedExecutions: 0, recoverableTasks: 0 };
@@ -24,7 +25,7 @@ function list(value) { return Array.isArray(value) ? value : []; }
 function unwrap(value, key) { return value?.[key] || value?.output?.[key] || value?.result?.[key] || value?.output?.result?.[key] || value; }
 
 export class OperationalOrchestratorService {
-  constructor({ repository, projectService, seoGoalsService, planner, discoveryEngine, qualificationService, scoringService, taskGenerationService, approvalService, taskService, executionService, trackingService, recoveryService, monitoringService, reportingService, accessControlService } = {}) {
+  constructor({ repository, projectService, seoGoalsService, planner, discoveryEngine, qualificationService, scoringService, taskGenerationService, approvalService, taskService, executionService, trackingService, recoveryService, monitoringService, reportingService, accessControlService, auditService } = {}) {
     this.repository = repository || new OperationalRunRepository();
     this.projectService = projectService || new ProjectService();
     this.seoGoalsService = seoGoalsService || new SeoGoalsService();
@@ -41,6 +42,7 @@ export class OperationalOrchestratorService {
     this.taskGenerationService = taskGenerationService || new ProspectTaskGenerationService({ taskService: this.taskService, approvalService: this.approvalService });
     this.reportingService = reportingService || new ReportingService();
     this.accessControlService = accessControlService || null;
+    this.auditService = auditService || null;
   }
 
   async runFullSeoCycle(projectId, options = {}) {
@@ -55,7 +57,9 @@ export class OperationalOrchestratorService {
 
   async createRun(projectId, runType, options) {
     const run = createOperationalRun({ projectId, runType, workflowId: options.workflowId || `operational-${runType}`, metadata: { options: this.safeMetadata(options), actor: options.context ? { userId: options.context.userId || '', organizationId: options.context.organizationId || '', role: options.context.role || '' } : null }, metrics: { ...METRIC_DEFAULTS } });
-    return this.repository.create(run);
+    const created = await this.repository.create(run);
+    await this.recordWorkflowAudit(created, options.context || {}, 'workflow_started', 'success', 'Workflow started');
+    return created;
   }
 
   safeMetadata(options = {}) {
@@ -176,7 +180,15 @@ export class OperationalOrchestratorService {
     const metrics = { ...METRIC_DEFAULTS, discoveryOpportunities: list(data.discovery?.opportunities).length, qualifiedProspects: data.qualification?.summary?.qualified || 0, reviewProspects: data.qualification?.summary?.review || 0, rejectedProspects: data.qualification?.summary?.rejected || 0, tasksGenerated: data.taskIds?.length || 0, waitingApprovalTasks: data.approval?.waitingApprovalTasks || 0, executedTasks: data.execution?.executedTasks || 0, failedExecutions: data.execution?.failedExecutions || 0, recoverableTasks: data.recovery?.recoverableTasks || 0 };
     const updated = await this.repository.update(run.id, { status, currentStage: status === 'waiting_approval' ? 'approval' : 'reporting', completedAt: status === 'waiting_approval' ? null : isoNow(), durationMs: duration(run.startedAt), warnings, errors: [], metrics, metadata: { ...run.metadata, data } });
     if (status !== 'waiting_approval') updated.timeline.push({ timestamp: isoNow(), stage: 'reporting', event: 'run_completed', status, message: `Operational run ${status}.` });
-    return this.repository.update(run.id, { timeline: updated.timeline }).then((value) => this.result(value));
+    const finished = await this.repository.update(run.id, { timeline: updated.timeline });
+    await this.recordWorkflowAudit(
+      finished,
+      run.metadata?.options?.context || {},
+      status === 'waiting_approval' ? 'workflow_waiting_approval' : status === 'completed_with_warnings' ? 'workflow_completed_with_warnings' : 'workflow_completed',
+      status === 'waiting_approval' ? 'pending' : 'success',
+      status === 'waiting_approval' ? 'Workflow waiting approval' : 'Workflow completed'
+    );
+    return this.result(finished);
   }
 
   async fail(run, stageName, message, data = {}) {
@@ -184,6 +196,7 @@ export class OperationalOrchestratorService {
     const stages = stageName && run.stages[stageName]?.status !== 'failed' ? { ...run.stages, [stageName]: { ...run.stages[stageName], status: 'failed', errors: [...list(run.stages[stageName].errors), message], completedAt: isoNow() } } : run.stages;
     const timeline = [...list(run.timeline), { timestamp: isoNow(), stage: stageName, event: 'run_failed', status: 'failed', message }];
     const updated = await this.repository.update(run.id, { status: 'failed', currentStage: stageName, completedAt: isoNow(), durationMs: duration(run.startedAt), errors, stages, timeline, metadata: { ...run.metadata, data } });
+    await this.recordWorkflowAudit(updated, run.metadata?.options?.context || {}, 'workflow_failed', 'failure', 'Workflow failed', { reason: message });
     return this.result(updated);
   }
 
@@ -211,6 +224,7 @@ export class OperationalOrchestratorService {
     if (!run) throw new Error(`Operational run not found: ${runId}`);
     if (!RUNNING_STATUSES.includes(run.status) && run.status !== 'waiting_approval') return this.result(run);
     const updated = await this.repository.update(runId, { status: 'cancelled', completedAt: isoNow(), durationMs: duration(run.startedAt), timeline: [...list(run.timeline), { timestamp: isoNow(), stage: run.currentStage, event: 'run_cancelled', status: 'cancelled', message: 'Operational run cancelled.' }] });
+    await this.recordWorkflowAudit(updated, context, 'workflow_cancelled', 'cancelled', 'Workflow cancelled');
     return this.result(updated);
   }
 
@@ -220,4 +234,27 @@ export class OperationalOrchestratorService {
   buildSummary(run) { const stages = Object.values(run.stages || {}); return { runId: run.id, projectId: run.projectId, status: run.status, health: this.health(run), stagesCompleted: stages.filter((stage) => stage.status === 'completed').length, stagesWaiting: stages.filter((stage) => stage.status === 'waiting').length, stagesFailed: stages.filter((stage) => stage.status === 'failed').length, durationMs: run.durationMs, metrics: run.metrics, warnings: run.warnings, errors: run.errors }; }
   health(run) { if (run.status === 'failed') return 'failed'; if (run.status === 'waiting_approval') return 'waiting'; if (run.status === 'completed_with_warnings') return 'attention'; return 'healthy'; }
   result(run) { return { ...run, stageSummary: run.stages, health: this.health(run), runId: run.id }; }
+
+  async recordWorkflowAudit(run, context = {}, action, outcome, summary, metadata = {}) {
+    if (!this.auditService) return;
+    try {
+      await this.auditService.record(createAuditEventFromContext({
+        context: {
+          ...context,
+          organizationId: context.organizationId || run.organizationId || '',
+          projectId: run.projectId,
+          workflowId: run.workflowId,
+          runId: run.id
+        },
+        action,
+        category: 'workflow',
+        target: { type: 'workflow', id: run.workflowId },
+        outcome,
+        summary,
+        metadata: { workflowId: run.workflowId, runId: run.id, status: run.status, ...metadata }
+      }));
+    } catch (error) {
+      console.warn(`Audit warning: ${error.message}`);
+    }
+  }
 }

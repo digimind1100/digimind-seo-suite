@@ -406,3 +406,26 @@ Move MongoDB support from adapter foundation to production-ready persistence val
 - Documentation for collections, indexes, migrations, schema version strategy, audit records, and transaction candidates
 
 This milestone remains Started until `npm test`, `npm run demo:storage-parity`, `npm run demo:migration-dry-run`, and configured live Mongo validation pass.
+
+---
+
+## Milestone - Audit Logging + Activity History Foundation
+
+Status: Started
+
+### Objective
+
+Introduce append-only audit logging and read-oriented activity history while preserving Organization, Membership, Role, TenantContext, AccessControl, API/Auth, repository, storage-provider, operational orchestration, approval, execution tracking, recovery, and migration boundaries.
+
+### Current Focus
+
+- AuditEvent model with deterministic categories, outcomes, trusted actor context, and safe metadata
+- Append-only AuditRepository contract with CSV support and MongoDB `audit_events` foundation
+- AuditService validation, normalization, sanitization, and activity summary support
+- ActivityHistoryService for organization, project, user, target, and recent activity reads
+- Security event logging for authentication, cross-tenant blocks, permission denials, and access denials
+- Approval, workflow, execution, and recovery high-level audit events
+- Read-only API activity endpoints with tenant isolation
+- Metadata sanitization for sensitive keys and nested values
+
+This milestone remains Started until `npm test`, `npm run demo:audit-activity`, `npm run demo:audit-security`, and `npm run demo:audit-sanitization` pass.

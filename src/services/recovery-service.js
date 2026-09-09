@@ -1,11 +1,14 @@
+import { createAuditEventFromContext } from './audit-event-factory.js';
+
 export class RecoveryService {
-  constructor({ taskService, approvalService, executionService, trackingService, retryPolicyService } = {}) {
+  constructor({ taskService, approvalService, executionService, trackingService, retryPolicyService, auditService } = {}) {
     this.taskService = taskService;
     this.approvalService = approvalService;
     this.executionService = executionService;
     this.trackingService = trackingService;
     this.retryPolicyService = retryPolicyService || { getPolicy: () => ({ maxAttempts: 3, retryableReasons: ['worker_execution_failed'] }), isRetryAllowed: () => ({ allowed: false, reason: 'not_retryable', attemptNumber: 1, maxAttempts: 3, remainingAttempts: 0, retryDelaySeconds: 0, nextRetryAfter: null, requiresApprovalAgain: false }) };
     this.recoveryHistory = [];
+    this.auditService = auditService || null;
   }
 
   recordDecision(decision) {
@@ -230,6 +233,7 @@ export class RecoveryService {
 
   async requestRetry(taskId, context = {}) {
     const evaluation = await this.evaluateRecovery(taskId);
+    await this.recordRecoveryAudit(evaluation, context, 'recovery_evaluated', 'success', 'Recovery evaluated');
     const requestedByRole = context.requestedByRole || 'owner';
 
     const decision = this.recordDecision({
@@ -241,11 +245,13 @@ export class RecoveryService {
       requestedByRole
     });
 
-    return {
+    const response = {
       ...evaluation,
       decision: decision.decision,
       requestedByRole
     };
+    await this.recordRecoveryAudit(response, context, evaluation.retryAllowed ? 'retry_requested' : 'retry_denied', evaluation.retryAllowed ? 'pending' : 'denied', evaluation.retryAllowed ? 'Retry requested' : 'Retry denied');
+    return response;
   }
 
   async retryTask(taskId, context = {}) {
@@ -272,6 +278,7 @@ export class RecoveryService {
     }
 
     const evaluation = await this.evaluateRecovery(taskId);
+    await this.recordRecoveryAudit(evaluation, context, 'recovery_evaluated', 'success', 'Recovery evaluated');
     if (!evaluation.retryAllowed) {
       const decision = this.recordDecision({
         taskId,
@@ -281,11 +288,13 @@ export class RecoveryService {
         requestedByRole: context.requestedByRole || 'owner'
       });
 
-      return {
+      const response = {
         ...evaluation,
         decision: decision.decision,
         executionResult: null
       };
+      await this.recordRecoveryAudit(response, context, 'retry_denied', 'denied', 'Retry denied');
+      return response;
     }
 
     if (this.taskService.requiresApproval(task) && this.retryPolicyService.requiresApprovalAgain(task, await this.getLatestExecution(taskId))) {
@@ -298,7 +307,7 @@ export class RecoveryService {
         requestedByRole: context.requestedByRole || 'owner'
       });
 
-      return {
+      const response = {
         taskId,
         projectId: task.projectId,
         recoverable: true,
@@ -317,10 +326,12 @@ export class RecoveryService {
         decision: decision.decision,
         executionResult: null
       };
+      await this.recordRecoveryAudit(response, context, 'manual_intervention_required', 'pending', 'Manual intervention required');
+      return response;
     }
 
     if (!this.executionService) {
-      return {
+      const response = {
         ...evaluation,
         recoverable: true,
         recoveryAction: 'manual_intervention',
@@ -329,6 +340,8 @@ export class RecoveryService {
         warnings: [],
         errors: ['ExecutionService unavailable.']
       };
+      await this.recordRecoveryAudit(response, context, 'manual_intervention_required', 'pending', 'Manual intervention required');
+      return response;
     }
 
     const executionResult = await this.executionService.executeTask(taskId, {
@@ -361,7 +374,7 @@ export class RecoveryService {
       requestedByRole: context.requestedByRole || 'owner'
     });
 
-    return {
+    const response = {
       ...evaluation,
       decision: decision.decision,
       executionResult,
@@ -379,6 +392,8 @@ export class RecoveryService {
       warnings: [],
       errors: executionResult.errors || []
     };
+    await this.recordRecoveryAudit(response, context, 'retry_executed', executionResult.executionStatus === 'executed' ? 'success' : 'failure', 'Retry executed');
+    return response;
   }
 
   async getLatestExecution(taskId) {
@@ -411,5 +426,30 @@ export class RecoveryService {
     }
 
     return recoverable;
+  }
+
+  async recordRecoveryAudit(evaluation, context = {}, action, outcome, summary) {
+    if (!this.auditService) return;
+    try {
+      await this.auditService.record(createAuditEventFromContext({
+        context: {
+          userId: context.userId || context.performedByUserId || '',
+          role: context.role || context.requestedByRole || context.performedByRole || '',
+          organizationId: context.organizationId || '',
+          projectId: evaluation.projectId || context.projectId || '',
+          requestId: context.requestId || '',
+          workflowId: context.workflowId || '',
+          runId: context.runId || ''
+        },
+        action,
+        category: 'recovery',
+        target: { type: 'task', id: evaluation.taskId },
+        outcome,
+        summary,
+        metadata: { taskId: evaluation.taskId, reason: evaluation.reason || '', recoveryAction: evaluation.recoveryAction || '', retryAllowed: Boolean(evaluation.retryAllowed) }
+      }));
+    } catch (error) {
+      console.warn(`Audit warning: ${error.message}`);
+    }
   }
 }

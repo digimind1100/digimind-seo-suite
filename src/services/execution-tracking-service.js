@@ -1,15 +1,18 @@
 import { ExecutionRepository } from '../data/execution-repository.js';
+import { createAuditEventFromContext } from './audit-event-factory.js';
 
 export class ExecutionTrackingService {
-  constructor({ repository } = {}) {
+  constructor({ repository, auditService } = {}) {
     this.repository = repository || new ExecutionRepository();
+    this.auditService = auditService || null;
   }
 
-  async startExecution({ projectId, taskId, workflowId, workerName, taskCategory, approvalRequired, approvalStatus, attemptNumber = 0, startedAt = new Date().toISOString() }) {
+  async startExecution({ organizationId = '', projectId, taskId, workflowId, workerName, taskCategory, approvalRequired, approvalStatus, attemptNumber = 0, startedAt = new Date().toISOString() }) {
     const workerAttemptNumber = workerName
       ? (Number.isFinite(Number(attemptNumber)) ? Number(attemptNumber) : await this.calculateAttemptNumber(taskId))
       : 0;
     const record = {
+      organizationId,
       projectId,
       taskId,
       workflowId,
@@ -33,7 +36,9 @@ export class ExecutionTrackingService {
       updatedAt: startedAt
     };
 
-    return this.repository.create(record);
+    const created = await this.repository.create(record);
+    await this.recordAudit(created, 'worker_execution_started', 'success', 'Worker execution started');
+    return created;
   }
 
   async completeExecution(executionId, { workerName, resultSummary, resultData, reason = 'task_executed', completedAt = new Date().toISOString(), startedAt } = {}) {
@@ -46,7 +51,7 @@ export class ExecutionTrackingService {
     const end = new Date(completedAt).getTime();
     const durationMs = Number.isFinite(started) && Number.isFinite(end) ? Math.max(0, end - started) : 0;
 
-    return this.repository.update(executionId, {
+    const updated = await this.repository.update(executionId, {
       workerName: workerName || existing.workerName,
       executionStatus: 'executed',
       workerStatus: 'completed',
@@ -58,6 +63,8 @@ export class ExecutionTrackingService {
       retryable: false,
       updatedAt: completedAt
     });
+    await this.recordAudit(updated, 'worker_execution_completed', 'success', 'Worker execution completed');
+    return updated;
   }
 
   async failExecution(executionId, { workerName, reason, errorMessage, resultSummary, resultData, completedAt = new Date().toISOString(), startedAt } = {}) {
@@ -70,7 +77,7 @@ export class ExecutionTrackingService {
     const end = new Date(completedAt).getTime();
     const durationMs = Number.isFinite(started) && Number.isFinite(end) ? Math.max(0, end - started) : 0;
 
-    return this.repository.update(executionId, {
+    const updated = await this.repository.update(executionId, {
       workerName: workerName || existing.workerName,
       executionStatus: 'failed',
       workerStatus: 'failed',
@@ -83,10 +90,13 @@ export class ExecutionTrackingService {
       retryable: true,
       updatedAt: completedAt
     });
+    await this.recordAudit(updated, 'worker_execution_failed', 'failure', 'Worker execution failed');
+    return updated;
   }
 
-  async recordBlockedExecution({ projectId, taskId, workflowId, workerName = null, taskCategory, approvalRequired = false, approvalStatus = 'pending', reason = 'approval_pending', retryable = true, startedAt = new Date().toISOString(), attemptNumber = 0 } = {}) {
+  async recordBlockedExecution({ organizationId = '', projectId, taskId, workflowId, workerName = null, taskCategory, approvalRequired = false, approvalStatus = 'pending', reason = 'approval_pending', retryable = true, startedAt = new Date().toISOString(), attemptNumber = 0 } = {}) {
     const record = {
+      organizationId,
       projectId,
       taskId,
       workflowId,
@@ -110,7 +120,9 @@ export class ExecutionTrackingService {
       updatedAt: startedAt
     };
 
-    return this.repository.create(record);
+    const created = await this.repository.create(record);
+    await this.recordAudit(created, 'execution_blocked', 'blocked', 'Execution blocked');
+    return created;
   }
 
   async getExecutionHistory(taskId) {
@@ -130,5 +142,32 @@ export class ExecutionTrackingService {
     const records = await this.getExecutionHistory(taskId);
     const workerAttemptRecords = records.filter((record) => record.workerName !== null && record.workerName !== '' && record.executionStatus !== 'blocked');
     return workerAttemptRecords.length + 1;
+  }
+
+  async recordAudit(record, action, outcome, summary) {
+    if (!this.auditService) return;
+    try {
+      await this.auditService.record(createAuditEventFromContext({
+        context: {
+          organizationId: record.organizationId || '',
+          projectId: record.projectId || '',
+          workflowId: record.workflowId || ''
+        },
+        action,
+        category: 'execution',
+        target: { type: 'execution', id: record.id },
+        outcome,
+        summary,
+        metadata: {
+          executionRecordId: record.id,
+          taskId: record.taskId,
+          workerName: record.workerName || '',
+          attemptNumber: record.attemptNumber,
+          reason: record.reason || ''
+        }
+      }));
+    } catch (error) {
+      console.warn(`Audit warning: ${error.message}`);
+    }
   }
 }

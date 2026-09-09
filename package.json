@@ -61,6 +61,9 @@
     "demo:api-workflow": "node src/api/demo-api-workflow.js",
     "demo:clerk-auth": "node src/api/demo-clerk-auth.js",
     "demo:clerk-tenant-security": "node src/api/demo-clerk-tenant-security.js",
+    "demo:audit-activity": "node src/services/audit-activity-demo.js",
+    "demo:audit-security": "node src/services/audit-security-demo.js",
+    "demo:audit-sanitization": "node src/services/audit-sanitization-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

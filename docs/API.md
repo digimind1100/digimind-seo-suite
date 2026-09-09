@@ -93,6 +93,7 @@ Authenticated:
 Organization scoped:
 
 - `GET /api/v1/organizations/:organizationId`
+- `GET /api/v1/organizations/:organizationId/activity`
 - `GET /api/v1/organizations/:organizationId/members`
 - `POST /api/v1/organizations/:organizationId/members` requires `manage_team`
 
@@ -101,6 +102,7 @@ Projects:
 - `GET /api/v1/organizations/:organizationId/projects`
 - `POST /api/v1/organizations/:organizationId/projects` requires `create_project`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/activity`
 - `PATCH /api/v1/organizations/:organizationId/projects/:projectId` requires `update_project`
 
 Prospects:
@@ -129,6 +131,42 @@ Runs and monitoring:
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/runs`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/runs/:runId`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/monitoring`
+
+Activity:
+
+- `GET /api/v1/me/activity`
+
+Activity endpoints are read-only and use the existing authentication, tenant context, and permission middleware. Clients cannot create audit events directly; there is no `POST /api/v1/audit` endpoint.
+
+Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
+
+Example:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": "audit-...",
+      "timestamp": "2026-09-09T00:00:00.000Z",
+      "actorUserId": "user-...",
+      "actorRole": "owner",
+      "action": "approval_approved",
+      "category": "approval",
+      "targetType": "approval",
+      "targetId": "approval-...",
+      "outcome": "success",
+      "summary": "Approval approved"
+    }
+  ],
+  "meta": {
+    "limit": 25,
+    "offset": 0,
+    "count": 1,
+    "requestId": "..."
+  }
+}
+```
 
 ## Security Foundation
 

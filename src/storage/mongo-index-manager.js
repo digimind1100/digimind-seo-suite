@@ -53,6 +53,18 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { id: 1 }, options: { unique: true } },
     { key: { projectId: 1, status: 1 }, options: {} },
     { key: { projectId: 1, createdAt: -1 }, options: {} }
+  ],
+  audit_events: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, createdAt: 1 }, options: {} },
+    { key: { projectId: 1, createdAt: 1 }, options: {} },
+    { key: { actorUserId: 1, createdAt: 1 }, options: {} },
+    { key: { action: 1, createdAt: 1 }, options: {} },
+    { key: { category: 1, createdAt: 1 }, options: {} },
+    { key: { targetType: 1, targetId: 1 }, options: {} },
+    { key: { requestId: 1 }, options: {} },
+    { key: { workflowId: 1 }, options: {} },
+    { key: { runId: 1 }, options: {} }
   ]
 };
 

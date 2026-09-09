@@ -1,5 +1,6 @@
 import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
 import { AccessControlService } from './access-control-service.js';
+import { createAuditEventFromContext } from './audit-event-factory.js';
 
 const ALLOWED_APPROVAL_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'];
 const ALLOWED_ACTION_TYPES = ['outreach_email', 'directory_submission', 'browser_automation', 'guest_post_submission', 'external_api_action', 'report_export'];
@@ -9,9 +10,10 @@ function createId() {
 }
 
 export class ApprovalService {
-  constructor({ repository, accessControlService } = {}) {
+  constructor({ repository, accessControlService, auditService } = {}) {
     this.repository = repository || new ApprovalRequestRepository();
     this.accessControlService = accessControlService || new AccessControlService();
+    this.auditService = auditService || null;
   }
 
   validateRequestData(request) {
@@ -62,6 +64,21 @@ export class ApprovalService {
   async createApprovalRequest(request) {
     const normalized = this.normalizeRequest(request);
     const created = await this.repository.create(normalized);
+    await this.recordAudit({
+      context: {
+        userId: request.requestedByUserId || request.performedByUserId || '',
+        role: request.requestedByRole || request.performedByRole || '',
+        organizationId: created.organizationId,
+        projectId: created.projectId,
+        requestId: request.requestId || ''
+      },
+      action: 'approval_requested',
+      category: 'approval',
+      target: { type: 'approval', id: created.id },
+      outcome: 'pending',
+      summary: 'Approval requested',
+      metadata: { approvalId: created.id, taskId: request.payload?.taskId || '', actionType: created.actionType }
+    });
 
     return {
       success: true,
@@ -121,8 +138,19 @@ export class ApprovalService {
       };
     }
 
+    const decisionContext = arguments[2] || {};
+
     if (role && typeof role === 'string') {
       if (!this.accessControlService.hasPermission(role.trim().toLowerCase(), existing.requiredPermission)) {
+        await this.recordAudit({
+          context: optionsToContext(decisionContext, existing),
+          action: 'permission_denied',
+          category: 'security',
+          target: { type: 'approval', id },
+          outcome: 'denied',
+          summary: 'Permission denied',
+          metadata: { approvalId: id, permission: existing.requiredPermission }
+        });
         return {
           success: false,
           error: {
@@ -139,6 +167,15 @@ export class ApprovalService {
       decisionBy: role || existing.decisionBy,
       decisionNote: decisionNote || existing.decisionNote,
       updatedAt: new Date().toISOString()
+    });
+    await this.recordAudit({
+      context: optionsToContext(decisionContext, updated),
+      action: updated.status === 'approved' ? 'approval_approved' : updated.status === 'rejected' ? 'approval_rejected' : 'approval_cancelled',
+      category: 'approval',
+      target: { type: 'approval', id: updated.id },
+      outcome: updated.status === 'cancelled' ? 'cancelled' : 'success',
+      summary: updated.status === 'approved' ? 'Approval approved' : updated.status === 'rejected' ? 'Approval rejected' : 'Approval cancelled',
+      metadata: { approvalId: updated.id, taskId: this.parsePayload(updated.payload)?.taskId || '', actionType: updated.actionType, decisionBy: decisionContext.performedByUserId || '' }
     });
 
     return {
@@ -173,4 +210,23 @@ export class ApprovalService {
       return { raw: payload };
     }
   }
+
+  async recordAudit(event) {
+    if (!this.auditService) return;
+    try {
+      await this.auditService.record(createAuditEventFromContext(event));
+    } catch (error) {
+      console.warn(`Audit warning: ${error.message}`);
+    }
+  }
+}
+
+function optionsToContext(options = {}, existing = {}) {
+  return {
+    userId: options.performedByUserId || '',
+    role: options.performedByRole || options.role || '',
+    organizationId: options.organizationId || existing.organizationId || '',
+    projectId: options.projectId || existing.projectId || '',
+    requestId: options.requestId || ''
+  };
 }

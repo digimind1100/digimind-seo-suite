@@ -9,6 +9,7 @@ const COLLECTIONS = {
   ,users: 'users'
   ,organizationMemberships: 'organization_memberships'
   ,externalIdentities: 'external_identities'
+  ,auditEvents: 'audit_events'
 };
 
 function sanitizeMongoError(error) {
@@ -110,6 +111,24 @@ export class MongoExternalIdentityRepository extends MongoRepository {
   async findByUserId(userId) { return this.list({ userId }); }
 }
 
+export class MongoAuditEventRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.auditEvents }); this.update = undefined; this.delete = undefined; }
+  async append(event) { return this.create(event); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    for (const field of ['category', 'action', 'outcome', 'targetType', 'targetId', 'requestId', 'workflowId', 'runId', 'actorUserId']) {
+      if (filters[field]) query[field] = filters[field];
+    }
+    if (filters.dateFrom || filters.dateTo) {
+      query.timestamp = {};
+      if (filters.dateFrom) query.timestamp.$gte = filters.dateFrom;
+      if (filters.dateTo) query.timestamp.$lte = filters.dateTo;
+    }
+    try { return (await this.collection.find(query).sort({ timestamp: 1, id: 1 }).toArray()).map(clean); } catch (error) { throw sanitizeMongoError(error); }
+  }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -123,6 +142,7 @@ export function createMongoRepositories(database) {
     ,users: new MongoUserRepository(options)
     ,organizationMemberships: new MongoOrganizationMembershipRepository(options)
     ,externalIdentities: new MongoExternalIdentityRepository(options)
+    ,auditEvents: new MongoAuditEventRepository(options)
   };
 }
 

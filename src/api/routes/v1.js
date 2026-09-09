@@ -5,9 +5,9 @@ import { requirePermission } from '../middleware/require-permission.js';
 
 export function registerV1Routes(router, { services, authenticationProvider, storageProvider }) {
   const controllers = createControllers({ services, storageProvider });
-  const auth = authenticateRequest(authenticationProvider);
-  const tenant = resolveTenantContext(services.tenantContextService);
-  const can = (permission) => requirePermission(permission, services.accessControlService);
+  const auth = authenticateRequest(authenticationProvider, services.auditService);
+  const tenant = resolveTenantContext(services.tenantContextService, services.auditService);
+  const can = (permission) => requirePermission(permission, services.accessControlService, services.auditService);
 
   router.get('/api/health', controllers.health);
   router.get('/api/v1/health', controllers.health);
@@ -15,12 +15,14 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/me', auth, controllers.me);
   router.get('/api/v1/organizations', auth, controllers.listOrganizations);
   router.get('/api/v1/organizations/:organizationId', auth, tenant, can('view_project'), controllers.getOrganization);
+  router.get('/api/v1/organizations/:organizationId/activity', auth, tenant, can('view_project'), controllers.listOrganizationActivity);
   router.get('/api/v1/organizations/:organizationId/members', auth, tenant, can('view_project'), controllers.listMembers);
   router.post('/api/v1/organizations/:organizationId/members', auth, tenant, can('manage_team'), controllers.addMember);
 
   router.get('/api/v1/organizations/:organizationId/projects', auth, tenant, can('view_project'), controllers.listProjects);
   router.post('/api/v1/organizations/:organizationId/projects', auth, tenant, can('create_project'), controllers.createProject);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('view_project'), controllers.getProject);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/activity', auth, tenant, can('view_project'), controllers.listProjectActivity);
   router.patch('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('update_project'), controllers.updateProject);
 
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/prospects', auth, tenant, can('view_project'), controllers.listProspects);
@@ -37,4 +39,5 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs', auth, tenant, can('view_project'), controllers.listRuns);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs/:runId', auth, tenant, can('view_project'), controllers.getRun);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/monitoring', auth, tenant, can('view_project'), controllers.monitoring);
+  router.get('/api/v1/me/activity', auth, controllers.listMyActivity);
 }

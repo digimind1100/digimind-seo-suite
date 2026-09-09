@@ -128,6 +128,7 @@ test('Mongo index manager defines production indexes for tenant and identity col
   assert.equal(result.success, true);
   assert.deepEqual(Object.keys(MONGO_INDEX_DEFINITIONS).sort(), [
     'approvals',
+    'audit_events',
     'execution_records',
     'external_identities',
     'operational_runs',

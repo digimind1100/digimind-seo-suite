@@ -3,6 +3,7 @@ import { conflict, notFound, validationError } from '../errors/api-error.js';
 import { paginate, successResponse } from '../serializers/response.js';
 import {
   serializeApproval,
+  serializeAuditEvent,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -12,11 +13,24 @@ import {
   serializeUser
 } from '../serializers/public-serializers.js';
 import { parsePagination, rejectSensitiveFields, requireBodyFields } from '../validation/request-validation.js';
+import { createAuditEventFromContext } from '../../services/audit-event-factory.js';
 
 function listWithPagination(req, items, serializer) {
   const pagination = parsePagination(req.query);
   const page = paginate(items, pagination);
   return { data: page.items.map(serializer), meta: page.meta };
+}
+
+async function recordAudit(services, req, event) {
+  if (!services.auditService) return null;
+  return services.auditService.record(createAuditEventFromContext({
+    context: {
+      ...(req.tenantContext || req.context || {}),
+      organizationId: event.organizationId || req.tenantContext?.organizationId || req.context?.organizationId || '',
+      projectId: event.projectId || req.tenantContext?.projectId || req.context?.projectId || ''
+    },
+    ...event
+  }));
 }
 
 export function createControllers({ services, storageProvider }) {
@@ -88,6 +102,14 @@ export function createControllers({ services, storageProvider }) {
             requestId: req.context.requestId
           }
         });
+        await recordAudit(services, req, {
+          action: 'member_added',
+          category: 'membership',
+          target: { type: 'membership', id: result.membership.id },
+          outcome: 'success',
+          summary: 'Member added',
+          metadata: { targetUserId: result.membership.userId, role: result.membership.role }
+        });
         sendJson(res, 201, successResponse({ membership: serializeMembership(result.membership) }, req));
       } catch (error) {
         if (error.message.includes('already exists')) throw conflict(error.message);
@@ -115,6 +137,15 @@ export function createControllers({ services, storageProvider }) {
       };
       try {
         const result = await services.projectService.createOrganizationProject(input);
+        await recordAudit(services, req, {
+          action: 'project_created',
+          category: 'project',
+          projectId: result.project.id,
+          target: { type: 'project', id: result.project.id },
+          outcome: 'success',
+          summary: 'Project created',
+          metadata: { changedFields: ['projectName', 'domain', 'websiteUrl', 'industry', 'language', 'targetCountry'] }
+        });
         sendJson(res, 201, successResponse({ project: serializeProject(result.project) }, req));
       } catch (error) {
         if (error.message.includes('Duplicate')) throw conflict(error.message);
@@ -128,6 +159,14 @@ export function createControllers({ services, storageProvider }) {
       const unexpected = Object.keys(req.body || {}).filter((field) => !allowed.has(field));
       if (unexpected.length > 0) throw validationError('Only status updates are supported by this foundation endpoint.', { fields: unexpected });
       const result = await services.projectService.updateProjectStatus(req.tenantContext.project.domain, req.body.status);
+      await recordAudit(services, req, {
+        action: req.body.status === 'archived' ? 'project_archived' : 'project_updated',
+        category: 'project',
+        target: { type: 'project', id: result.project.id },
+        outcome: 'success',
+        summary: req.body.status === 'archived' ? 'Project archived' : 'Project updated',
+        metadata: { changedFields: ['status'] }
+      });
       sendJson(res, 200, successResponse({ project: serializeProject(result.project) }, req));
     },
 
@@ -224,6 +263,34 @@ export function createControllers({ services, storageProvider }) {
         services.monitoringService.getWaitingApprovalTasks(req.params.projectId)
       ]);
       sendJson(res, 200, successResponse({ summary, timeline, waitingApproval }, req));
+    },
+
+    async listOrganizationActivity(req, res) {
+      const result = await services.activityHistoryService.listOrganizationActivity(req.params.organizationId, activityFilters(req));
+      sendJson(res, 200, successResponse(result.events.map(serializeAuditEvent), req, { limit: result.limit, offset: result.offset, count: result.events.length }));
+    },
+
+    async listProjectActivity(req, res) {
+      const result = await services.activityHistoryService.listProjectActivity(req.params.projectId, activityFilters(req));
+      sendJson(res, 200, successResponse(result.events.map(serializeAuditEvent), req, { limit: result.limit, offset: result.offset, count: result.events.length }));
+    },
+
+    async listMyActivity(req, res) {
+      const result = await services.activityHistoryService.listUserActivity(req.auth.userId, activityFilters(req));
+      sendJson(res, 200, successResponse(result.events.map(serializeAuditEvent), req, { limit: result.limit, offset: result.offset, count: result.events.length }));
     }
   };
+}
+
+function activityFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = {
+    ...pagination,
+    organizationId: req.tenantContext?.organizationId,
+    projectId: req.tenantContext?.projectId || undefined
+  };
+  for (const field of ['actorUserId', 'category', 'action', 'outcome', 'targetType', 'targetId', 'requestId', 'workflowId', 'runId', 'dateFrom', 'dateTo']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
 }

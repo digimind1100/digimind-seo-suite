@@ -147,3 +147,60 @@ test('controllers do not trust client role for approval decisions', async (t) =>
   assert.equal(response.status, 400);
   assert.equal(response.body.error.code, 'VALIDATION_ERROR');
 });
+
+test('activity endpoints expose tenant-scoped audit history only', async (t) => {
+  const { server } = await withApi(t);
+  await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: {
+      id: 'project-activity-api',
+      projectName: 'Activity API',
+      domain: 'activity-api.example',
+      websiteUrl: 'https://activity-api.example',
+      industry: 'software',
+      language: 'en',
+      targetCountry: 'US',
+      actorRole: 'viewer'
+    }
+  });
+
+  const organizationActivity = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/activity`, { userId: DEMO_IDS.userOwnerA });
+  const projectActivity = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/project-activity-api/activity`, { userId: DEMO_IDS.userOwnerA });
+
+  assert.equal(organizationActivity.status, 200);
+  assert.ok(organizationActivity.body.data.some((event) => event.action === 'project_created'));
+  const createdEvent = projectActivity.body.data.find((event) => event.action === 'project_created');
+  assert.equal(createdEvent.actorUserId, DEMO_IDS.userOwnerA);
+  assert.equal(createdEvent.actorRole, 'owner');
+  assert.equal(createdEvent.actorRole === 'viewer', false);
+});
+
+test('security denials create safe audit events and do not leak cross-tenant activity', async (t) => {
+  const { fixture, server } = await withApi(t);
+  await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectB1}`, { userId: DEMO_IDS.userOwnerA });
+  await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/workflows/run`, {
+    method: 'POST',
+    userId: DEMO_IDS.userViewerB,
+    body: { workflowId: 'viewer-denied-workflow' }
+  });
+
+  const orgAEvents = await fixture.services.auditService.list({ organizationId: DEMO_IDS.orgA, limit: 100 });
+  const orgBEvents = await fixture.services.auditService.list({ organizationId: DEMO_IDS.orgB, limit: 100 });
+  const orgBActivityAsViewer = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/activity`, { userId: DEMO_IDS.userViewerB });
+
+  assert.ok(orgAEvents.events.some((event) => event.action === 'cross_tenant_access_blocked'));
+  assert.ok(orgBEvents.events.some((event) => event.action === 'permission_denied'));
+  assert.equal(orgBActivityAsViewer.body.data.some((event) => event.organizationId === DEMO_IDS.orgA), false);
+});
+
+test('clients cannot create arbitrary audit events', async (t) => {
+  const { server } = await withApi(t);
+  const response = await apiRequest(server.baseUrl, '/api/v1/audit', {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { action: 'project_created', actorRole: 'owner' }
+  });
+
+  assert.equal(response.status, 404);
+});

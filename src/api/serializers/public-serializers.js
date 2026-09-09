@@ -138,3 +138,25 @@ export function serializeRun(run) {
     stageSummary: run.stageSummary || run.stages
   };
 }
+
+export function serializeAuditEvent(event) {
+  if (!event) return null;
+  return {
+    id: event.id,
+    timestamp: event.timestamp,
+    organizationId: event.organizationId || undefined,
+    projectId: event.projectId || undefined,
+    actorUserId: event.actorUserId,
+    actorRole: event.actorRole,
+    action: event.action,
+    category: event.category,
+    targetType: event.targetType,
+    targetId: event.targetId,
+    outcome: event.outcome,
+    requestId: event.requestId || undefined,
+    workflowId: event.workflowId || undefined,
+    runId: event.runId || undefined,
+    summary: event.summary,
+    metadata: event.metadata || {}
+  };
+}

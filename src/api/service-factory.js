@@ -24,6 +24,9 @@ import { ProspectRepository } from '../data/prospect-repository.js';
 import { TaskRepository } from '../data/task-repository.js';
 import { UserRepository } from '../data/user-repository.js';
 import { ExternalIdentityService } from '../services/external-identity-service.js';
+import { AuditEventRepository } from '../data/audit-event-repository.js';
+import { AuditService } from '../services/audit-service.js';
+import { ActivityHistoryService } from '../services/activity-history-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -36,18 +39,21 @@ export function createApiServices({ repositories = {} } = {}) {
   const operationalRunRepository = repositories.operationalRunRepository || new OperationalRunRepository();
   const executionRepository = repositories.executionRepository || new ExecutionRepository();
   const externalIdentityRepository = repositories.externalIdentityRepository || new ExternalIdentityRepository();
+  const auditEventRepository = repositories.auditEventRepository || new AuditEventRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
   const userService = new UserService({ repository: userRepository });
   const membershipService = new OrganizationMembershipService({ repository: membershipRepository, organizationRepository, userRepository });
   const externalIdentityService = new ExternalIdentityService({ repository: externalIdentityRepository, userService });
+  const auditService = new AuditService({ repository: auditEventRepository });
   const projectService = new ProjectService({ repository: projectRepository, requireOrganizationId: true });
+  const activityHistoryService = new ActivityHistoryService({ auditService, projectService });
   const prospectService = new ProspectService({ repository: prospectRepository });
-  const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService });
+  const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService, auditService });
   const taskService = new TaskService({ repository: taskRepository, approvalService });
-  const trackingService = new ExecutionTrackingService({ repository: executionRepository });
-  const recoveryService = new RecoveryService({ taskService, approvalService, trackingService });
+  const trackingService = new ExecutionTrackingService({ repository: executionRepository, auditService });
+  const recoveryService = new RecoveryService({ taskService, approvalService, trackingService, auditService });
   const executionService = new TaskExecutionService({ taskService, approvalService, trackingService });
   const monitoringService = new ExecutionMonitoringService({ trackingService, taskService, recoveryService });
   const reportingService = new ReportingService();
@@ -61,7 +67,8 @@ export function createApiServices({ repositories = {} } = {}) {
     recoveryService,
     monitoringService,
     reportingService,
-    accessControlService
+    accessControlService,
+    auditService
   });
   const tenantContextService = new TenantContextService({ organizationRepository, membershipRepository, projectService, accessControlService });
 
@@ -76,8 +83,11 @@ export function createApiServices({ repositories = {} } = {}) {
       approvalRepository,
       operationalRunRepository,
       executionRepository,
-      externalIdentityRepository
+      externalIdentityRepository,
+      auditEventRepository
     },
+    auditService,
+    activityHistoryService,
     accessControlService,
     organizationService,
     userService,
