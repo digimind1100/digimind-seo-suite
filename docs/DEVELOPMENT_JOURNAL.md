@@ -429,3 +429,27 @@ Introduce append-only audit logging and read-oriented activity history while pre
 - Metadata sanitization for sensitive keys and nested values
 
 This milestone remains Started until `npm test`, `npm run demo:audit-activity`, `npm run demo:audit-security`, and `npm run demo:audit-sanitization` pass.
+
+---
+
+## Milestone - Background Jobs + Scheduler Foundation
+
+Status: Started
+
+### Objective
+
+Introduce a deterministic background job, scheduling, retry, claim, and dispatch foundation while preserving tenant context, access control, audit logging, operational orchestration, task execution, execution tracking, recovery, storage providers, repository contracts, MongoDB persistence, and architecture flexibility.
+
+### Current Focus
+
+- Job model with scoped tenant fields, payload, lifecycle timestamps, retry policy, idempotency, ownership, claim, source, and metadata
+- JobRepository contract with guarded status transitions, ready/due lookup, idempotency protection, and claim lease operations
+- CSV repository support and MongoDB `jobs` collection/index foundation
+- Clock abstraction for deterministic scheduler and retry tests
+- JobService, SchedulerService, JobRetryService, IdempotencyService, and normalized failure shape
+- QueueProvider, SchedulerProvider, and JobProcessor contracts with local deterministic adapters/registries
+- JobDispatchService for explicit one-shot claim/process/complete-or-fail behavior
+- Audit integration for meaningful job lifecycle events without storing full payloads
+- Optional read-only API job endpoints with no public job creation, claim, retry, or dispatch route
+
+This milestone remains Started until `npm test`, `npm run demo:jobs-lifecycle`, `npm run demo:jobs-scheduler`, `npm run demo:jobs-retry`, `npm run demo:jobs-tenant-security`, `npm run demo:jobs-idempotency`, and `npm run demo:jobs-claim-safety` pass.

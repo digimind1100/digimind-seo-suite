@@ -4,6 +4,7 @@ import { paginate, successResponse } from '../serializers/response.js';
 import {
   serializeApproval,
   serializeAuditEvent,
+  serializeJob,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -278,6 +279,22 @@ export function createControllers({ services, storageProvider }) {
     async listMyActivity(req, res) {
       const result = await services.activityHistoryService.listUserActivity(req.auth.userId, activityFilters(req));
       sendJson(res, 200, successResponse(result.events.map(serializeAuditEvent), req, { limit: result.limit, offset: result.offset, count: result.events.length }));
+    },
+
+    async listOrganizationJobs(req, res) {
+      const result = await services.jobService.listJobs(jobFilters(req), req.tenantContext);
+      sendJson(res, 200, successResponse(result.jobs.map(serializeJob), req, { count: result.jobs.length }));
+    },
+
+    async listProjectJobs(req, res) {
+      const result = await services.jobService.listJobs(jobFilters(req), req.tenantContext);
+      sendJson(res, 200, successResponse(result.jobs.map(serializeJob), req, { count: result.jobs.length }));
+    },
+
+    async getJob(req, res) {
+      const result = await services.jobService.getJob(req.params.jobId, req.tenantContext);
+      if (!result.success || !result.job) throw notFound('Job not found.');
+      sendJson(res, 200, successResponse({ job: serializeJob(result.job) }, req));
     }
   };
 }
@@ -290,6 +307,17 @@ function activityFilters(req) {
     projectId: req.tenantContext?.projectId || undefined
   };
   for (const field of ['actorUserId', 'category', 'action', 'outcome', 'targetType', 'targetId', 'requestId', 'workflowId', 'runId', 'dateFrom', 'dateTo']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function jobFilters(req) {
+  const filters = {
+    organizationId: req.tenantContext?.organizationId,
+    projectId: req.tenantContext?.projectId || undefined
+  };
+  for (const field of ['jobType', 'status', 'priority', 'workflowId', 'runId', 'taskId', 'idempotencyKey', 'createdByUserId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

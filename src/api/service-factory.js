@@ -27,6 +27,9 @@ import { ExternalIdentityService } from '../services/external-identity-service.j
 import { AuditEventRepository } from '../data/audit-event-repository.js';
 import { AuditService } from '../services/audit-service.js';
 import { ActivityHistoryService } from '../services/activity-history-service.js';
+import { JobRepository } from '../data/job-repository.js';
+import { JobService } from '../services/job-service.js';
+import { SchedulerService } from '../services/scheduler-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -40,6 +43,7 @@ export function createApiServices({ repositories = {} } = {}) {
   const executionRepository = repositories.executionRepository || new ExecutionRepository();
   const externalIdentityRepository = repositories.externalIdentityRepository || new ExternalIdentityRepository();
   const auditEventRepository = repositories.auditEventRepository || new AuditEventRepository();
+  const jobRepository = repositories.jobRepository || new JobRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -49,6 +53,8 @@ export function createApiServices({ repositories = {} } = {}) {
   const auditService = new AuditService({ repository: auditEventRepository });
   const projectService = new ProjectService({ repository: projectRepository, requireOrganizationId: true });
   const activityHistoryService = new ActivityHistoryService({ auditService, projectService });
+  const jobService = new JobService({ repository: jobRepository, auditService, projectService });
+  const schedulerService = new SchedulerService({ jobService });
   const prospectService = new ProspectService({ repository: prospectRepository });
   const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService, auditService });
   const taskService = new TaskService({ repository: taskRepository, approvalService });
@@ -84,10 +90,13 @@ export function createApiServices({ repositories = {} } = {}) {
       operationalRunRepository,
       executionRepository,
       externalIdentityRepository,
-      auditEventRepository
+      auditEventRepository,
+      jobRepository
     },
     auditService,
     activityHistoryService,
+    jobService,
+    schedulerService,
     accessControlService,
     organizationService,
     userService,

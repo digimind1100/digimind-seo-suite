@@ -94,6 +94,8 @@ Organization scoped:
 
 - `GET /api/v1/organizations/:organizationId`
 - `GET /api/v1/organizations/:organizationId/activity`
+- `GET /api/v1/organizations/:organizationId/jobs`
+- `GET /api/v1/organizations/:organizationId/jobs/:jobId`
 - `GET /api/v1/organizations/:organizationId/members`
 - `POST /api/v1/organizations/:organizationId/members` requires `manage_team`
 
@@ -103,6 +105,7 @@ Projects:
 - `POST /api/v1/organizations/:organizationId/projects` requires `create_project`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/activity`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/jobs`
 - `PATCH /api/v1/organizations/:organizationId/projects/:projectId` requires `update_project`
 
 Prospects:
@@ -137,6 +140,8 @@ Activity:
 - `GET /api/v1/me/activity`
 
 Activity endpoints are read-only and use the existing authentication, tenant context, and permission middleware. Clients cannot create audit events directly; there is no `POST /api/v1/audit` endpoint.
+
+Job endpoints are read-only and use the same tenant and view permission checks. There is no public arbitrary job creation, claim, retry, cancel, or dispatch endpoint in this foundation milestone.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

@@ -131,6 +131,7 @@ test('Mongo index manager defines production indexes for tenant and identity col
     'audit_events',
     'execution_records',
     'external_identities',
+    'jobs',
     'operational_runs',
     'organization_memberships',
     'organizations',

@@ -24,6 +24,13 @@ class MemoryRepository {
   async findByOrganizationAndUser(organizationId, userId) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.userId === userId && record.status !== 'removed') || null; }
   async findByProviderUserId(provider, providerUserId) { return [...this.records.values()].find((record) => record.provider === provider && record.providerUserId === providerUserId) || null; }
   async findByUserId(userId) { return this.list({ userId }); }
+  async append(entity) { return this.create(entity); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, expectedCurrentStatus, newStatus, patch = {}) { const record = await this.findById(id); if (!record || (expectedCurrentStatus && record.status !== expectedCurrentStatus)) return null; return this.update(id, { ...patch, status: newStatus }); }
+  async claimJob(id, claim) { const record = await this.findById(id); if (!record || ['completed', 'failed', 'cancelled'].includes(record.status)) return null; if (record.claim?.claimedBy && new Date(record.claim.claimExpiresAt) > new Date(claim.claimedAt) && record.claim.claimedBy !== claim.claimedBy) return null; return this.update(id, { status: 'running', claim, attemptNumber: Number(record.attemptNumber || 0) + 1 }); }
+  async releaseClaim(id) { return this.update(id, { claim: null }); }
+  async findReadyJobs(filters = {}) { return (await this.list({ ...filters, status: 'ready' })).filter((job) => !job.availableAt || new Date(job.availableAt) <= new Date(filters.now || new Date())); }
+  async findDueScheduledJobs(filters = {}) { return (await this.list(filters)).filter((job) => (job.status === 'scheduled' && job.scheduledFor && new Date(job.scheduledFor) <= new Date(filters.now || new Date())) || (job.status === 'waiting_retry' && job.availableAt && new Date(job.availableAt) <= new Date(filters.now || new Date()))); }
 }
 
 export class MockDatabaseStorageProvider extends StorageProvider {

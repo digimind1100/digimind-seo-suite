@@ -3,16 +3,18 @@ import { agentsConfig } from './agents.config.js';
 import { scoringConfig } from './scoring.config.js';
 import { accessControlConfig } from './access-control.config.js';
 import { discoveryConfig } from './discovery.config.js';
+import { jobsConfig } from './jobs.config.js';
 
 const CONFIG_SECTIONS = {
   project: projectConfig,
   agents: agentsConfig,
   scoring: scoringConfig,
   accessControl: accessControlConfig,
-  discovery: discoveryConfig
+  discovery: discoveryConfig,
+  jobs: jobsConfig
 };
 
-const REQUIRED_SECTIONS = ['project', 'agents', 'scoring', 'accessControl', 'discovery'];
+const REQUIRED_SECTIONS = ['project', 'agents', 'scoring', 'accessControl', 'discovery', 'jobs'];
 
 export class ConfigService {
   constructor({ configs = CONFIG_SECTIONS } = {}) {

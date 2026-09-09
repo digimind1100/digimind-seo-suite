@@ -52,6 +52,12 @@ CSV Storage Provider -> Repository Contract -> MongoDB-compatible Target Provide
 
 Use `npm run demo:migration-dry-run` to exercise deterministic dry-run behavior without live MongoDB writes.
 
+## Jobs Collection
+
+The jobs foundation adds a `jobs` collection and supporting index metadata through the Mongo index manager. This prepares storage for job IDs, tenant/project scoped reads, status scheduling queries, retry eligibility, idempotency lookup, and workflow/run/task relationships.
+
+No production job data migration is automatic in this milestone. Any future CSV-to-Mongo job import should use repository contracts and dry-run reporting before writes.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

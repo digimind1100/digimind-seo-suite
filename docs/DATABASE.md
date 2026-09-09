@@ -20,6 +20,8 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `approvals`
 - `execution_records`
 - `operational_runs`
+- `audit_events`
+- `jobs`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -38,6 +40,8 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `approvals`: unique `id`, `projectId + status`, `payload.taskId`, `projectId + createdAt`
 - `execution_records`: unique `id`, `projectId + taskId`, `taskId + attemptNumber`, `projectId + executionStatus`, `projectId + createdAt`
 - `operational_runs`: unique `id`, `projectId + status`, `projectId + createdAt`
+- `audit_events`: unique `id`, `organizationId + createdAt`, `projectId + createdAt`, `actorUserId + createdAt`, `action + createdAt`, `category + createdAt`, `targetType + targetId`, `requestId`, `workflowId`, `runId`
+- `jobs`: unique `id`, `organizationId + createdAt`, `projectId + status + createdAt`, `status + availableAt`, `scheduledFor + status`, `organizationId + projectId + jobType + idempotencyKey`, `workflowId`, `runId`, `taskId`
 
 ## Connection Management
 
@@ -82,6 +86,10 @@ Execution records are append-oriented:
 - History must not be destructively rewritten.
 
 Operational runs preserve stage/timeline metadata and should remain audit-safe.
+
+Audit events preserve trusted actor/activity/security history and are append-oriented.
+
+Jobs preserve scheduling and execution envelope state. Job payload, retry policy, ownership, claim, error, and metadata fields should remain plain JavaScript values at the repository boundary, with no MongoDB `_id` leakage.
 
 ## Schema Version
 

@@ -10,6 +10,7 @@ const COLLECTIONS = {
   ,organizationMemberships: 'organization_memberships'
   ,externalIdentities: 'external_identities'
   ,auditEvents: 'audit_events'
+  ,jobs: 'jobs'
 };
 
 function sanitizeMongoError(error) {
@@ -29,7 +30,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -129,6 +130,47 @@ export class MongoAuditEventRepository extends MongoRepository {
   }
 }
 
+export class MongoJobRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.jobs }); }
+  async updateStatus(id, expectedCurrentStatus, newStatus, patch = {}) {
+    const query = expectedCurrentStatus ? { id, status: expectedCurrentStatus } : { id };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, { $set: { ...patch, status: newStatus, updatedAt: patch.updatedAt || new Date().toISOString() } }, { returnDocument: 'after' });
+      return clean(result.value || result);
+    } catch (error) { throw sanitizeMongoError(error); }
+  }
+  async claimJob(id, claim) {
+    const now = claim.claimedAt || new Date().toISOString();
+    const query = { id, status: { $ne: 'completed' } };
+    const current = await this.findById(id);
+    if (!current || ['completed', 'failed', 'cancelled'].includes(current.status)) return null;
+    if (current.claim?.claimedBy && new Date(current.claim.claimExpiresAt) > new Date(now) && current.claim.claimedBy !== claim.claimedBy) return null;
+    try {
+      const result = await this.collection.findOneAndUpdate(query, { $set: { status: 'running', startedAt: current.startedAt || now, attemptNumber: Number(current.attemptNumber || 0) + 1, claim, updatedAt: now } }, { returnDocument: 'after' });
+      return clean(result.value || result);
+    } catch (error) { throw sanitizeMongoError(error); }
+  }
+  async releaseClaim(id, claim = {}) {
+    const current = await this.findById(id);
+    if (!current || (claim.claimedBy && current.claim?.claimedBy && current.claim.claimedBy !== claim.claimedBy)) return null;
+    return this.update(id, { claim: null });
+  }
+  async findReadyJobs(filters = {}) {
+    const now = new Date(filters.now || new Date());
+    return (await this.list({ ...filters, status: 'ready' })).filter((job) => !job.availableAt || new Date(job.availableAt) <= now);
+  }
+  async findDueScheduledJobs(filters = {}) {
+    const now = new Date(filters.now || new Date());
+    return (await this.list(filters)).filter((job) => {
+      if (['completed', 'failed', 'cancelled'].includes(job.status)) return false;
+      if (job.status === 'scheduled') return job.scheduledFor && new Date(job.scheduledFor) <= now;
+      if (job.status === 'waiting_retry') return job.availableAt && new Date(job.availableAt) <= now;
+      return false;
+    });
+  }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -143,6 +185,7 @@ export function createMongoRepositories(database) {
     ,organizationMemberships: new MongoOrganizationMembershipRepository(options)
     ,externalIdentities: new MongoExternalIdentityRepository(options)
     ,auditEvents: new MongoAuditEventRepository(options)
+    ,jobs: new MongoJobRepository(options)
   };
 }
 

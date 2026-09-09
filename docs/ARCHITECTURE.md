@@ -475,3 +475,24 @@ Audit Event, Execution Record, and Request Log are separate concepts:
 - Request Log remains HTTP request telemetry and must not be persisted as audit history by default.
 
 Audit storage is append-oriented. Normal application services do not expose generic update or delete operations for audit records. CSV and MongoDB adapters implement the same append/list/count/find contract so a future PostgreSQL adapter or external audit sink can replace storage without rewriting domain services.
+
+## Background Jobs & Scheduling Layer
+
+Business Operation
+-> JobService
+-> SchedulerService
+-> Queue/Scheduler Contracts
+-> Adapters
+-> JobProcessor
+-> Existing Domain Services
+
+The background jobs foundation adds an execution and scheduling envelope without adding a daemon, polling loop, Redis, BullMQ, cloud scheduler, or external queue. JobService owns job validation, idempotency, tenant scope, status transitions, claims, retries, cancellation, and audit events. SchedulerService only promotes due scheduled or retry jobs when explicitly called.
+
+Job, Task, ExecutionRecord, and AuditEvent are separate concepts:
+
+- Task is a business work item in the SEO workflow.
+- Job is a scheduling/execution envelope around future work.
+- ExecutionRecord is detailed worker-attempt history for task execution.
+- AuditEvent is trusted actor/activity/security history.
+
+QueueProvider, SchedulerProvider, and JobProcessor contracts keep future Redis, SQS, Cloud Scheduler, Temporal, or similar adapters outside domain services. Local adapters are deterministic test/demo tools only and do not run a background process.

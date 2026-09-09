@@ -160,3 +160,34 @@ export function serializeAuditEvent(event) {
     metadata: event.metadata || {}
   };
 }
+
+export function serializeJob(job) {
+  if (!job) return null;
+  return {
+    id: job.id,
+    organizationId: job.organizationId,
+    projectId: job.projectId || undefined,
+    jobType: job.jobType,
+    jobName: job.jobName,
+    status: job.status,
+    priority: job.priority,
+    scheduledFor: job.scheduledFor,
+    availableAt: job.availableAt,
+    startedAt: job.startedAt,
+    completedAt: job.completedAt,
+    failedAt: job.failedAt,
+    cancelledAt: job.cancelledAt,
+    attemptNumber: job.attemptNumber,
+    maxAttempts: job.maxAttempts,
+    ownership: job.ownership,
+    source: job.source,
+    createdByUserId: job.createdByUserId,
+    workflowId: job.workflowId || undefined,
+    runId: job.runId || undefined,
+    taskId: job.taskId || undefined,
+    lastError: job.lastError?.code ? { code: job.lastError.code, message: job.lastError.message, reason: job.lastError.reason, retryable: job.lastError.retryable } : {},
+    metadata: job.metadata || {},
+    createdAt: job.createdAt,
+    updatedAt: job.updatedAt
+  };
+}

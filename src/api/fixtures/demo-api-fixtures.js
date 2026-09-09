@@ -12,6 +12,7 @@ import { ProspectRepository } from '../../data/prospect-repository.js';
 import { TaskRepository } from '../../data/task-repository.js';
 import { UserRepository } from '../../data/user-repository.js';
 import { AuditEventRepository } from '../../data/audit-event-repository.js';
+import { JobRepository } from '../../data/job-repository.js';
 import { createApiServices } from '../service-factory.js';
 import { createApiApp } from '../app.js';
 import { DevelopmentAuthenticationProvider } from '../auth/development-authentication-provider.js';
@@ -53,7 +54,8 @@ export async function createDemoApiFixture({ directory = null } = {}) {
     operationalRunRepository: new OperationalRunRepository({ filePath: path.join(dataDirectory, 'operational-runs.csv') }),
     executionRepository: new ExecutionRepository({ filePath: path.join(dataDirectory, 'execution-records.csv') }),
     externalIdentityRepository: new ExternalIdentityRepository({ filePath: path.join(dataDirectory, 'external-identities.csv') }),
-    auditEventRepository: new AuditEventRepository({ filePath: path.join(dataDirectory, 'audit-events.csv') })
+    auditEventRepository: new AuditEventRepository({ filePath: path.join(dataDirectory, 'audit-events.csv') }),
+    jobRepository: new JobRepository({ filePath: path.join(dataDirectory, 'jobs.csv') })
   };
 
   const services = createApiServices({ repositories });

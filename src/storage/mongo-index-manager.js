@@ -65,6 +65,17 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { requestId: 1 }, options: {} },
     { key: { workflowId: 1 }, options: {} },
     { key: { runId: 1 }, options: {} }
+  ],
+  jobs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, createdAt: 1 }, options: {} },
+    { key: { projectId: 1, status: 1, createdAt: 1 }, options: {} },
+    { key: { status: 1, availableAt: 1 }, options: {} },
+    { key: { scheduledFor: 1, status: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, jobType: 1, idempotencyKey: 1 }, options: {} },
+    { key: { workflowId: 1 }, options: {} },
+    { key: { runId: 1 }, options: {} },
+    { key: { taskId: 1 }, options: {} }
   ]
 };
 

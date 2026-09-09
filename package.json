@@ -7,7 +7,7 @@
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
-    "test": "node --test",
+    "test": "node --test --test-concurrency=1",
     "test:backlink": "node src/agents/backlink/run.js",
     "demo:backlink": "node src/agents/backlink/demo.js",
     "demo:orchestrator": "node src/orchestrator/demo.js",
@@ -64,6 +64,12 @@
     "demo:audit-activity": "node src/services/audit-activity-demo.js",
     "demo:audit-security": "node src/services/audit-security-demo.js",
     "demo:audit-sanitization": "node src/services/audit-sanitization-demo.js",
+    "demo:jobs-lifecycle": "node src/services/jobs-lifecycle-demo.js",
+    "demo:jobs-scheduler": "node src/services/jobs-scheduler-demo.js",
+    "demo:jobs-retry": "node src/services/jobs-retry-demo.js",
+    "demo:jobs-tenant-security": "node src/services/jobs-tenant-security-demo.js",
+    "demo:jobs-idempotency": "node src/services/jobs-idempotency-demo.js",
+    "demo:jobs-claim-safety": "node src/services/jobs-claim-safety-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

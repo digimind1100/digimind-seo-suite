@@ -11,6 +11,7 @@ import { UserRepository } from '../data/user-repository.js';
 import { OrganizationMembershipRepository } from '../data/organization-membership-repository.js';
 import { ExternalIdentityRepository } from '../data/external-identity-repository.js';
 import { AuditEventRepository } from '../data/audit-event-repository.js';
+import { JobRepository } from '../data/job-repository.js';
 
 export class CsvStorageProvider extends StorageProvider {
   constructor({ dataDirectory = path.resolve('data') } = {}) {
@@ -40,6 +41,7 @@ export class CsvStorageProvider extends StorageProvider {
         ,organizationMemberships: () => new OrganizationMembershipRepository({ filePath: file('organization-memberships.csv') })
         ,externalIdentities: () => new ExternalIdentityRepository({ filePath: file('external-identities.csv') })
         ,auditEvents: () => new AuditEventRepository({ filePath: file('audit-events.csv') })
+        ,jobs: () => new JobRepository({ filePath: file('jobs.csv') })
       };
       if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
       this.repositories.set(name, repositories[name]());
