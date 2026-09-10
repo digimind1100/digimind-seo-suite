@@ -25,7 +25,7 @@ function list(value) { return Array.isArray(value) ? value : []; }
 function unwrap(value, key) { return value?.[key] || value?.output?.[key] || value?.result?.[key] || value?.output?.result?.[key] || value; }
 
 export class OperationalOrchestratorService {
-  constructor({ repository, projectService, seoGoalsService, planner, discoveryEngine, qualificationService, scoringService, taskGenerationService, approvalService, taskService, executionService, trackingService, recoveryService, monitoringService, reportingService, accessControlService, auditService } = {}) {
+  constructor({ repository, projectService, seoGoalsService, planner, discoveryEngine, qualificationService, scoringService, taskGenerationService, approvalService, taskService, executionService, trackingService, recoveryService, monitoringService, reportingService, accessControlService, auditService, domainEventService } = {}) {
     this.repository = repository || new OperationalRunRepository();
     this.projectService = projectService || new ProjectService();
     this.seoGoalsService = seoGoalsService || new SeoGoalsService();
@@ -43,6 +43,7 @@ export class OperationalOrchestratorService {
     this.reportingService = reportingService || new ReportingService();
     this.accessControlService = accessControlService || null;
     this.auditService = auditService || null;
+    this.domainEventService = domainEventService || null;
   }
 
   async runFullSeoCycle(projectId, options = {}) {
@@ -188,6 +189,7 @@ export class OperationalOrchestratorService {
       status === 'waiting_approval' ? 'pending' : 'success',
       status === 'waiting_approval' ? 'Workflow waiting approval' : 'Workflow completed'
     );
+    if (status !== 'waiting_approval') await this.publishWorkflowDomainEvent(finished, status === 'completed_with_warnings' ? 'workflow_failed' : 'workflow_completed');
     return this.result(finished);
   }
 
@@ -197,6 +199,7 @@ export class OperationalOrchestratorService {
     const timeline = [...list(run.timeline), { timestamp: isoNow(), stage: stageName, event: 'run_failed', status: 'failed', message }];
     const updated = await this.repository.update(run.id, { status: 'failed', currentStage: stageName, completedAt: isoNow(), durationMs: duration(run.startedAt), errors, stages, timeline, metadata: { ...run.metadata, data } });
     await this.recordWorkflowAudit(updated, run.metadata?.options?.context || {}, 'workflow_failed', 'failure', 'Workflow failed', { reason: message });
+    await this.publishWorkflowDomainEvent(updated, 'workflow_failed', { reason: message });
     return this.result(updated);
   }
 
@@ -255,6 +258,28 @@ export class OperationalOrchestratorService {
       }));
     } catch (error) {
       console.warn(`Audit warning: ${error.message}`);
+    }
+  }
+
+  async publishWorkflowDomainEvent(run, eventType, metadata = {}) {
+    if (!this.domainEventService) return;
+    try {
+      const context = run.metadata?.options?.context || run.metadata?.actor || {};
+      await this.domainEventService.publish({
+        organizationId: context.organizationId || run.organizationId || '',
+        projectId: run.projectId,
+        eventType,
+        category: 'workflow',
+        sourceType: 'workflow',
+        sourceId: run.workflowId,
+        actorUserId: context.userId || context.performedByUserId || '',
+        workflowId: run.workflowId,
+        runId: run.id,
+        payload: { status: run.status },
+        metadata
+      });
+    } catch (error) {
+      console.warn(`Domain event warning: ${error.message}`);
     }
   }
 }

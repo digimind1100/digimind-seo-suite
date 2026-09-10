@@ -496,3 +496,18 @@ Job, Task, ExecutionRecord, and AuditEvent are separate concepts:
 - AuditEvent is trusted actor/activity/security history.
 
 QueueProvider, SchedulerProvider, and JobProcessor contracts keep future Redis, SQS, Cloud Scheduler, Temporal, or similar adapters outside domain services. Local adapters are deterministic test/demo tools only and do not run a background process.
+
+## Events & Notification Delivery Layer
+
+Domain Event
+-> Notification Policy
+-> Recipient Resolution
+-> NotificationService
+-> Existing JobService
+-> Delivery Processor
+-> Provider Contract
+-> Channel Adapter
+
+DomainEvent records that something happened in the business or system lifecycle. Notification is user-facing awareness derived from a domain event. AuditEvent is the trusted historical actor/security record. Job is the scheduling and execution envelope. Task is SEO work to be performed. ExecutionRecord is detailed operational worker history.
+
+NotificationService does not send through vendor APIs. It matches configuration-driven policies, resolves recipients from persisted organization membership, applies preferences and force-delivery rules, deduplicates per recipient/channel/event, creates Notification records, and schedules `notification_delivery` jobs through the existing JobService. Delivery is handled by NotificationDeliveryProcessor through NotificationDeliveryProvider contracts. The only real provider in this foundation is deterministic `in_app`; email, webhook, Slack, and SMS remain adapter contracts for later.

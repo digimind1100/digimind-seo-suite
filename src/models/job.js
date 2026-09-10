@@ -14,7 +14,8 @@ export const JOB_TYPES = [
   'monitoring',
   'report_generation',
   'optimization',
-  'workflow_resume'
+  'workflow_resume',
+  'notification_delivery'
 ];
 
 export function createJobModel(input = {}, { now = new Date().toISOString() } = {}) {

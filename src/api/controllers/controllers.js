@@ -5,6 +5,7 @@ import {
   serializeApproval,
   serializeAuditEvent,
   serializeJob,
+  serializeNotification,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -281,6 +282,28 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse(result.events.map(serializeAuditEvent), req, { limit: result.limit, offset: result.offset, count: result.events.length }));
     },
 
+    async listMyNotifications(req, res) {
+      const result = await services.notificationService.listNotifications(notificationFilters(req), notificationContext(req));
+      sendJson(res, 200, successResponse(result.notifications.map(serializeNotification), req, { limit: result.limit, offset: result.offset, count: result.count }));
+    },
+
+    async getMyNotification(req, res) {
+      const result = await services.notificationService.getNotification(req.params.notificationId, notificationContext(req));
+      if (!result.success || !result.notification) throw notFound('Notification not found.');
+      sendJson(res, 200, successResponse({ notification: serializeNotification(result.notification) }, req));
+    },
+
+    async markMyNotificationRead(req, res) {
+      const result = await services.notificationService.markRead(req.params.notificationId, notificationContext(req));
+      if (!result.success || !result.notification) throw notFound('Notification not found.');
+      sendJson(res, 200, successResponse({ notification: serializeNotification(result.notification) }, req));
+    },
+
+    async markAllMyNotificationsRead(req, res) {
+      const result = await services.notificationService.markAllRead(notificationContext(req));
+      sendJson(res, 200, successResponse(result.notifications.map(serializeNotification), req, { count: result.count }));
+    },
+
     async listOrganizationJobs(req, res) {
       const result = await services.jobService.listJobs(jobFilters(req), req.tenantContext);
       sendJson(res, 200, successResponse(result.jobs.map(serializeJob), req, { count: result.jobs.length }));
@@ -318,6 +341,23 @@ function jobFilters(req) {
     projectId: req.tenantContext?.projectId || undefined
   };
   for (const field of ['jobType', 'status', 'priority', 'workflowId', 'runId', 'taskId', 'idempotencyKey', 'createdByUserId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function notificationContext(req) {
+  return {
+    userId: req.auth.userId,
+    organizationId: req.query.organizationId ? String(req.query.organizationId) : undefined,
+    requestId: req.context.requestId
+  };
+}
+
+function notificationFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { ...pagination };
+  for (const field of ['deliveryStatus', 'readStatus', 'channel', 'eventType', 'projectId', 'dateFrom', 'dateTo']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

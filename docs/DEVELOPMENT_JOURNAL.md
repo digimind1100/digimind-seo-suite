@@ -453,3 +453,27 @@ Introduce a deterministic background job, scheduling, retry, claim, and dispatch
 - Optional read-only API job endpoints with no public job creation, claim, retry, or dispatch route
 
 This milestone remains Started until `npm test`, `npm run demo:jobs-lifecycle`, `npm run demo:jobs-scheduler`, `npm run demo:jobs-retry`, `npm run demo:jobs-tenant-security`, `npm run demo:jobs-idempotency`, and `npm run demo:jobs-claim-safety` pass.
+
+---
+
+## Milestone - Notification + Event Delivery Foundation
+
+Status: Started
+
+### Objective
+
+Introduce server-generated domain events, notification policy processing, recipient resolution, user preferences, deduplication, and delivery jobs while preserving the existing API/Auth, TenantContext, AccessControl, AuditService, JobService, scheduler, storage-provider, repository, and MongoDB foundations.
+
+### Current Focus
+
+- DomainEvent model and append-oriented repository contract
+- Notification and NotificationPreference models
+- CSV repositories and MongoDB collection/index foundation
+- Configuration-driven notification policies and deterministic recipient strategies
+- NotificationService event processing, preference suppression, force delivery, dedupe, and delivery job creation
+- NotificationDeliveryProvider contract, registry, deterministic in-app provider, and unavailable placeholders
+- Authenticated `/api/v1/me/notifications` endpoints with own-notification access only
+- Sanitization of nested payload/metadata before storage or delivery
+- Demos for event delivery, idempotency, preferences, tenant security, sanitization, and terminal job failure
+
+This milestone remains Started until the notification foundation is reviewed for production semantics beyond the current deterministic validation pass.

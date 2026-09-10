@@ -204,3 +204,42 @@ test('clients cannot create arbitrary audit events', async (t) => {
 
   assert.equal(response.status, 404);
 });
+
+test('notification endpoints expose only the authenticated user notifications and allow idempotent mark-read', async (t) => {
+  const { fixture, server } = await withApi(t);
+  const event = (await fixture.services.domainEventService.publish({
+    id: 'api-notification-event',
+    organizationId: DEMO_IDS.orgA,
+    projectId: DEMO_IDS.projectA1,
+    eventType: 'approval_requested',
+    sourceType: 'approval',
+    sourceId: 'api-approval',
+    actorUserId: DEMO_IDS.userManagerA
+  })).event;
+  const processed = await fixture.services.notificationService.processEvent(event, { userId: DEMO_IDS.userManagerA, organizationId: DEMO_IDS.orgA });
+  const notificationId = processed.notifications[0].id;
+
+  const ownerList = await apiRequest(server.baseUrl, '/api/v1/me/notifications', { userId: DEMO_IDS.userOwnerA });
+  const otherList = await apiRequest(server.baseUrl, '/api/v1/me/notifications', { userId: DEMO_IDS.userManagerA });
+  const getOwn = await apiRequest(server.baseUrl, `/api/v1/me/notifications/${notificationId}`, { userId: DEMO_IDS.userOwnerA });
+  const markRead = await apiRequest(server.baseUrl, `/api/v1/me/notifications/${notificationId}/read`, { method: 'POST', userId: DEMO_IDS.userOwnerA });
+  const markReadAgain = await apiRequest(server.baseUrl, `/api/v1/me/notifications/${notificationId}/read`, { method: 'POST', userId: DEMO_IDS.userOwnerA });
+  const crossUser = await apiRequest(server.baseUrl, `/api/v1/me/notifications/${notificationId}`, { userId: DEMO_IDS.userManagerA });
+
+  assert.equal(ownerList.status, 200);
+  assert.equal(ownerList.body.data.length, 1);
+  assert.equal(otherList.body.data.length, 0);
+  assert.equal(getOwn.status, 200);
+  assert.equal(markRead.body.data.notification.readStatus, 'read');
+  assert.equal(markReadAgain.body.data.notification.readStatus, 'read');
+  assert.equal(crossUser.status, 404);
+});
+
+test('clients cannot create arbitrary notifications or domain events', async (t) => {
+  const { server } = await withApi(t);
+  const notification = await apiRequest(server.baseUrl, '/api/v1/notifications', { method: 'POST', userId: DEMO_IDS.userOwnerA, body: { title: 'bad' } });
+  const event = await apiRequest(server.baseUrl, '/api/v1/events', { method: 'POST', userId: DEMO_IDS.userOwnerA, body: { eventType: 'workflow_completed' } });
+
+  assert.equal(notification.status, 404);
+  assert.equal(event.status, 404);
+});

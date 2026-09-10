@@ -191,3 +191,26 @@ export function serializeJob(job) {
     updatedAt: job.updatedAt
   };
 }
+
+export function serializeNotification(notification) {
+  if (!notification) return null;
+  return {
+    id: notification.id,
+    organizationId: notification.organizationId,
+    projectId: notification.projectId || undefined,
+    eventId: notification.eventId,
+    eventType: notification.eventType,
+    notificationType: notification.notificationType,
+    recipientUserId: notification.recipientUserId,
+    channel: notification.channel,
+    title: notification.title,
+    message: notification.message,
+    deliveryStatus: notification.deliveryStatus,
+    readStatus: notification.readStatus,
+    priority: notification.priority,
+    readAt: notification.readAt,
+    createdAt: notification.createdAt,
+    updatedAt: notification.updatedAt,
+    metadata: notification.metadata || {}
+  };
+}

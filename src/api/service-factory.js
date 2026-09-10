@@ -30,6 +30,12 @@ import { ActivityHistoryService } from '../services/activity-history-service.js'
 import { JobRepository } from '../data/job-repository.js';
 import { JobService } from '../services/job-service.js';
 import { SchedulerService } from '../services/scheduler-service.js';
+import { DomainEventRepository } from '../data/domain-event-repository.js';
+import { NotificationRepository } from '../data/notification-repository.js';
+import { NotificationPreferenceRepository } from '../data/notification-preference-repository.js';
+import { DomainEventService } from '../services/domain-event-service.js';
+import { NotificationService } from '../services/notification-service.js';
+import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -44,6 +50,9 @@ export function createApiServices({ repositories = {} } = {}) {
   const externalIdentityRepository = repositories.externalIdentityRepository || new ExternalIdentityRepository();
   const auditEventRepository = repositories.auditEventRepository || new AuditEventRepository();
   const jobRepository = repositories.jobRepository || new JobRepository();
+  const domainEventRepository = repositories.domainEventRepository || new DomainEventRepository();
+  const notificationRepository = repositories.notificationRepository || new NotificationRepository();
+  const notificationPreferenceRepository = repositories.notificationPreferenceRepository || new NotificationPreferenceRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -53,10 +62,11 @@ export function createApiServices({ repositories = {} } = {}) {
   const auditService = new AuditService({ repository: auditEventRepository });
   const projectService = new ProjectService({ repository: projectRepository, requireOrganizationId: true });
   const activityHistoryService = new ActivityHistoryService({ auditService, projectService });
-  const jobService = new JobService({ repository: jobRepository, auditService, projectService });
+  const domainEventService = new DomainEventService({ repository: domainEventRepository });
+  const jobService = new JobService({ repository: jobRepository, auditService, projectService, domainEventService });
   const schedulerService = new SchedulerService({ jobService });
   const prospectService = new ProspectService({ repository: prospectRepository });
-  const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService, auditService });
+  const approvalService = new ApprovalService({ repository: approvalRepository, accessControlService, auditService, domainEventService });
   const taskService = new TaskService({ repository: taskRepository, approvalService });
   const trackingService = new ExecutionTrackingService({ repository: executionRepository, auditService });
   const recoveryService = new RecoveryService({ taskService, approvalService, trackingService, auditService });
@@ -75,8 +85,11 @@ export function createApiServices({ repositories = {} } = {}) {
     reportingService,
     accessControlService,
     auditService
+    ,domainEventService
   });
   const tenantContextService = new TenantContextService({ organizationRepository, membershipRepository, projectService, accessControlService });
+  const recipientResolutionService = new RecipientResolutionService({ membershipRepository, projectRepository, userRepository });
+  const notificationService = new NotificationService({ repository: notificationRepository, preferenceRepository: notificationPreferenceRepository, jobService, auditService, recipientResolutionService });
 
   return {
     repositories: {
@@ -91,12 +104,18 @@ export function createApiServices({ repositories = {} } = {}) {
       executionRepository,
       externalIdentityRepository,
       auditEventRepository,
-      jobRepository
+      jobRepository,
+      domainEventRepository,
+      notificationRepository,
+      notificationPreferenceRepository
     },
     auditService,
     activityHistoryService,
     jobService,
     schedulerService,
+    domainEventService,
+    notificationService,
+    recipientResolutionService,
     accessControlService,
     organizationService,
     userService,

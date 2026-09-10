@@ -1,4 +1,4 @@
-export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs'];
+export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences'];
 
 export const repositoryContract = {
   create: 'create(entity)',
@@ -24,4 +24,27 @@ export const jobRepositoryContract = {
   findReadyJobs: 'findReadyJobs(filters)',
   findDueScheduledJobs: 'findDueScheduledJobs(filters)',
   count: 'count(filters)'
+};
+
+export const domainEventRepositoryContract = {
+  append: 'append(event)',
+  findById: 'findById(id)',
+  list: 'list(filters)',
+  count: 'count(filters)'
+};
+
+export const notificationRepositoryContract = {
+  create: 'create(notification)',
+  findById: 'findById(id)',
+  list: 'list(filters)',
+  count: 'count(filters)',
+  updateDeliveryStatus: 'updateDeliveryStatus(id, deliveryStatus, patch)',
+  markRead: 'markRead(id, readAt)',
+  findByDeduplicationKey: 'findByDeduplicationKey(scope)'
+};
+
+export const notificationPreferenceRepositoryContract = {
+  getPreference: 'getPreference(scope)',
+  setPreference: 'setPreference(preference)',
+  listForUser: 'listForUser(organizationId, userId)'
 };

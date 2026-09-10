@@ -13,6 +13,10 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/health', controllers.health);
 
   router.get('/api/v1/me', auth, controllers.me);
+  router.get('/api/v1/me/notifications', auth, controllers.listMyNotifications);
+  router.get('/api/v1/me/notifications/:notificationId', auth, controllers.getMyNotification);
+  router.post('/api/v1/me/notifications/:notificationId/read', auth, controllers.markMyNotificationRead);
+  router.post('/api/v1/me/notifications/read-all', auth, controllers.markAllMyNotificationsRead);
   router.get('/api/v1/organizations', auth, controllers.listOrganizations);
   router.get('/api/v1/organizations/:organizationId', auth, tenant, can('view_project'), controllers.getOrganization);
   router.get('/api/v1/organizations/:organizationId/activity', auth, tenant, can('view_project'), controllers.listOrganizationActivity);

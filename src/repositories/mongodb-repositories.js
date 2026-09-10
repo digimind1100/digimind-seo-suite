@@ -11,6 +11,9 @@ const COLLECTIONS = {
   ,externalIdentities: 'external_identities'
   ,auditEvents: 'audit_events'
   ,jobs: 'jobs'
+  ,domainEvents: 'domain_events'
+  ,notifications: 'notifications'
+  ,notificationPreferences: 'notification_preferences'
 };
 
 function sanitizeMongoError(error) {
@@ -30,7 +33,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -171,6 +174,56 @@ export class MongoJobRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoDomainEventRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.domainEvents }); this.update = undefined; this.delete = undefined; }
+  async append(event) { return this.create(event); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    if (filters.dateFrom || filters.dateTo) {
+      query.occurredAt = {};
+      if (filters.dateFrom) query.occurredAt.$gte = filters.dateFrom;
+      if (filters.dateTo) query.occurredAt.$lte = filters.dateTo;
+    }
+    try { return (await this.collection.find(query).toArray()).map(clean).sort((a, b) => new Date(a.occurredAt) - new Date(b.occurredAt) || a.id.localeCompare(b.id)); } catch (error) { throw sanitizeMongoError(error); }
+  }
+}
+
+export class MongoNotificationRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.notifications }); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateDeliveryStatus(id, deliveryStatus, patch = {}) { return this.update(id, { ...patch, deliveryStatus }); }
+  async markRead(id, readAt = new Date().toISOString()) {
+    const current = await this.findById(id);
+    if (!current) return null;
+    if (current.readStatus === 'read') return current;
+    return this.update(id, { readStatus: 'read', readAt });
+  }
+  async findByDeduplicationKey({ organizationId, recipientUserId, channel, deduplicationKey }) {
+    return clean(await this.collection.findOne({ organizationId, recipientUserId, channel, deduplicationKey }));
+  }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    if (filters.dateFrom || filters.dateTo) {
+      query.createdAt = {};
+      if (filters.dateFrom) query.createdAt.$gte = filters.dateFrom;
+      if (filters.dateTo) query.createdAt.$lte = filters.dateTo;
+    }
+    try { return (await this.collection.find(query).toArray()).map(clean).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt) || b.id.localeCompare(a.id)); } catch (error) { throw sanitizeMongoError(error); }
+  }
+}
+
+export class MongoNotificationPreferenceRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.notificationPreferences }); }
+  async getPreference({ organizationId, userId, eventType, channel }) { return clean(await this.collection.findOne({ organizationId, userId, eventType, channel })); }
+  async setPreference(preference) {
+    const existing = await this.getPreference(preference);
+    if (existing) return this.update(existing.id, { enabled: preference.enabled, updatedAt: preference.updatedAt || new Date().toISOString() });
+    return this.create(preference);
+  }
+  async listForUser(organizationId, userId) { return this.list({ organizationId, userId }); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -186,6 +239,9 @@ export function createMongoRepositories(database) {
     ,externalIdentities: new MongoExternalIdentityRepository(options)
     ,auditEvents: new MongoAuditEventRepository(options)
     ,jobs: new MongoJobRepository(options)
+    ,domainEvents: new MongoDomainEventRepository(options)
+    ,notifications: new MongoNotificationRepository(options)
+    ,notificationPreferences: new MongoNotificationPreferenceRepository(options)
   };
 }
 

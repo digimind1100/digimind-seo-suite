@@ -76,6 +76,32 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { workflowId: 1 }, options: {} },
     { key: { runId: 1 }, options: {} },
     { key: { taskId: 1 }, options: {} }
+  ],
+  domain_events: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, occurredAt: 1 }, options: {} },
+    { key: { projectId: 1, occurredAt: 1 }, options: {} },
+    { key: { eventType: 1, occurredAt: 1 }, options: {} },
+    { key: { sourceType: 1, sourceId: 1 }, options: {} },
+    { key: { workflowId: 1 }, options: {} },
+    { key: { runId: 1 }, options: {} },
+    { key: { taskId: 1 }, options: {} }
+  ],
+  notifications: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, createdAt: 1 }, options: {} },
+    { key: { projectId: 1, createdAt: 1 }, options: {} },
+    { key: { recipientUserId: 1, createdAt: 1 }, options: {} },
+    { key: { recipientUserId: 1, readStatus: 1, createdAt: 1 }, options: {} },
+    { key: { deliveryStatus: 1, createdAt: 1 }, options: {} },
+    { key: { channel: 1, deliveryStatus: 1 }, options: {} },
+    { key: { organizationId: 1, recipientUserId: 1, channel: 1, deduplicationKey: 1 }, options: { unique: true } },
+    { key: { eventId: 1 }, options: {} }
+  ],
+  notification_preferences: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, userId: 1, eventType: 1, channel: 1 }, options: { unique: true } },
+    { key: { userId: 1 }, options: {} }
   ]
 };
 

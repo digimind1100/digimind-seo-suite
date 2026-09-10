@@ -58,6 +58,12 @@ The jobs foundation adds a `jobs` collection and supporting index metadata throu
 
 No production job data migration is automatic in this milestone. Any future CSV-to-Mongo job import should use repository contracts and dry-run reporting before writes.
 
+## Events and Notifications Collections
+
+The notification foundation adds migration metadata for `domain_events`, `notifications`, and `notification_preferences` through the Mongo index manager. The initial migration creates indexes only; it does not transform live production data and does not delete existing records.
+
+Future CSV-to-Mongo imports for these entities should preserve application `id` values, ISO date strings, nested payload/metadata objects, deduplication keys, event relationships, delivery/read status, and preference uniqueness. Import dry-runs should report conflicts before writes.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

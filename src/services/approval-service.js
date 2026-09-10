@@ -10,10 +10,11 @@ function createId() {
 }
 
 export class ApprovalService {
-  constructor({ repository, accessControlService, auditService } = {}) {
+  constructor({ repository, accessControlService, auditService, domainEventService } = {}) {
     this.repository = repository || new ApprovalRequestRepository();
     this.accessControlService = accessControlService || new AccessControlService();
     this.auditService = auditService || null;
+    this.domainEventService = domainEventService || null;
   }
 
   validateRequestData(request) {
@@ -78,6 +79,10 @@ export class ApprovalService {
       outcome: 'pending',
       summary: 'Approval requested',
       metadata: { approvalId: created.id, taskId: request.payload?.taskId || '', actionType: created.actionType }
+    });
+    await this.publishDomainEvent(created, 'approval_requested', {
+      actorUserId: request.requestedByUserId || request.performedByUserId || '',
+      payload: { taskId: request.payload?.taskId || '', actionType: created.actionType }
     });
 
     return {
@@ -177,6 +182,10 @@ export class ApprovalService {
       summary: updated.status === 'approved' ? 'Approval approved' : updated.status === 'rejected' ? 'Approval rejected' : 'Approval cancelled',
       metadata: { approvalId: updated.id, taskId: this.parsePayload(updated.payload)?.taskId || '', actionType: updated.actionType, decisionBy: decisionContext.performedByUserId || '' }
     });
+    await this.publishDomainEvent(updated, updated.status === 'approved' ? 'approval_approved' : updated.status === 'rejected' ? 'approval_rejected' : 'approval_cancelled', {
+      actorUserId: decisionContext.performedByUserId || '',
+      payload: { taskId: this.parsePayload(updated.payload)?.taskId || '', actionType: updated.actionType }
+    });
 
     return {
       success: true,
@@ -217,6 +226,26 @@ export class ApprovalService {
       await this.auditService.record(createAuditEventFromContext(event));
     } catch (error) {
       console.warn(`Audit warning: ${error.message}`);
+    }
+  }
+
+  async publishDomainEvent(request, eventType, options = {}) {
+    if (!this.domainEventService || eventType === 'approval_cancelled') return;
+    try {
+      await this.domainEventService.publish({
+        organizationId: request.organizationId,
+        projectId: request.projectId,
+        eventType,
+        category: 'approval',
+        sourceType: 'approval',
+        sourceId: request.id,
+        actorUserId: options.actorUserId || '',
+        taskId: options.payload?.taskId || '',
+        payload: options.payload || {},
+        metadata: { approvalId: request.id }
+      });
+    } catch (error) {
+      console.warn(`Domain event warning: ${error.message}`);
     }
   }
 }

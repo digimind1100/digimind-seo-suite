@@ -22,6 +22,9 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `operational_runs`
 - `audit_events`
 - `jobs`
+- `domain_events`
+- `notifications`
+- `notification_preferences`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -42,6 +45,9 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `operational_runs`: unique `id`, `projectId + status`, `projectId + createdAt`
 - `audit_events`: unique `id`, `organizationId + createdAt`, `projectId + createdAt`, `actorUserId + createdAt`, `action + createdAt`, `category + createdAt`, `targetType + targetId`, `requestId`, `workflowId`, `runId`
 - `jobs`: unique `id`, `organizationId + createdAt`, `projectId + status + createdAt`, `status + availableAt`, `scheduledFor + status`, `organizationId + projectId + jobType + idempotencyKey`, `workflowId`, `runId`, `taskId`
+- `domain_events`: unique `id`, `organizationId + occurredAt`, `projectId + occurredAt`, `eventType + occurredAt`, `sourceType + sourceId`, `workflowId`, `runId`, `taskId`
+- `notifications`: unique `id`, `organizationId + createdAt`, `projectId + createdAt`, `recipientUserId + createdAt`, `recipientUserId + readStatus + createdAt`, `deliveryStatus + createdAt`, `channel + deliveryStatus`, unique `organizationId + recipientUserId + channel + deduplicationKey`, `eventId`
+- `notification_preferences`: unique `id`, unique `organizationId + userId + eventType + channel`, `userId`
 
 ## Connection Management
 
@@ -90,6 +96,8 @@ Operational runs preserve stage/timeline metadata and should remain audit-safe.
 Audit events preserve trusted actor/activity/security history and are append-oriented.
 
 Jobs preserve scheduling and execution envelope state. Job payload, retry policy, ownership, claim, error, and metadata fields should remain plain JavaScript values at the repository boundary, with no MongoDB `_id` leakage.
+
+Domain events are append-oriented and stored in `domain_events`. Notifications are per recipient and preserve delivery/read status separately. Notification preferences are simple per-user, per-event, per-channel records.
 
 ## Schema Version
 

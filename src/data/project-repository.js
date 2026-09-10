@@ -70,6 +70,11 @@ export class ProjectRepository {
     return projects.find((record) => record.domain === domain) || null;
   }
 
+  async findById(id) {
+    const projects = await this.listProjects();
+    return projects.find((record) => record.id === id) || null;
+  }
+
   async updateProjectStatus(domain, status) {
     if (!ALLOWED_PROJECT_STATUSES.includes(status)) {
       throw new Error(`Invalid project status: ${status}`);

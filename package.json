@@ -70,6 +70,12 @@
     "demo:jobs-tenant-security": "node src/services/jobs-tenant-security-demo.js",
     "demo:jobs-idempotency": "node src/services/jobs-idempotency-demo.js",
     "demo:jobs-claim-safety": "node src/services/jobs-claim-safety-demo.js",
+    "demo:notifications-event": "node src/services/notifications-event-demo.js",
+    "demo:notifications-idempotency": "node src/services/notifications-idempotency-demo.js",
+    "demo:notifications-preferences": "node src/services/notifications-preferences-demo.js",
+    "demo:notifications-tenant-security": "node src/services/notifications-tenant-security-demo.js",
+    "demo:notifications-sanitization": "node src/services/notifications-sanitization-demo.js",
+    "demo:notifications-job-failure": "node src/services/notifications-job-failure-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

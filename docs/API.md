@@ -88,6 +88,10 @@ Public:
 Authenticated:
 
 - `GET /api/v1/me`
+- `GET /api/v1/me/notifications`
+- `GET /api/v1/me/notifications/:notificationId`
+- `POST /api/v1/me/notifications/:notificationId/read`
+- `POST /api/v1/me/notifications/read-all`
 - `GET /api/v1/organizations`
 
 Organization scoped:
@@ -142,6 +146,8 @@ Activity:
 Activity endpoints are read-only and use the existing authentication, tenant context, and permission middleware. Clients cannot create audit events directly; there is no `POST /api/v1/audit` endpoint.
 
 Job endpoints are read-only and use the same tenant and view permission checks. There is no public arbitrary job creation, claim, retry, cancel, or dispatch endpoint in this foundation milestone.
+
+Notification endpoints are authenticated current-user endpoints. A user can list, read, and mark only their own notifications. Organization owners and admins do not automatically read other users' private notifications. Filters include `deliveryStatus`, `readStatus`, `channel`, `eventType`, `projectId`, `dateFrom`, `dateTo`, `limit`, and `offset`. There is no public arbitrary notification creation endpoint and no public domain event creation endpoint.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

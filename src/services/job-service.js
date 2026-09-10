@@ -8,7 +8,7 @@ import { normalizeJobFailure } from './job-failure.js';
 import { recordJobAudit } from './job-audit.js';
 
 export class JobService {
-  constructor({ repository, auditService, clock, idempotencyService, retryService, config = jobsConfig, projectService } = {}) {
+  constructor({ repository, auditService, clock, idempotencyService, retryService, config = jobsConfig, projectService, domainEventService } = {}) {
     this.repository = repository || new JobRepository();
     this.auditService = auditService || null;
     this.clock = clock || new SystemClock();
@@ -16,6 +16,7 @@ export class JobService {
     this.retryService = retryService || new JobRetryService({ clock: this.clock, config });
     this.config = config;
     this.projectService = projectService || null;
+    this.domainEventService = domainEventService || null;
   }
 
   async createJob(input, context = {}) {
@@ -106,6 +107,7 @@ export class JobService {
     const transition = this.retryService.transitionForFailure(current, normalized, this.clock.now());
     const failed = await this.repository.updateStatus(id, current.status, transition.status, { ...transition.patch, claim: null });
     await recordJobAudit(this.auditService, failed, transition.status === 'waiting_retry' ? 'job_retry_scheduled' : 'job_failed', transition.status === 'waiting_retry' ? 'pending' : 'failure', transition.status === 'waiting_retry' ? 'Job retry scheduled' : 'Job failed', { reason: normalized.reason });
+    if (transition.status === 'failed') await this.publishJobFailed(failed, normalized);
     return { success: Boolean(failed), job: failed };
   }
 
@@ -143,5 +145,27 @@ export class JobService {
       organizationId: context.organizationId || filters.organizationId,
       projectId: context.projectId || filters.projectId
     };
+  }
+
+  async publishJobFailed(job, failure) {
+    if (!this.domainEventService || !job) return;
+    try {
+      await this.domainEventService.publish({
+        organizationId: job.organizationId,
+        projectId: job.projectId,
+        eventType: 'job_failed',
+        category: 'job',
+        sourceType: 'job',
+        sourceId: job.id,
+        actorUserId: job.createdByUserId,
+        workflowId: job.workflowId,
+        runId: job.runId,
+        taskId: job.taskId,
+        payload: { jobType: job.jobType, attempts: job.attemptNumber, reason: failure.reason },
+        metadata: { retryable: failure.retryable === true }
+      });
+    } catch (error) {
+      console.warn(`Domain event warning: ${error.message}`);
+    }
   }
 }
