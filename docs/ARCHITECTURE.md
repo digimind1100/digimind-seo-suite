@@ -511,3 +511,15 @@ Domain Event
 DomainEvent records that something happened in the business or system lifecycle. Notification is user-facing awareness derived from a domain event. AuditEvent is the trusted historical actor/security record. Job is the scheduling and execution envelope. Task is SEO work to be performed. ExecutionRecord is detailed operational worker history.
 
 NotificationService does not send through vendor APIs. It matches configuration-driven policies, resolves recipients from persisted organization membership, applies preferences and force-delivery rules, deduplicates per recipient/channel/event, creates Notification records, and schedules `notification_delivery` jobs through the existing JobService. Delivery is handled by NotificationDeliveryProcessor through NotificationDeliveryProvider contracts. The only real provider in this foundation is deterministic `in_app`; email, webhook, Slack, and SMS remain adapter contracts for later.
+
+## Reporting & Analytics Read Layer
+
+Operational Storage
+-> Analytics Aggregation
+-> Read Models
+-> Reporting Service
+-> API / Future UI
+
+DigiMind uses a CQRS-lite reporting approach. The write-side services remain authoritative for business state, while AnalyticsAggregationService builds read-oriented summaries from persisted prospects, tasks, approvals, jobs, executions, workflow runs, notifications, and audit events. This is not full event sourcing: reports do not replay every event to recreate state, and analytics never mutates domain entities.
+
+ReportingService composes read models into synchronous foundation reports and can save immutable ReportSnapshot records for later export. Saved snapshots publish a `report_ready` DomainEvent; notification delivery still flows through the existing notification policy and JobService path.

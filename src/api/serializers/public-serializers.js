@@ -214,3 +214,20 @@ export function serializeNotification(notification) {
     metadata: notification.metadata || {}
   };
 }
+
+export function serializeReportSnapshot(snapshot) {
+  if (!snapshot) return null;
+  return {
+    id: snapshot.id,
+    organizationId: snapshot.organizationId,
+    projectId: snapshot.projectId || undefined,
+    reportType: snapshot.reportType,
+    periodStart: snapshot.periodStart,
+    periodEnd: snapshot.periodEnd,
+    generatedAt: snapshot.generatedAt,
+    generatedByUserId: snapshot.generatedByUserId,
+    data: snapshot.data || {},
+    metadata: snapshot.metadata || {},
+    createdAt: snapshot.createdAt
+  };
+}

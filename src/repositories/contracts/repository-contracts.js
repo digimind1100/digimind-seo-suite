@@ -1,4 +1,4 @@
-export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences'];
+export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences', 'reportSnapshots'];
 
 export const repositoryContract = {
   create: 'create(entity)',
@@ -47,4 +47,11 @@ export const notificationPreferenceRepositoryContract = {
   getPreference: 'getPreference(scope)',
   setPreference: 'setPreference(preference)',
   listForUser: 'listForUser(organizationId, userId)'
+};
+
+export const reportSnapshotRepositoryContract = {
+  create: 'create(snapshot)',
+  findById: 'findById(id)',
+  list: 'list(filters)',
+  count: 'count(filters)'
 };

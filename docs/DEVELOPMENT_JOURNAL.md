@@ -477,3 +477,28 @@ Introduce server-generated domain events, notification policy processing, recipi
 - Demos for event delivery, idempotency, preferences, tenant security, sanitization, and terminal job failure
 
 This milestone remains Started until the notification foundation is reviewed for production semantics beyond the current deterministic validation pass.
+
+---
+
+## Milestone - Reporting + Analytics Read Model Foundation
+
+Status: Started
+
+### Objective
+
+Introduce a read-oriented reporting and analytics layer while preserving authoritative write-side services, tenant context, access control, audit logging, jobs, notifications, operational orchestration, storage providers, repository contracts, and architecture flexibility.
+
+### Current Focus
+
+- Analytics time range and normalized filter helpers
+- Project and organization analytics read models
+- Prospect, task, approval, job, execution, workflow, notification, and activity summaries
+- SEO operations funnel with zero-safe conversion rates
+- Trend and time-series helpers
+- Deterministic operational health thresholds in reporting config
+- Immutable ReportSnapshot model and repository
+- Synchronous report generation API with `report_ready` DomainEvent publication
+- Notification integration through existing report-ready policy and delivery jobs
+- Tenant-scoped analytics/report endpoints with bounded lists
+
+This milestone remains Started until reporting semantics and future export/cache boundaries are reviewed beyond the current deterministic validation pass.

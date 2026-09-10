@@ -98,6 +98,7 @@ Organization scoped:
 
 - `GET /api/v1/organizations/:organizationId`
 - `GET /api/v1/organizations/:organizationId/activity`
+- `GET /api/v1/organizations/:organizationId/analytics`
 - `GET /api/v1/organizations/:organizationId/jobs`
 - `GET /api/v1/organizations/:organizationId/jobs/:jobId`
 - `GET /api/v1/organizations/:organizationId/members`
@@ -109,6 +110,12 @@ Projects:
 - `POST /api/v1/organizations/:organizationId/projects` requires `create_project`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/activity`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics/funnel`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics/tasks`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics/approvals`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics/jobs`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/analytics/workflows`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/jobs`
 - `PATCH /api/v1/organizations/:organizationId/projects/:projectId` requires `update_project`
 
@@ -121,6 +128,12 @@ Tasks:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/tasks`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/tasks/:taskId`
+
+Reports:
+
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/reports`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/reports`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId`
 
 Approvals:
 
@@ -148,6 +161,8 @@ Activity endpoints are read-only and use the existing authentication, tenant con
 Job endpoints are read-only and use the same tenant and view permission checks. There is no public arbitrary job creation, claim, retry, cancel, or dispatch endpoint in this foundation milestone.
 
 Notification endpoints are authenticated current-user endpoints. A user can list, read, and mark only their own notifications. Organization owners and admins do not automatically read other users' private notifications. Filters include `deliveryStatus`, `readStatus`, `channel`, `eventType`, `projectId`, `dateFrom`, `dateTo`, `limit`, and `offset`. There is no public arbitrary notification creation endpoint and no public domain event creation endpoint.
+
+Analytics endpoints are read-only and reuse `view_project`. Filters include `period`, `dateFrom`, `dateTo`, `timezone`, `status`, `category`, `source`, `actorUserId`, `bucket`, `limit`, and `offset`. Report creation generates server-side analytics and saves an immutable snapshot; clients cannot submit arbitrary report data for persistence. There is no report update endpoint.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

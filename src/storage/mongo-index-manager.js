@@ -102,6 +102,12 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { id: 1 }, options: { unique: true } },
     { key: { organizationId: 1, userId: 1, eventType: 1, channel: 1 }, options: { unique: true } },
     { key: { userId: 1 }, options: {} }
+  ],
+  report_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, generatedAt: 1 }, options: {} },
+    { key: { projectId: 1, generatedAt: 1 }, options: {} },
+    { key: { reportType: 1, generatedAt: 1 }, options: {} }
   ]
 };
 

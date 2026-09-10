@@ -243,3 +243,20 @@ test('clients cannot create arbitrary notifications or domain events', async (t)
   assert.equal(notification.status, 404);
   assert.equal(event.status, 404);
 });
+
+test('analytics and report endpoints are tenant scoped and do not accept arbitrary report data', async (t) => {
+  const { server } = await withApi(t);
+  const analytics = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/analytics`, { userId: DEMO_IDS.userOwnerA });
+  const funnel = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/analytics/funnel`, { userId: DEMO_IDS.userOwnerA });
+  const report = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/reports`, { method: 'POST', userId: DEMO_IDS.userOwnerA, body: { data: { forged: true } } });
+  const reports = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/reports`, { userId: DEMO_IDS.userOwnerA });
+  const crossTenant = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/analytics`, { userId: DEMO_IDS.userOwnerA });
+
+  assert.equal(analytics.status, 200);
+  assert.equal(analytics.body.data.organizationId, DEMO_IDS.orgA);
+  assert.equal(funnel.status, 200);
+  assert.equal(report.status, 201);
+  assert.equal(report.body.data.report.data.forged, undefined);
+  assert.equal(reports.body.data.length, 1);
+  assert.equal(crossTenant.status, 403);
+});

@@ -6,6 +6,7 @@ import {
   serializeAuditEvent,
   serializeJob,
   serializeNotification,
+  serializeReportSnapshot,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -318,6 +319,59 @@ export function createControllers({ services, storageProvider }) {
       const result = await services.jobService.getJob(req.params.jobId, req.tenantContext);
       if (!result.success || !result.job) throw notFound('Job not found.');
       sendJson(res, 200, successResponse({ job: serializeJob(result.job) }, req));
+    },
+
+    async organizationAnalytics(req, res) {
+      const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectAnalytics(req, res) {
+      const result = await services.analyticsService.getProjectOverview(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectFunnelAnalytics(req, res) {
+      const result = await services.analyticsService.getSeoOperationsFunnel(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectTaskAnalytics(req, res) {
+      const result = await services.analyticsService.getTaskAnalytics(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectApprovalAnalytics(req, res) {
+      const result = await services.analyticsService.getApprovalAnalytics(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectJobAnalytics(req, res) {
+      const result = await services.analyticsService.getJobAnalytics(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async projectWorkflowAnalytics(req, res) {
+      const result = await services.analyticsService.getWorkflowAnalytics(req.tenantContext, analyticsFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async createProjectReport(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const report = await services.reportingService.generateProjectReport(req.tenantContext, analyticsFilters(req));
+      const saved = await services.reportingService.saveSnapshot(report, req.tenantContext);
+      sendJson(res, 201, successResponse({ report: serializeReportSnapshot(saved.snapshot) }, req));
+    },
+
+    async listProjectReports(req, res) {
+      const result = await services.reportingService.listSnapshots(req.tenantContext, { ...analyticsFilters(req), reportType: req.query.reportType ? String(req.query.reportType) : undefined });
+      sendJson(res, 200, successResponse(result.snapshots.map(serializeReportSnapshot), req, { limit: result.limit, offset: result.offset, count: result.count }));
+    },
+
+    async getProjectReport(req, res) {
+      const result = await services.reportingService.getSnapshot(req.params.reportId, req.tenantContext);
+      if (!result.success || !result.snapshot) throw notFound('Report not found.');
+      sendJson(res, 200, successResponse({ report: serializeReportSnapshot(result.snapshot) }, req));
     }
   };
 }
@@ -358,6 +412,19 @@ function notificationFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { ...pagination };
   for (const field of ['deliveryStatus', 'readStatus', 'channel', 'eventType', 'projectId', 'dateFrom', 'dateTo']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function analyticsFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = {
+    ...pagination,
+    organizationId: req.params.organizationId,
+    projectId: req.params.projectId
+  };
+  for (const field of ['period', 'dateFrom', 'dateTo', 'timezone', 'status', 'category', 'source', 'actorUserId', 'bucket']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

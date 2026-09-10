@@ -64,6 +64,12 @@ The notification foundation adds migration metadata for `domain_events`, `notifi
 
 Future CSV-to-Mongo imports for these entities should preserve application `id` values, ISO date strings, nested payload/metadata objects, deduplication keys, event relationships, delivery/read status, and preference uniqueness. Import dry-runs should report conflicts before writes.
 
+## Report Snapshots Collection
+
+The reporting analytics foundation adds migration metadata for `report_snapshots`. The initial migration creates indexes for snapshot identity, organization/project generated-at reads, and report-type generated-at reads.
+
+Report snapshots are immutable saved read models. Future imports should preserve generated period bounds, generation actor, sanitized report data, metadata, and application IDs. No destructive migration or automatic snapshot backfill is included.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

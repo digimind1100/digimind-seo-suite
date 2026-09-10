@@ -33,9 +33,11 @@ import { SchedulerService } from '../services/scheduler-service.js';
 import { DomainEventRepository } from '../data/domain-event-repository.js';
 import { NotificationRepository } from '../data/notification-repository.js';
 import { NotificationPreferenceRepository } from '../data/notification-preference-repository.js';
+import { ReportSnapshotRepository } from '../data/report-snapshot-repository.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
+import { AnalyticsAggregationService } from '../services/analytics-aggregation-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -53,6 +55,7 @@ export function createApiServices({ repositories = {} } = {}) {
   const domainEventRepository = repositories.domainEventRepository || new DomainEventRepository();
   const notificationRepository = repositories.notificationRepository || new NotificationRepository();
   const notificationPreferenceRepository = repositories.notificationPreferenceRepository || new NotificationPreferenceRepository();
+  const reportSnapshotRepository = repositories.reportSnapshotRepository || new ReportSnapshotRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -72,7 +75,20 @@ export function createApiServices({ repositories = {} } = {}) {
   const recoveryService = new RecoveryService({ taskService, approvalService, trackingService, auditService });
   const executionService = new TaskExecutionService({ taskService, approvalService, trackingService });
   const monitoringService = new ExecutionMonitoringService({ trackingService, taskService, recoveryService });
-  const reportingService = new ReportingService();
+  const analyticsService = new AnalyticsAggregationService({
+    repositories: {
+      projects: projectRepository,
+      prospects: prospectRepository,
+      tasks: taskRepository,
+      approvals: approvalRepository,
+      executions: executionRepository,
+      operationalRuns: operationalRunRepository,
+      auditEvents: auditEventRepository,
+      jobs: jobRepository,
+      notifications: notificationRepository
+    }
+  });
+  const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
   const orchestratorService = new OperationalOrchestratorService({
     repository: operationalRunRepository,
     projectService,
@@ -107,7 +123,8 @@ export function createApiServices({ repositories = {} } = {}) {
       jobRepository,
       domainEventRepository,
       notificationRepository,
-      notificationPreferenceRepository
+      notificationPreferenceRepository,
+      reportSnapshotRepository
     },
     auditService,
     activityHistoryService,
@@ -116,6 +133,7 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     notificationService,
     recipientResolutionService,
+    analyticsService,
     accessControlService,
     organizationService,
     userService,

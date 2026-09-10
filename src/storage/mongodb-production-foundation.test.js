@@ -140,6 +140,7 @@ test('Mongo index manager defines production indexes for tenant and identity col
     'organizations',
     'projects',
     'prospects',
+    'report_snapshots',
     'tasks',
     'users'
   ]);
@@ -169,6 +170,7 @@ test('Mongo repositories preserve application IDs, unique identities, and scoped
   await repositories.domainEvents.append({ id: 'mongo-event-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', eventType: 'workflow_completed', category: 'workflow', sourceType: 'workflow', sourceId: 'wf-a', occurredAt: '2026-09-10T00:00:00.000Z', payload: { ok: true } });
   await repositories.notifications.create({ id: 'mongo-notification-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', eventId: 'mongo-event-a', eventType: 'workflow_completed', notificationType: 'workflow_completed', recipientUserId: 'mongo-user-a', channel: 'in_app', title: 'Workflow completed', message: 'The SEO workflow completed successfully.', deliveryStatus: 'pending', readStatus: 'unread', priority: 'normal', deduplicationKey: 'workflow:mongo-run-a:completed:mongo-user-a' });
   await repositories.notificationPreferences.setPreference({ id: 'mongo-pref-a', organizationId: 'mongo-org-a', userId: 'mongo-user-a', eventType: 'workflow_completed', channel: 'in_app', enabled: false });
+  await repositories.reportSnapshots.create({ id: 'mongo-snapshot-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', reportType: 'project_dashboard', periodStart: '2026-09-01T00:00:00.000Z', periodEnd: '2026-09-10T23:59:59.999Z', generatedAt: '2026-09-10T00:00:00.000Z', data: { ok: true } });
 
   assert.equal((await repositories.projects.findById('mongo-project-a')).id, 'mongo-project-a');
   assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).length, 1);
@@ -180,6 +182,7 @@ test('Mongo repositories preserve application IDs, unique identities, and scoped
   assert.equal((await repositories.domainEvents.list({ organizationId: 'mongo-org-a' })).length, 1);
   assert.equal((await repositories.notifications.list({ recipientUserId: 'mongo-user-a', readStatus: 'unread' })).length, 1);
   assert.equal((await repositories.notificationPreferences.getPreference({ organizationId: 'mongo-org-a', userId: 'mongo-user-a', eventType: 'workflow_completed', channel: 'in_app' })).enabled, false);
+  assert.equal((await repositories.reportSnapshots.list({ organizationId: 'mongo-org-a' })).length, 1);
   assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).filter((project) => project.organizationId !== 'mongo-org-a').length, 0);
 });
 

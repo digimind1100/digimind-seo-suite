@@ -6,6 +6,7 @@ export const notificationPolicies = [
   { id: 'workflow-failed-actor', eventType: 'workflow_failed', channel: 'in_app', recipientStrategy: 'actor', enabled: true, priority: 'high', templateKey: 'workflow_failed', forceDelivery: false },
   { id: 'workflow-failed-owner', eventType: 'workflow_failed', channel: 'in_app', recipientStrategy: 'organization_owner', enabled: true, priority: 'high', templateKey: 'workflow_failed', forceDelivery: false },
   { id: 'job-failed-actor', eventType: 'job_failed', channel: 'in_app', recipientStrategy: 'actor', enabled: true, priority: 'high', templateKey: 'job_failed', forceDelivery: false },
+  { id: 'report-ready-actor', eventType: 'report_ready', channel: 'in_app', recipientStrategy: 'actor', enabled: true, priority: 'normal', templateKey: 'report_ready', forceDelivery: false },
   { id: 'security-access-denied-actor', eventType: 'security_access_denied', channel: 'in_app', recipientStrategy: 'actor', enabled: true, priority: 'high', templateKey: 'security_access_denied', forceDelivery: true }
 ];
 

@@ -16,6 +16,7 @@ import { JobRepository } from '../../data/job-repository.js';
 import { DomainEventRepository } from '../../data/domain-event-repository.js';
 import { NotificationRepository } from '../../data/notification-repository.js';
 import { NotificationPreferenceRepository } from '../../data/notification-preference-repository.js';
+import { ReportSnapshotRepository } from '../../data/report-snapshot-repository.js';
 import { createApiServices } from '../service-factory.js';
 import { createApiApp } from '../app.js';
 import { DevelopmentAuthenticationProvider } from '../auth/development-authentication-provider.js';
@@ -61,7 +62,8 @@ export async function createDemoApiFixture({ directory = null } = {}) {
     jobRepository: new JobRepository({ filePath: path.join(dataDirectory, 'jobs.csv') }),
     domainEventRepository: new DomainEventRepository({ filePath: path.join(dataDirectory, 'domain-events.csv') }),
     notificationRepository: new NotificationRepository({ filePath: path.join(dataDirectory, 'notifications.csv') }),
-    notificationPreferenceRepository: new NotificationPreferenceRepository({ filePath: path.join(dataDirectory, 'notification-preferences.csv') })
+    notificationPreferenceRepository: new NotificationPreferenceRepository({ filePath: path.join(dataDirectory, 'notification-preferences.csv') }),
+    reportSnapshotRepository: new ReportSnapshotRepository({ filePath: path.join(dataDirectory, 'report-snapshots.csv') })
   };
 
   const services = createApiServices({ repositories });

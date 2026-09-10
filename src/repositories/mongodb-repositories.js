@@ -14,6 +14,7 @@ const COLLECTIONS = {
   ,domainEvents: 'domain_events'
   ,notifications: 'notifications'
   ,notificationPreferences: 'notification_preferences'
+  ,reportSnapshots: 'report_snapshots'
 };
 
 function sanitizeMongoError(error) {
@@ -33,7 +34,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -224,6 +225,20 @@ export class MongoNotificationPreferenceRepository extends MongoRepository {
   async listForUser(organizationId, userId) { return this.list({ organizationId, userId }); }
 }
 
+export class MongoReportSnapshotRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.reportSnapshots }); this.update = undefined; this.delete = undefined; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    if (filters.dateFrom || filters.dateTo) {
+      query.generatedAt = {};
+      if (filters.dateFrom) query.generatedAt.$gte = filters.dateFrom;
+      if (filters.dateTo) query.generatedAt.$lte = filters.dateTo;
+    }
+    try { return (await this.collection.find(query).toArray()).map(clean).sort((a, b) => new Date(b.generatedAt) - new Date(a.generatedAt) || b.id.localeCompare(a.id)); } catch (error) { throw sanitizeMongoError(error); }
+  }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -242,6 +257,7 @@ export function createMongoRepositories(database) {
     ,domainEvents: new MongoDomainEventRepository(options)
     ,notifications: new MongoNotificationRepository(options)
     ,notificationPreferences: new MongoNotificationPreferenceRepository(options)
+    ,reportSnapshots: new MongoReportSnapshotRepository(options)
   };
 }
 

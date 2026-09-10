@@ -5,6 +5,7 @@ const TEMPLATES = {
   workflow_completed: { title: 'Workflow completed', message: 'The SEO workflow completed successfully.' },
   workflow_failed: { title: 'Workflow failed', message: 'The SEO workflow needs attention.' },
   job_failed: { title: 'Job failed', message: 'A background job failed after its retry policy was exhausted.' },
+  report_ready: { title: 'Report ready', message: 'A saved SEO report is ready to view.' },
   security_access_denied: { title: 'Access denied', message: 'An access attempt was blocked by security policy.' }
 };
 

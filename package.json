@@ -76,6 +76,12 @@
     "demo:notifications-tenant-security": "node src/services/notifications-tenant-security-demo.js",
     "demo:notifications-sanitization": "node src/services/notifications-sanitization-demo.js",
     "demo:notifications-job-failure": "node src/services/notifications-job-failure-demo.js",
+    "demo:analytics-project": "node src/services/analytics-project-demo.js",
+    "demo:analytics-funnel": "node src/services/analytics-funnel-demo.js",
+    "demo:analytics-tenant-security": "node src/services/analytics-tenant-security-demo.js",
+    "demo:analytics-trends": "node src/services/analytics-trends-demo.js",
+    "demo:report-snapshot": "node src/services/report-snapshot-demo.js",
+    "demo:analytics-storage-parity": "node src/services/analytics-storage-parity-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

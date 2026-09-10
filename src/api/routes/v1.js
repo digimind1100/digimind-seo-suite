@@ -20,6 +20,7 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations', auth, controllers.listOrganizations);
   router.get('/api/v1/organizations/:organizationId', auth, tenant, can('view_project'), controllers.getOrganization);
   router.get('/api/v1/organizations/:organizationId/activity', auth, tenant, can('view_project'), controllers.listOrganizationActivity);
+  router.get('/api/v1/organizations/:organizationId/analytics', auth, tenant, can('view_project'), controllers.organizationAnalytics);
   router.get('/api/v1/organizations/:organizationId/jobs', auth, tenant, can('view_project'), controllers.listOrganizationJobs);
   router.get('/api/v1/organizations/:organizationId/jobs/:jobId', auth, tenant, can('view_project'), controllers.getJob);
   router.get('/api/v1/organizations/:organizationId/members', auth, tenant, can('view_project'), controllers.listMembers);
@@ -29,6 +30,12 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.post('/api/v1/organizations/:organizationId/projects', auth, tenant, can('create_project'), controllers.createProject);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('view_project'), controllers.getProject);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/activity', auth, tenant, can('view_project'), controllers.listProjectActivity);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics', auth, tenant, can('view_project'), controllers.projectAnalytics);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/funnel', auth, tenant, can('view_project'), controllers.projectFunnelAnalytics);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/tasks', auth, tenant, can('view_project'), controllers.projectTaskAnalytics);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/approvals', auth, tenant, can('view_project'), controllers.projectApprovalAnalytics);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/jobs', auth, tenant, can('view_project'), controllers.projectJobAnalytics);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/workflows', auth, tenant, can('view_project'), controllers.projectWorkflowAnalytics);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/jobs', auth, tenant, can('view_project'), controllers.listProjectJobs);
   router.patch('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('update_project'), controllers.updateProject);
 
@@ -37,6 +44,9 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
 
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/tasks', auth, tenant, can('view_project'), controllers.listTasks);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/tasks/:taskId', auth, tenant, can('view_project'), controllers.getTask);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);
 
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/approvals', auth, tenant, can('view_project'), controllers.listApprovals);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId', auth, tenant, can('view_project'), controllers.getApproval);
