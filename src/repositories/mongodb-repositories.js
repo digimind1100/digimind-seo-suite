@@ -15,6 +15,12 @@ const COLLECTIONS = {
   ,notifications: 'notifications'
   ,notificationPreferences: 'notification_preferences'
   ,reportSnapshots: 'report_snapshots'
+  ,searchMarkets: 'search_markets'
+  ,seoKeywords: 'seo_keywords'
+  ,projectPages: 'project_pages'
+  ,seoCompetitors: 'seo_competitors'
+  ,serpSnapshots: 'serp_snapshots'
+  ,keywordMetrics: 'keyword_metrics_snapshots'
 };
 
 function sanitizeMongoError(error) {
@@ -34,7 +40,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -239,6 +245,49 @@ export class MongoReportSnapshotRepository extends MongoRepository {
   }
 }
 
+export class MongoSeoRepository extends MongoRepository {
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status) { return this.update(id, { status }); }
+  async updatePriority(id, priority) { return this.update(id, { priority }); }
+}
+
+export class MongoSearchMarketRepository extends MongoSeoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.searchMarkets }); }
+}
+
+export class MongoSeoKeywordRepository extends MongoSeoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoKeywords }); }
+  async findByNormalizedKeyword({ organizationId, projectId, marketId, normalizedKeyword }) { return clean(await this.collection.findOne({ organizationId, projectId, marketId, normalizedKeyword })); }
+  async updateTargetPage(id, targetPageId) { return this.update(id, { targetPageId }); }
+}
+
+export class MongoProjectPageRepository extends MongoSeoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.projectPages }); }
+  async findByUrl({ organizationId, projectId, normalizedUrl }) { return clean(await this.collection.findOne({ organizationId, projectId, normalizedUrl })); }
+  async updatePrimaryKeyword(id, primaryKeywordId) { return this.update(id, { primaryKeywordId }); }
+}
+
+export class MongoSeoCompetitorRepository extends MongoSeoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoCompetitors }); }
+  async findByDomain({ organizationId, projectId, normalizedDomain }) { return clean(await this.collection.findOne({ organizationId, projectId, normalizedDomain })); }
+}
+
+export class MongoSerpSnapshotRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.serpSnapshots }); this.update = undefined; this.delete = undefined; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async getLatestForKeyword(keywordId) { return (await this.listForKeyword(keywordId))[0] || null; }
+  async listForKeyword(keywordId, filters = {}) { return this.list({ ...filters, keywordId }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
+}
+
+export class MongoKeywordMetricsRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.keywordMetrics }); this.update = undefined; this.delete = undefined; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async getLatestForKeyword(keywordId) { return (await this.listForKeyword(keywordId))[0] || null; }
+  async listForKeyword(keywordId, filters = {}) { return this.list({ ...filters, keywordId }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -258,6 +307,12 @@ export function createMongoRepositories(database) {
     ,notifications: new MongoNotificationRepository(options)
     ,notificationPreferences: new MongoNotificationPreferenceRepository(options)
     ,reportSnapshots: new MongoReportSnapshotRepository(options)
+    ,searchMarkets: new MongoSearchMarketRepository(options)
+    ,seoKeywords: new MongoSeoKeywordRepository(options)
+    ,projectPages: new MongoProjectPageRepository(options)
+    ,seoCompetitors: new MongoSeoCompetitorRepository(options)
+    ,serpSnapshots: new MongoSerpSnapshotRepository(options)
+    ,keywordMetrics: new MongoKeywordMetricsRepository(options)
   };
 }
 

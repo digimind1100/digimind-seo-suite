@@ -231,3 +231,23 @@ export function serializeReportSnapshot(snapshot) {
     createdAt: snapshot.createdAt
   };
 }
+
+export function serializeSearchMarket(market) {
+  if (!market) return null;
+  return { id: market.id, organizationId: market.organizationId, projectId: market.projectId, countryCode: market.countryCode, locationCode: market.locationCode, languageCode: market.languageCode, searchEngine: market.searchEngine, device: market.device, isPrimary: market.isPrimary, status: market.status, createdAt: market.createdAt, updatedAt: market.updatedAt };
+}
+
+export function serializeSeoKeyword(keyword) {
+  if (!keyword) return null;
+  return { id: keyword.id, organizationId: keyword.organizationId, projectId: keyword.projectId, keyword: keyword.keyword, normalizedKeyword: keyword.normalizedKeyword, marketId: keyword.marketId, intent: keyword.intent, status: keyword.status, priority: keyword.priority, targetPageId: keyword.targetPageId || undefined, source: keyword.source, tags: keyword.tags || [], notes: keyword.notes, createdAt: keyword.createdAt, updatedAt: keyword.updatedAt };
+}
+
+export function serializeProjectPage(page) {
+  if (!page) return null;
+  return { id: page.id, organizationId: page.organizationId, projectId: page.projectId, url: page.url, normalizedUrl: page.normalizedUrl, path: page.path, pageType: page.pageType, status: page.status, canonicalUrl: page.canonicalUrl || undefined, title: page.title, primaryKeywordId: page.primaryKeywordId || undefined, createdAt: page.createdAt, updatedAt: page.updatedAt };
+}
+
+export function serializeSeoCompetitor(competitor) {
+  if (!competitor) return null;
+  return { id: competitor.id, organizationId: competitor.organizationId, projectId: competitor.projectId, domain: competitor.domain, normalizedDomain: competitor.normalizedDomain, websiteUrl: competitor.websiteUrl, competitorType: competitor.competitorType, status: competitor.status, source: competitor.source, priority: competitor.priority, notes: competitor.notes, createdAt: competitor.createdAt, updatedAt: competitor.updatedAt };
+}

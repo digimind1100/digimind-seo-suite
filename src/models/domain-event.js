@@ -9,7 +9,10 @@ export const DOMAIN_EVENT_TYPES = [
   'task_failed',
   'job_failed',
   'report_ready',
-  'security_access_denied'
+  'security_access_denied',
+  'keyword_tracking_started',
+  'competitor_tracking_started',
+  'serp_snapshot_recorded'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {

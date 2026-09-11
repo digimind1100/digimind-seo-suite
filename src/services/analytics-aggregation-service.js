@@ -21,6 +21,7 @@ export class AnalyticsAggregationService {
       this.getNotificationAnalytics(context, scope),
       this.getActivityAnalytics(context, { ...scope, limit: this.config.defaultActivityLimit })
     ]);
+    const seoIntelligence = await this.getSeoIntelligenceSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -34,6 +35,7 @@ export class AnalyticsAggregationService {
       workflows: pick(workflowAnalytics, ['totalRuns', 'running', 'waitingApproval', 'completed', 'completedWithWarnings', 'failed', 'cancelled'], { totalRuns: 'total' }),
       notifications: pick(notificationAnalytics, ['total', 'unread', 'delivered', 'failed']),
       funnel: await this.getSeoOperationsFunnel(context, scope),
+      seoIntelligence,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -272,6 +274,26 @@ export class AnalyticsAggregationService {
       accessDeniedEvents: events.filter((event) => ['permission_denied', 'access_denied'].includes(event.action)).length,
       crossTenantBlockedEvents: countWhere(events, 'action', 'cross_tenant_access_blocked'),
       recentCriticalEvents: events.filter((event) => event.category === 'security' || event.outcome === 'failure' || event.outcome === 'denied').slice(-limit).reverse().map((event) => ({ id: event.id, action: event.action, category: event.category, outcome: event.outcome, createdAt: event.createdAt }))
+    };
+  }
+
+  async getSeoIntelligenceSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [keywords, competitors, pages, serpSnapshots, metricsSnapshots] = await Promise.all([
+      this.list('seoKeywords', scope, 'createdAt'),
+      this.list('seoCompetitors', scope, 'createdAt'),
+      this.list('projectPages', scope, 'createdAt'),
+      this.list('serpSnapshots', scope, 'capturedAt'),
+      this.list('keywordMetrics', scope, 'capturedAt')
+    ]);
+    const knownPositions = serpSnapshots.map((snapshot) => Number(snapshot.projectPosition)).filter((value) => Number.isFinite(value) && value > 0);
+    return {
+      trackedKeywords: keywords.filter((keyword) => keyword.status === 'tracked').length,
+      trackedCompetitors: competitors.filter((competitor) => competitor.status === 'tracked').length,
+      activePages: pages.filter((page) => page.status === 'active').length,
+      keywordsWithSerpData: new Set(serpSnapshots.map((snapshot) => snapshot.keywordId)).size,
+      keywordsWithMetrics: new Set(metricsSnapshots.map((snapshot) => snapshot.keywordId)).size,
+      averageKnownPosition: knownPositions.length ? Number((knownPositions.reduce((sum, value) => sum + value, 0) / knownPositions.length).toFixed(2)) : 0
     };
   }
 

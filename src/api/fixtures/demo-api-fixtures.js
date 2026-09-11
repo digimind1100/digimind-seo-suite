@@ -17,6 +17,14 @@ import { DomainEventRepository } from '../../data/domain-event-repository.js';
 import { NotificationRepository } from '../../data/notification-repository.js';
 import { NotificationPreferenceRepository } from '../../data/notification-preference-repository.js';
 import { ReportSnapshotRepository } from '../../data/report-snapshot-repository.js';
+import {
+  KeywordMetricsRepository,
+  ProjectPageRepository,
+  SearchMarketRepository,
+  SeoCompetitorRepository,
+  SeoKeywordRepository,
+  SerpSnapshotRepository
+} from '../../data/seo-intelligence-repositories.js';
 import { createApiServices } from '../service-factory.js';
 import { createApiApp } from '../app.js';
 import { DevelopmentAuthenticationProvider } from '../auth/development-authentication-provider.js';
@@ -63,7 +71,13 @@ export async function createDemoApiFixture({ directory = null } = {}) {
     domainEventRepository: new DomainEventRepository({ filePath: path.join(dataDirectory, 'domain-events.csv') }),
     notificationRepository: new NotificationRepository({ filePath: path.join(dataDirectory, 'notifications.csv') }),
     notificationPreferenceRepository: new NotificationPreferenceRepository({ filePath: path.join(dataDirectory, 'notification-preferences.csv') }),
-    reportSnapshotRepository: new ReportSnapshotRepository({ filePath: path.join(dataDirectory, 'report-snapshots.csv') })
+    reportSnapshotRepository: new ReportSnapshotRepository({ filePath: path.join(dataDirectory, 'report-snapshots.csv') }),
+    searchMarketRepository: new SearchMarketRepository({ filePath: path.join(dataDirectory, 'search-markets.csv') }),
+    seoKeywordRepository: new SeoKeywordRepository({ filePath: path.join(dataDirectory, 'seo-keywords.csv') }),
+    projectPageRepository: new ProjectPageRepository({ filePath: path.join(dataDirectory, 'project-pages.csv') }),
+    seoCompetitorRepository: new SeoCompetitorRepository({ filePath: path.join(dataDirectory, 'seo-competitors.csv') }),
+    serpSnapshotRepository: new SerpSnapshotRepository({ filePath: path.join(dataDirectory, 'serp-snapshots.csv') }),
+    keywordMetricsRepository: new KeywordMetricsRepository({ filePath: path.join(dataDirectory, 'keyword-metrics.csv') })
   };
 
   const services = createApiServices({ repositories });

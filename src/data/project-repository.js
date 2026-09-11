@@ -159,7 +159,7 @@ export class ProjectRepository {
       industry: project.industry || '',
       language: project.language || '',
       targetCountry: project.targetCountry || '',
-      competitors: Array.isArray(project.competitors) ? project.competitors.join('|') : '',
+      competitors: Array.isArray(project.competitors) ? project.competitors : [],
       goals: project.goals && typeof project.goals === 'object' && !Array.isArray(project.goals) ? project.goals : null,
       organizationId: project.organizationId || '',
       status: ALLOWED_PROJECT_STATUSES.includes(project.status) ? project.status : 'active',

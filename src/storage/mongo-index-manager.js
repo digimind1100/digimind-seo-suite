@@ -108,6 +108,44 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { organizationId: 1, generatedAt: 1 }, options: {} },
     { key: { projectId: 1, generatedAt: 1 }, options: {} },
     { key: { reportType: 1, generatedAt: 1 }, options: {} }
+  ],
+  search_markets: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} }
+  ],
+  seo_keywords: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, marketId: 1, status: 1 }, options: {} },
+    { key: { projectId: 1, normalizedKeyword: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, marketId: 1, normalizedKeyword: 1 }, options: { unique: true } },
+    { key: { targetPageId: 1 }, options: {} }
+  ],
+  project_pages: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, normalizedUrl: 1 }, options: { unique: true } },
+    { key: { primaryKeywordId: 1 }, options: {} }
+  ],
+  seo_competitors: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, normalizedDomain: 1 }, options: { unique: true } }
+  ],
+  serp_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, keywordId: 1, capturedAt: 1 }, options: {} },
+    { key: { projectId: 1, marketId: 1, capturedAt: 1 }, options: {} },
+    { key: { keywordId: 1, capturedAt: 1 }, options: {} },
+    { key: { capturedAt: 1 }, options: {} }
+  ],
+  keyword_metrics_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, keywordId: 1, capturedAt: 1 }, options: {} },
+    { key: { projectId: 1, marketId: 1, capturedAt: 1 }, options: {} },
+    { key: { keywordId: 1, capturedAt: 1 }, options: {} },
+    { key: { capturedAt: 1 }, options: {} }
   ]
 };
 

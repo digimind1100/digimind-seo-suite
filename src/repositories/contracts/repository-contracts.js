@@ -1,4 +1,4 @@
-export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences', 'reportSnapshots'];
+export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences', 'reportSnapshots', 'searchMarkets', 'seoKeywords', 'projectPages', 'seoCompetitors', 'serpSnapshots', 'keywordMetrics'];
 
 export const repositoryContract = {
   create: 'create(entity)',
@@ -54,4 +54,15 @@ export const reportSnapshotRepositoryContract = {
   findById: 'findById(id)',
   list: 'list(filters)',
   count: 'count(filters)'
+};
+
+export const seoKeywordRepositoryContract = {
+  create: 'create(keyword)',
+  findById: 'findById(id)',
+  findByNormalizedKeyword: 'findByNormalizedKeyword(scope)',
+  list: 'list(filters)',
+  count: 'count(filters)',
+  updateStatus: 'updateStatus(id, status)',
+  updateTargetPage: 'updateTargetPage(id, targetPageId)',
+  updatePriority: 'updatePriority(id, priority)'
 };

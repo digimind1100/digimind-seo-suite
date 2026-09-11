@@ -133,14 +133,20 @@ test('Mongo index manager defines production indexes for tenant and identity col
     'execution_records',
     'external_identities',
     'jobs',
+    'keyword_metrics_snapshots',
     'notification_preferences',
     'notifications',
     'operational_runs',
     'organization_memberships',
     'organizations',
+    'project_pages',
     'projects',
     'prospects',
     'report_snapshots',
+    'search_markets',
+    'seo_competitors',
+    'seo_keywords',
+    'serp_snapshots',
     'tasks',
     'users'
   ]);
@@ -171,6 +177,12 @@ test('Mongo repositories preserve application IDs, unique identities, and scoped
   await repositories.notifications.create({ id: 'mongo-notification-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', eventId: 'mongo-event-a', eventType: 'workflow_completed', notificationType: 'workflow_completed', recipientUserId: 'mongo-user-a', channel: 'in_app', title: 'Workflow completed', message: 'The SEO workflow completed successfully.', deliveryStatus: 'pending', readStatus: 'unread', priority: 'normal', deduplicationKey: 'workflow:mongo-run-a:completed:mongo-user-a' });
   await repositories.notificationPreferences.setPreference({ id: 'mongo-pref-a', organizationId: 'mongo-org-a', userId: 'mongo-user-a', eventType: 'workflow_completed', channel: 'in_app', enabled: false });
   await repositories.reportSnapshots.create({ id: 'mongo-snapshot-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', reportType: 'project_dashboard', periodStart: '2026-09-01T00:00:00.000Z', periodEnd: '2026-09-10T23:59:59.999Z', generatedAt: '2026-09-10T00:00:00.000Z', data: { ok: true } });
+  await repositories.searchMarkets.create({ id: 'mongo-market-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', countryCode: 'US', languageCode: 'en', searchEngine: 'google', device: 'desktop', status: 'active' });
+  await repositories.seoKeywords.create({ id: 'mongo-keyword-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', marketId: 'mongo-market-a', keyword: 'CV Maker', normalizedKeyword: 'cv maker', status: 'tracked', priority: 'normal' });
+  await repositories.projectPages.create({ id: 'mongo-page-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', url: 'https://a.example/cv', normalizedUrl: 'https://a.example/cv', path: '/cv', status: 'active' });
+  await repositories.seoCompetitors.create({ id: 'mongo-competitor-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', domain: 'competitor.example', normalizedDomain: 'competitor.example', status: 'tracked' });
+  await repositories.serpSnapshots.create({ id: 'mongo-serp-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', keywordId: 'mongo-keyword-a', marketId: 'mongo-market-a', query: 'CV Maker', provider: 'mock', capturedAt: '2026-09-10T00:00:00.000Z', results: [{ position: 1, url: 'https://a.example/cv', domain: 'a.example' }] });
+  await repositories.keywordMetrics.create({ id: 'mongo-metrics-a', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', keywordId: 'mongo-keyword-a', marketId: 'mongo-market-a', provider: 'mock', capturedAt: '2026-09-10T00:00:00.000Z', searchVolume: 100 });
 
   assert.equal((await repositories.projects.findById('mongo-project-a')).id, 'mongo-project-a');
   assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).length, 1);
@@ -183,6 +195,9 @@ test('Mongo repositories preserve application IDs, unique identities, and scoped
   assert.equal((await repositories.notifications.list({ recipientUserId: 'mongo-user-a', readStatus: 'unread' })).length, 1);
   assert.equal((await repositories.notificationPreferences.getPreference({ organizationId: 'mongo-org-a', userId: 'mongo-user-a', eventType: 'workflow_completed', channel: 'in_app' })).enabled, false);
   assert.equal((await repositories.reportSnapshots.list({ organizationId: 'mongo-org-a' })).length, 1);
+  assert.equal((await repositories.seoKeywords.findByNormalizedKeyword({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', marketId: 'mongo-market-a', normalizedKeyword: 'cv maker' })).id, 'mongo-keyword-a');
+  assert.equal((await repositories.serpSnapshots.getLatestForKeyword('mongo-keyword-a'))._id, undefined);
+  assert.equal((await repositories.keywordMetrics.getLatestForKeyword('mongo-keyword-a')).id, 'mongo-metrics-a');
   assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).filter((project) => project.organizationId !== 'mongo-org-a').length, 0);
 });
 

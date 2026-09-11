@@ -523,3 +523,16 @@ Operational Storage
 DigiMind uses a CQRS-lite reporting approach. The write-side services remain authoritative for business state, while AnalyticsAggregationService builds read-oriented summaries from persisted prospects, tasks, approvals, jobs, executions, workflow runs, notifications, and audit events. This is not full event sourcing: reports do not replay every event to recreate state, and analytics never mutates domain entities.
 
 ReportingService composes read models into synchronous foundation reports and can save immutable ReportSnapshot records for later export. Saved snapshots publish a `report_ready` DomainEvent; notification delivery still flows through the existing notification policy and JobService path.
+
+## SEO Intelligence Layer
+
+Project
+-> SearchMarket
+-> SeoKeyword / ProjectPage / SeoCompetitor
+-> SERP and Metric Providers
+-> SerpSnapshot / KeywordMetricsSnapshot
+-> Analytics and Reporting
+
+The SEO Intelligence layer adds normalized, tenant-scoped SEO facts without changing the existing service/repository architecture. `SeoIntelligenceService` owns keyword, page, competitor, SERP, and metric business rules. CSV repositories remain deterministic for local development and tests, while Mongo repositories implement the same contract for production persistence.
+
+Provider contracts keep vendor SERP and keyword-metric data outside domain logic. Processors consume background-job payloads and call providers through the contract, then store normalized snapshots through the service. Analytics reads these persisted facts as another input to project overview and reporting read models.

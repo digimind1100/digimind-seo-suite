@@ -6,7 +6,11 @@ import {
   serializeAuditEvent,
   serializeJob,
   serializeNotification,
+  serializeProjectPage,
   serializeReportSnapshot,
+  serializeSearchMarket,
+  serializeSeoCompetitor,
+  serializeSeoKeyword,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -321,6 +325,69 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse({ job: serializeJob(result.job) }, req));
     },
 
+    async listSeoMarkets(req, res) {
+      const items = await services.seoIntelligenceService.listMarkets(req.tenantContext, seoListFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSearchMarket), req, { count: items.length }));
+    },
+
+    async createSeoMarket(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['countryCode', 'languageCode']);
+      const result = await services.seoIntelligenceService.createSearchMarket(safeBody(req.body, ['id', 'countryCode', 'locationCode', 'languageCode', 'searchEngine', 'device', 'isPrimary', 'status']), req.tenantContext);
+      sendJson(res, 201, successResponse({ market: serializeSearchMarket(result.market) }, req));
+    },
+
+    async listSeoKeywords(req, res) {
+      const items = await services.seoIntelligenceService.listKeywords(req.tenantContext, seoListFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoKeyword), req, { count: items.length }));
+    },
+
+    async createSeoKeyword(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['keyword', 'marketId']);
+      const result = await services.seoIntelligenceService.addKeyword(safeBody(req.body, ['id', 'keyword', 'marketId', 'intent', 'status', 'priority', 'targetPageId', 'source', 'tags', 'notes']), req.tenantContext);
+      sendJson(res, 201, successResponse({ keyword: serializeSeoKeyword(result.keyword) }, req));
+    },
+
+    async getSeoKeyword(req, res) {
+      const result = await services.seoIntelligenceService.getKeywordIntelligence(req.params.keywordId, req.tenantContext);
+      sendJson(res, 200, successResponse({ keyword: serializeSeoKeyword(result.keyword) }, req));
+    },
+
+    async getSeoKeywordIntelligence(req, res) {
+      const result = await services.seoIntelligenceService.getKeywordIntelligence(req.params.keywordId, req.tenantContext);
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listSeoCompetitors(req, res) {
+      const items = await services.seoIntelligenceService.listCompetitors(req.tenantContext, seoListFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoCompetitor), req, { count: items.length }));
+    },
+
+    async createSeoCompetitor(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['domain']);
+      const result = await services.seoIntelligenceService.addCompetitor(safeBody(req.body, ['id', 'domain', 'websiteUrl', 'competitorType', 'status', 'source', 'priority', 'notes']), req.tenantContext);
+      sendJson(res, 201, successResponse({ competitor: serializeSeoCompetitor(result.competitor) }, req));
+    },
+
+    async listSeoPages(req, res) {
+      const items = await services.seoIntelligenceService.listPages(req.tenantContext, seoListFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeProjectPage), req, { count: items.length }));
+    },
+
+    async createSeoPage(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['url']);
+      const result = await services.seoIntelligenceService.addProjectPage(safeBody(req.body, ['id', 'url', 'pageType', 'status', 'canonicalUrl', 'title', 'primaryKeywordId']), req.tenantContext);
+      sendJson(res, 201, successResponse({ page: serializeProjectPage(result.page) }, req));
+    },
+
+    async getSeoContext(req, res) {
+      const result = await services.seoIntelligenceService.getProjectSeoContext(req.tenantContext, seoListFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -428,4 +495,17 @@ function analyticsFilters(req) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;
+}
+
+function seoListFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['status', 'marketId', 'intent', 'priority', 'source']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function safeBody(body = {}, allowed = []) {
+  return Object.fromEntries(Object.entries(body || {}).filter(([key]) => allowed.includes(key)));
 }

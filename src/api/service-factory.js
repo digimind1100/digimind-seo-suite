@@ -34,10 +34,19 @@ import { DomainEventRepository } from '../data/domain-event-repository.js';
 import { NotificationRepository } from '../data/notification-repository.js';
 import { NotificationPreferenceRepository } from '../data/notification-preference-repository.js';
 import { ReportSnapshotRepository } from '../data/report-snapshot-repository.js';
+import {
+  KeywordMetricsRepository,
+  ProjectPageRepository,
+  SearchMarketRepository,
+  SeoCompetitorRepository,
+  SeoKeywordRepository,
+  SerpSnapshotRepository
+} from '../data/seo-intelligence-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
 import { AnalyticsAggregationService } from '../services/analytics-aggregation-service.js';
+import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -56,6 +65,12 @@ export function createApiServices({ repositories = {} } = {}) {
   const notificationRepository = repositories.notificationRepository || new NotificationRepository();
   const notificationPreferenceRepository = repositories.notificationPreferenceRepository || new NotificationPreferenceRepository();
   const reportSnapshotRepository = repositories.reportSnapshotRepository || new ReportSnapshotRepository();
+  const searchMarketRepository = repositories.searchMarketRepository || new SearchMarketRepository();
+  const seoKeywordRepository = repositories.seoKeywordRepository || new SeoKeywordRepository();
+  const projectPageRepository = repositories.projectPageRepository || new ProjectPageRepository();
+  const seoCompetitorRepository = repositories.seoCompetitorRepository || new SeoCompetitorRepository();
+  const serpSnapshotRepository = repositories.serpSnapshotRepository || new SerpSnapshotRepository();
+  const keywordMetricsRepository = repositories.keywordMetricsRepository || new KeywordMetricsRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -85,7 +100,13 @@ export function createApiServices({ repositories = {} } = {}) {
       operationalRuns: operationalRunRepository,
       auditEvents: auditEventRepository,
       jobs: jobRepository,
-      notifications: notificationRepository
+      notifications: notificationRepository,
+      searchMarkets: searchMarketRepository,
+      seoKeywords: seoKeywordRepository,
+      projectPages: projectPageRepository,
+      seoCompetitors: seoCompetitorRepository,
+      serpSnapshots: serpSnapshotRepository,
+      keywordMetrics: keywordMetricsRepository
     }
   });
   const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
@@ -106,6 +127,19 @@ export function createApiServices({ repositories = {} } = {}) {
   const tenantContextService = new TenantContextService({ organizationRepository, membershipRepository, projectService, accessControlService });
   const recipientResolutionService = new RecipientResolutionService({ membershipRepository, projectRepository, userRepository });
   const notificationService = new NotificationService({ repository: notificationRepository, preferenceRepository: notificationPreferenceRepository, jobService, auditService, recipientResolutionService });
+  const seoIntelligenceService = new SeoIntelligenceService({
+    repositories: {
+      searchMarketRepository,
+      keywordRepository: seoKeywordRepository,
+      pageRepository: projectPageRepository,
+      competitorRepository: seoCompetitorRepository,
+      serpSnapshotRepository,
+      keywordMetricsRepository
+    },
+    projectRepository,
+    auditService,
+    domainEventService
+  });
 
   return {
     repositories: {
@@ -124,7 +158,13 @@ export function createApiServices({ repositories = {} } = {}) {
       domainEventRepository,
       notificationRepository,
       notificationPreferenceRepository,
-      reportSnapshotRepository
+      reportSnapshotRepository,
+      searchMarketRepository,
+      seoKeywordRepository,
+      projectPageRepository,
+      seoCompetitorRepository,
+      serpSnapshotRepository,
+      keywordMetricsRepository
     },
     auditService,
     activityHistoryService,
@@ -134,6 +174,7 @@ export function createApiServices({ repositories = {} } = {}) {
     notificationService,
     recipientResolutionService,
     analyticsService,
+    seoIntelligenceService,
     accessControlService,
     organizationService,
     userService,

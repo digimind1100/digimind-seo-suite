@@ -26,6 +26,12 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `notifications`
 - `notification_preferences`
 - `report_snapshots`
+- `search_markets`
+- `seo_keywords`
+- `project_pages`
+- `seo_competitors`
+- `serp_snapshots`
+- `keyword_metrics_snapshots`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -50,6 +56,12 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `notifications`: unique `id`, `organizationId + createdAt`, `projectId + createdAt`, `recipientUserId + createdAt`, `recipientUserId + readStatus + createdAt`, `deliveryStatus + createdAt`, `channel + deliveryStatus`, unique `organizationId + recipientUserId + channel + deduplicationKey`, `eventId`
 - `notification_preferences`: unique `id`, unique `organizationId + userId + eventType + channel`, `userId`
 - `report_snapshots`: unique `id`, `organizationId + generatedAt`, `projectId + generatedAt`, `reportType + generatedAt`
+- `search_markets`: unique `id`, unique `organizationId + projectId + countryCode + languageCode + device + searchEngine`, `organizationId + projectId + isPrimary`
+- `seo_keywords`: unique `id`, unique `organizationId + projectId + marketId + normalizedKeyword`, `organizationId + projectId + status`, `organizationId + projectId + priority`, `targetPageId`
+- `project_pages`: unique `id`, unique `organizationId + projectId + normalizedUrl`, `organizationId + projectId + status`, `primaryKeywordId`
+- `seo_competitors`: unique `id`, unique `organizationId + projectId + normalizedDomain`, `organizationId + projectId + status`, `organizationId + projectId + priority`
+- `serp_snapshots`: unique `id`, `organizationId + projectId + capturedAt`, `keywordId + capturedAt`, `marketId + capturedAt`, `provider`
+- `keyword_metrics_snapshots`: unique `id`, `organizationId + projectId + capturedAt`, `keywordId + capturedAt`, `marketId + capturedAt`, `provider`
 
 ## Connection Management
 
@@ -102,6 +114,8 @@ Jobs preserve scheduling and execution envelope state. Job payload, retry policy
 Domain events are append-oriented and stored in `domain_events`. Notifications are per recipient and preserve delivery/read status separately. Notification preferences are simple per-user, per-event, per-channel records.
 
 Report snapshots are immutable saved read models. Analytics queries read authoritative collections directly through repository contracts; future specialized analytics storage can add adapter-level indexes or aggregate helpers without coupling services to a database vendor.
+
+SEO intelligence records preserve normalized keyword, URL, domain, SERP result, and metric provenance fields as plain JavaScript values at the repository boundary. SERP snapshots and keyword metric snapshots are append-oriented history records; later refreshes create new snapshots instead of mutating historical captures.
 
 ## Schema Version
 

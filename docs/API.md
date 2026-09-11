@@ -135,6 +135,20 @@ Reports:
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/reports`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId`
 
+SEO Intelligence:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/markets`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo/markets`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/keywords`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo/keywords`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/keywords/:keywordId`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/keywords/:keywordId/intelligence`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/competitors`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo/competitors`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/pages`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo/pages`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/context`
+
 Approvals:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
@@ -163,6 +177,8 @@ Job endpoints are read-only and use the same tenant and view permission checks. 
 Notification endpoints are authenticated current-user endpoints. A user can list, read, and mark only their own notifications. Organization owners and admins do not automatically read other users' private notifications. Filters include `deliveryStatus`, `readStatus`, `channel`, `eventType`, `projectId`, `dateFrom`, `dateTo`, `limit`, and `offset`. There is no public arbitrary notification creation endpoint and no public domain event creation endpoint.
 
 Analytics endpoints are read-only and reuse `view_project`. Filters include `period`, `dateFrom`, `dateTo`, `timezone`, `status`, `category`, `source`, `actorUserId`, `bucket`, `limit`, and `offset`. Report creation generates server-side analytics and saves an immutable snapshot; clients cannot submit arbitrary report data for persistence. There is no report update endpoint.
+
+SEO intelligence endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields and store only project-scoped SEO facts. List endpoints support `limit`, `offset`, `status`, `marketId`, `keywordId`, and provider-oriented filters where relevant.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

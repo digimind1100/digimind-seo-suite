@@ -260,3 +260,40 @@ test('analytics and report endpoints are tenant scoped and do not accept arbitra
   assert.equal(reports.body.data.length, 1);
   assert.equal(crossTenant.status, 403);
 });
+
+test('SEO intelligence endpoints are tenant scoped and expose bounded project context', async (t) => {
+  const { server } = await withApi(t);
+  const market = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/markets`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { id: 'api-market', countryCode: 'US', languageCode: 'en', metadata: { source: 'client' } }
+  });
+  const keyword = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/keywords`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { id: 'api-keyword', keyword: 'CV Maker', marketId: 'api-market', source: 'manual' }
+  });
+  const competitor = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/competitors`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { id: 'api-competitor', domain: 'https://www.example-competitor.com/path' }
+  });
+  const page = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/pages`, {
+    method: 'POST',
+    userId: DEMO_IDS.userOwnerA,
+    body: { id: 'api-page', url: 'https://orga.example/cv-maker#fragment' }
+  });
+  const context = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/context`, { userId: DEMO_IDS.userOwnerA });
+  const crossTenant = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgB}/projects/${DEMO_IDS.projectB1}/seo/context`, { userId: DEMO_IDS.userOwnerA });
+  const arbitrarySnapshot = await apiRequest(server.baseUrl, `/api/v1/organizations/${DEMO_IDS.orgA}/projects/${DEMO_IDS.projectA1}/seo/serp`, { method: 'POST', userId: DEMO_IDS.userOwnerA, body: {} });
+
+  assert.equal(market.status, 201);
+  assert.equal(market.body.data.market.organizationId, DEMO_IDS.orgA);
+  assert.equal(keyword.status, 201);
+  assert.equal(keyword.body.data.keyword.normalizedKeyword, 'cv maker');
+  assert.equal(competitor.body.data.competitor.normalizedDomain, 'example-competitor.com');
+  assert.equal(page.body.data.page.normalizedUrl, 'https://orga.example/cv-maker');
+  assert.equal(context.body.data.keywordSummary.total, 1);
+  assert.equal(crossTenant.status, 403);
+  assert.equal(arbitrarySnapshot.status, 404);
+});

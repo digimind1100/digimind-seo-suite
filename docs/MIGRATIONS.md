@@ -70,6 +70,12 @@ The reporting analytics foundation adds migration metadata for `report_snapshots
 
 Report snapshots are immutable saved read models. Future imports should preserve generated period bounds, generation actor, sanitized report data, metadata, and application IDs. No destructive migration or automatic snapshot backfill is included.
 
+## SEO Intelligence Collections
+
+The SEO intelligence foundation adds Mongo index metadata for `search_markets`, `seo_keywords`, `project_pages`, `seo_competitors`, `serp_snapshots`, and `keyword_metrics_snapshots`. The initial foundation creates collection/index readiness only; it does not backfill historical keyword, page, competitor, SERP, or metrics data.
+
+Legacy project competitor arrays can be analyzed with `LegacyCompetitorImportService` dry runs before importing into `seo_competitors`. Dry runs report totals, duplicates, skipped records, and warnings without writing data.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

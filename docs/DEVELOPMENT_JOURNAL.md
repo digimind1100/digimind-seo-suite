@@ -502,3 +502,24 @@ Introduce a read-oriented reporting and analytics layer while preserving authori
 - Tenant-scoped analytics/report endpoints with bounded lists
 
 This milestone remains Started until reporting semantics and future export/cache boundaries are reviewed beyond the current deterministic validation pass.
+
+---
+
+## Milestone - SEO Intelligence Data Model + Keyword / Competitor Foundation
+
+Status: Started
+
+### Objective
+
+Introduce normalized, tenant-scoped SEO intelligence records for markets, keywords, project pages, tracked competitors, SERP snapshots, and keyword metrics while preserving existing service, repository, API, storage, analytics, and migration boundaries.
+
+### Current Focus
+
+- SearchMarket, SeoKeyword, ProjectPage, SeoCompetitor, SerpSnapshot, and KeywordMetricsSnapshot models
+- Keyword, URL, domain, SERP result, project-position, and tracked-competitor normalization
+- CSV and Mongo repository parity with tenant/project scoped filters
+- Provider contracts and deterministic processors for SERP and keyword metric refresh jobs
+- SEO intelligence API endpoints and analytics read-model integration
+- Legacy project competitor dry-run/import compatibility
+
+This milestone remains Started until the SEO semantics are reviewed beyond the deterministic foundation tests and demos.

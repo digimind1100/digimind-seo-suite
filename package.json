@@ -82,6 +82,12 @@
     "demo:analytics-trends": "node src/services/analytics-trends-demo.js",
     "demo:report-snapshot": "node src/services/report-snapshot-demo.js",
     "demo:analytics-storage-parity": "node src/services/analytics-storage-parity-demo.js",
+    "demo:seo-intelligence": "node src/services/seo-intelligence-demo.js",
+    "demo:seo-keyword-dedupe": "node src/services/seo-keyword-dedupe-demo.js",
+    "demo:seo-serp": "node src/services/seo-serp-demo.js",
+    "demo:seo-tenant-security": "node src/services/seo-tenant-security-demo.js",
+    "demo:seo-storage-parity": "node src/services/seo-storage-parity-demo.js",
+    "demo:seo-legacy-competitors": "node src/services/seo-legacy-competitors-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

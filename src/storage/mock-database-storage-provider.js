@@ -8,13 +8,27 @@ class MemoryRepository {
   async update(id, changes) { const record = this.records.get(id); if (!record) return null; const updated = { ...record, ...structuredClone(changes) }; this.records.set(id, updated); return structuredClone(updated); }
   async createProject(entity) { return this.create(entity); }
   async listProjects(filters = {}) { return this.list(filters); }
-  async findByDomain(domain) { return [...this.records.values()].find((record) => record.domain === domain) || null; }
+  async findByDomain(domainOrFilters) {
+    if (typeof domainOrFilters === 'string') {
+      return [...this.records.values()].find((record) => record.domain === domainOrFilters) || null;
+    }
+    const { organizationId, projectId, normalizedDomain } = domainOrFilters || {};
+    return [...this.records.values()].find((record) => record.organizationId === organizationId && record.projectId === projectId && record.normalizedDomain === normalizedDomain) || null;
+  }
   async createProspect(entity) { return this.create(entity); }
   async listProspects(filters = {}) { return this.list(filters); }
   async createTask(entity) { return this.create(entity); }
   async listTasks(filters = {}) { return this.list(filters); }
   async findByProjectAndTitle(projectId, title) { return [...this.records.values()].find((record) => record.projectId === projectId && record.title === title) || null; }
-  async updateStatus(id, status) { return this.update(id, { status }); }
+  async updateStatus(id, expectedOrStatus, newStatus, patch = {}) {
+    if (newStatus === undefined) return this.update(id, { status: expectedOrStatus });
+    const record = await this.findById(id);
+    if (!record || (expectedOrStatus && record.status !== expectedOrStatus)) return null;
+    return this.update(id, { ...patch, status: newStatus });
+  }
+  async updatePriority(id, priority) { return this.update(id, { priority }); }
+  async updateTargetPage(id, targetPageId) { return this.update(id, { targetPageId }); }
+  async updatePrimaryKeyword(id, primaryKeywordId) { return this.update(id, { primaryKeywordId }); }
   async updateProjectStatus(domain, status) { const record = await this.findByDomain(domain); return record ? this.update(record.id, { status }) : null; }
   async updateProspectStatus(domain, status) { const record = await this.findByDomain(domain); return record ? this.update(record.id, { status }) : null; }
   async findByTaskId(taskId) { return this.list({ taskId }); }
@@ -24,9 +38,12 @@ class MemoryRepository {
   async findByOrganizationAndUser(organizationId, userId) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.userId === userId && record.status !== 'removed') || null; }
   async findByProviderUserId(provider, providerUserId) { return [...this.records.values()].find((record) => record.provider === provider && record.providerUserId === providerUserId) || null; }
   async findByUserId(userId) { return this.list({ userId }); }
+  async findByNormalizedKeyword({ organizationId, projectId, marketId, normalizedKeyword }) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.projectId === projectId && record.marketId === marketId && record.normalizedKeyword === normalizedKeyword) || null; }
+  async findByUrl({ organizationId, projectId, normalizedUrl }) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.projectId === projectId && record.normalizedUrl === normalizedUrl) || null; }
+  async listForKeyword(keywordId, filters = {}) { return this.list({ ...filters, keywordId }); }
+  async getLatestForKeyword(keywordId) { const records = await this.listForKeyword(keywordId); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
   async append(entity) { return this.create(entity); }
   async count(filters = {}) { return (await this.list(filters)).length; }
-  async updateStatus(id, expectedCurrentStatus, newStatus, patch = {}) { const record = await this.findById(id); if (!record || (expectedCurrentStatus && record.status !== expectedCurrentStatus)) return null; return this.update(id, { ...patch, status: newStatus }); }
   async claimJob(id, claim) { const record = await this.findById(id); if (!record || ['completed', 'failed', 'cancelled'].includes(record.status)) return null; if (record.claim?.claimedBy && new Date(record.claim.claimExpiresAt) > new Date(claim.claimedAt) && record.claim.claimedBy !== claim.claimedBy) return null; return this.update(id, { status: 'running', claim, attemptNumber: Number(record.attemptNumber || 0) + 1 }); }
   async releaseClaim(id) { return this.update(id, { claim: null }); }
   async findReadyJobs(filters = {}) { return (await this.list({ ...filters, status: 'ready' })).filter((job) => !job.availableAt || new Date(job.availableAt) <= new Date(filters.now || new Date())); }
