@@ -12,6 +12,7 @@ import { OrganizationMembershipRepository } from '../data/organization-membershi
 import { ExternalIdentityRepository } from '../data/external-identity-repository.js';
 import { AuditEventRepository } from '../data/audit-event-repository.js';
 import { JobRepository } from '../data/job-repository.js';
+import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 
 export class CsvStorageProvider extends StorageProvider {
   constructor({ dataDirectory = path.resolve('data') } = {}) {
@@ -42,6 +43,10 @@ export class CsvStorageProvider extends StorageProvider {
         ,externalIdentities: () => new ExternalIdentityRepository({ filePath: file('external-identities.csv') })
         ,auditEvents: () => new AuditEventRepository({ filePath: file('audit-events.csv') })
         ,jobs: () => new JobRepository({ filePath: file('jobs.csv') })
+        ,technicalPageSnapshots: () => new TechnicalPageSnapshotRepository({ filePath: file('technical-page-snapshots.csv') })
+        ,technicalSeoIssues: () => new TechnicalSeoIssueRepository({ filePath: file('technical-seo-issues.csv') })
+        ,technicalCrawlRuns: () => new TechnicalCrawlRunRepository({ filePath: file('technical-crawl-runs.csv') })
+        ,projectInternalLinks: () => new ProjectInternalLinkRepository({ filePath: file('project-internal-links.csv') })
       };
       if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
       this.repositories.set(name, repositories[name]());

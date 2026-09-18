@@ -88,6 +88,12 @@
     "demo:seo-tenant-security": "node src/services/seo-tenant-security-demo.js",
     "demo:seo-storage-parity": "node src/services/seo-storage-parity-demo.js",
     "demo:seo-legacy-competitors": "node src/services/seo-legacy-competitors-demo.js",
+    "demo:technical-seo-page": "node src/services/technical-seo-page-demo.js",
+    "demo:technical-seo-issues": "node src/services/technical-seo-issues-demo.js",
+    "demo:technical-seo-safety": "node src/services/technical-seo-safety-demo.js",
+    "demo:technical-seo-tenant-security": "node src/services/technical-seo-tenant-security-demo.js",
+    "demo:technical-seo-storage-parity": "node src/services/technical-seo-storage-parity-demo.js",
+    "demo:technical-seo-job": "node src/services/technical-seo-job-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

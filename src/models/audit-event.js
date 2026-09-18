@@ -8,6 +8,7 @@ export const AUDIT_CATEGORIES = [
   'approval',
   'execution',
   'recovery',
+  'technical_seo',
   'configuration',
   'security',
   'system'

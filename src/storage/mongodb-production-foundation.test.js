@@ -139,6 +139,7 @@ test('Mongo index manager defines production indexes for tenant and identity col
     'operational_runs',
     'organization_memberships',
     'organizations',
+    'project_internal_links',
     'project_pages',
     'projects',
     'prospects',
@@ -148,6 +149,9 @@ test('Mongo index manager defines production indexes for tenant and identity col
     'seo_keywords',
     'serp_snapshots',
     'tasks',
+    'technical_crawl_runs',
+    'technical_page_snapshots',
+    'technical_seo_issues',
     'users'
   ]);
   assert.ok(database.collection('external_identities').indexDefinitions.some((index) => index.options.unique && index.key.provider === 1 && index.key.providerUserId === 1));

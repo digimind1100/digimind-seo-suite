@@ -1,4 +1,5 @@
 import { StorageProvider } from './storage-provider.js';
+import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 
 class MemoryRepository {
   constructor() { this.records = new Map(); }
@@ -42,16 +43,48 @@ class MemoryRepository {
   async findByUrl({ organizationId, projectId, normalizedUrl }) { return [...this.records.values()].find((record) => record.organizationId === organizationId && record.projectId === projectId && record.normalizedUrl === normalizedUrl) || null; }
   async listForKeyword(keywordId, filters = {}) { return this.list({ ...filters, keywordId }); }
   async getLatestForKeyword(keywordId) { const records = await this.listForKeyword(keywordId); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
+  async getLatestForPage(projectPageId, filters = {}) { const records = await this.listForPage(projectPageId, filters); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
+  async listForPage(projectPageId, filters = {}) { return this.list({ ...filters, projectPageId }); }
   async append(entity) { return this.create(entity); }
   async count(filters = {}) { return (await this.list(filters)).length; }
   async claimJob(id, claim) { const record = await this.findById(id); if (!record || ['completed', 'failed', 'cancelled'].includes(record.status)) return null; if (record.claim?.claimedBy && new Date(record.claim.claimExpiresAt) > new Date(claim.claimedAt) && record.claim.claimedBy !== claim.claimedBy) return null; return this.update(id, { status: 'running', claim, attemptNumber: Number(record.attemptNumber || 0) + 1 }); }
   async releaseClaim(id) { return this.update(id, { claim: null }); }
   async findReadyJobs(filters = {}) { return (await this.list({ ...filters, status: 'ready' })).filter((job) => !job.availableAt || new Date(job.availableAt) <= new Date(filters.now || new Date())); }
   async findDueScheduledJobs(filters = {}) { return (await this.list(filters)).filter((job) => (job.status === 'scheduled' && job.scheduledFor && new Date(job.scheduledFor) <= new Date(filters.now || new Date())) || (job.status === 'waiting_retry' && job.availableAt && new Date(job.availableAt) <= new Date(filters.now || new Date()))); }
+  async updateSummary(id, summary = {}) { return this.update(id, summary); }
+  async resolve(id, patch = {}) { return this.update(id, { ...patch, status: 'resolved', resolvedAt: patch.resolvedAt || new Date().toISOString() }); }
+}
+
+class MemoryTechnicalSeoIssueRepository extends MemoryRepository {
+  async create(input) {
+    const issue = createTechnicalSeoIssue(input);
+    const existing = (await this.list({ organizationId: issue.organizationId, projectId: issue.projectId, projectPageId: issue.projectPageId, snapshotId: issue.snapshotId, issueCode: issue.issueCode, status: 'open' }))[0];
+    if (existing) return existing;
+    return super.create(issue);
+  }
+
+  async createMany(inputs = []) {
+    const created = [];
+    for (const input of inputs) created.push(await this.create(input));
+    return created;
+  }
+
+  async updateStatus(id, status, patch = {}) {
+    return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() });
+  }
+
+  async resolve(id, patch = {}) {
+    return this.updateStatus(id, 'resolved', { ...patch, resolvedAt: patch.resolvedAt || new Date().toISOString() });
+  }
 }
 
 export class MockDatabaseStorageProvider extends StorageProvider {
   constructor() { super({ name: 'mock-database' }); this.repositories = new Map(); }
-  getRepository(name) { if (!this.repositories.has(name)) this.repositories.set(name, new MemoryRepository()); return this.repositories.get(name); }
+  getRepository(name) {
+    if (!this.repositories.has(name)) {
+      this.repositories.set(name, name === 'technicalSeoIssues' ? new MemoryTechnicalSeoIssueRepository() : new MemoryRepository());
+    }
+    return this.repositories.get(name);
+  }
   getMetadata() { return { name: this.name, connected: this.connected, deterministic: true }; }
 }

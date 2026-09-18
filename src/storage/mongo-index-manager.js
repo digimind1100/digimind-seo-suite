@@ -146,6 +146,28 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, marketId: 1, capturedAt: 1 }, options: {} },
     { key: { keywordId: 1, capturedAt: 1 }, options: {} },
     { key: { capturedAt: 1 }, options: {} }
+  ],
+  technical_page_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, projectPageId: 1, capturedAt: 1 }, options: {} },
+    { key: { projectId: 1, capturedAt: 1 }, options: {} }
+  ],
+  technical_seo_issues: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, status: 1, severity: 1 }, options: {} },
+    { key: { projectPageId: 1, status: 1 }, options: {} },
+    { key: { snapshotId: 1 }, options: {} },
+    { key: { crawlRunId: 1 }, options: {} }
+  ],
+  technical_crawl_runs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, createdAt: 1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} }
+  ],
+  project_internal_links: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, sourcePageId: 1 }, options: {} },
+    { key: { projectId: 1, targetPageId: 1 }, options: {} }
   ]
 };
 

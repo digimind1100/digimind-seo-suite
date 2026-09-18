@@ -55,6 +55,14 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo/pages', auth, tenant, can('view_project'), controllers.listSeoPages);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/seo/pages', auth, tenant, can('update_project'), controllers.createSeoPage);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo/context', auth, tenant, can('view_project'), controllers.getSeoContext);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/summary', auth, tenant, can('view_project'), controllers.getTechnicalSeoSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/pages/:pageId', auth, tenant, can('view_project'), controllers.getTechnicalSeoPage);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/pages/:pageId/fetch', auth, tenant, can('update_project'), controllers.fetchTechnicalSeoPage);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/crawls', auth, tenant, can('update_project'), controllers.createTechnicalSeoCrawl);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/crawls', auth, tenant, can('view_project'), controllers.listTechnicalSeoCrawls);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/crawls/:crawlId', auth, tenant, can('view_project'), controllers.getTechnicalSeoCrawl);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/issues', auth, tenant, can('view_project'), controllers.listTechnicalSeoIssues);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/issues/:issueId/status', auth, tenant, can('update_project'), controllers.updateTechnicalSeoIssueStatus);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);

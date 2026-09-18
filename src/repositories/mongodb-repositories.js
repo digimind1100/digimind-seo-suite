@@ -1,3 +1,5 @@
+import { createTechnicalSeoIssue } from '../models/technical-seo.js';
+
 const COLLECTIONS = {
   projects: 'projects',
   prospects: 'prospects',
@@ -21,6 +23,10 @@ const COLLECTIONS = {
   ,seoCompetitors: 'seo_competitors'
   ,serpSnapshots: 'serp_snapshots'
   ,keywordMetrics: 'keyword_metrics_snapshots'
+  ,technicalPageSnapshots: 'technical_page_snapshots'
+  ,technicalSeoIssues: 'technical_seo_issues'
+  ,technicalCrawlRuns: 'technical_crawl_runs'
+  ,projectInternalLinks: 'project_internal_links'
 };
 
 function sanitizeMongoError(error) {
@@ -40,7 +46,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -288,6 +294,41 @@ export class MongoKeywordMetricsRepository extends MongoRepository {
   async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
 }
 
+export class MongoTechnicalPageSnapshotRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.technicalPageSnapshots }); this.update = undefined; this.delete = undefined; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async getLatestForPage(projectPageId, filters = {}) { return (await this.listForPage(projectPageId, filters))[0] || null; }
+  async listForPage(projectPageId, filters = {}) { return this.list({ ...filters, projectPageId }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
+}
+
+export class MongoTechnicalSeoIssueRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.technicalSeoIssues }); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async create(entity) {
+    const issue = createTechnicalSeoIssue(entity);
+    const existing = await this.collection.findOne({ organizationId: issue.organizationId, projectId: issue.projectId, projectPageId: issue.projectPageId, snapshotId: issue.snapshotId, issueCode: issue.issueCode, status: 'open' });
+    if (existing) return clean(existing);
+    return super.create(issue);
+  }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+  async resolve(id, patch = {}) { return this.updateStatus(id, 'resolved', { ...patch, resolvedAt: patch.resolvedAt || new Date().toISOString() }); }
+}
+
+export class MongoTechnicalCrawlRunRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.technicalCrawlRuns }); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+  async updateSummary(id, summary = {}) { return this.update(id, summary); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); }
+}
+
+export class MongoProjectInternalLinkRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.projectInternalLinks }); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -313,6 +354,10 @@ export function createMongoRepositories(database) {
     ,seoCompetitors: new MongoSeoCompetitorRepository(options)
     ,serpSnapshots: new MongoSerpSnapshotRepository(options)
     ,keywordMetrics: new MongoKeywordMetricsRepository(options)
+    ,technicalPageSnapshots: new MongoTechnicalPageSnapshotRepository(options)
+    ,technicalSeoIssues: new MongoTechnicalSeoIssueRepository(options)
+    ,technicalCrawlRuns: new MongoTechnicalCrawlRunRepository(options)
+    ,projectInternalLinks: new MongoProjectInternalLinkRepository(options)
   };
 }
 

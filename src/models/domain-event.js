@@ -1,4 +1,4 @@
-export const DOMAIN_EVENT_CATEGORIES = ['approval', 'workflow', 'task', 'job', 'execution', 'reporting', 'security', 'system'];
+export const DOMAIN_EVENT_CATEGORIES = ['approval', 'workflow', 'task', 'job', 'execution', 'reporting', 'technical_seo', 'security', 'system'];
 
 export const DOMAIN_EVENT_TYPES = [
   'approval_requested',
@@ -12,7 +12,9 @@ export const DOMAIN_EVENT_TYPES = [
   'security_access_denied',
   'keyword_tracking_started',
   'competitor_tracking_started',
-  'serp_snapshot_recorded'
+  'serp_snapshot_recorded',
+  'technical_crawl_completed',
+  'technical_crawl_failed'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {
@@ -49,6 +51,7 @@ export function categoryFor(eventType = '') {
   if (eventType.startsWith('task_')) return 'task';
   if (eventType.startsWith('job_')) return 'job';
   if (eventType.startsWith('report_')) return 'reporting';
+  if (eventType.startsWith('technical_')) return 'technical_seo';
   if (eventType.startsWith('security_')) return 'security';
   return 'system';
 }

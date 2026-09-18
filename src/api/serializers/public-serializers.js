@@ -251,3 +251,18 @@ export function serializeSeoCompetitor(competitor) {
   if (!competitor) return null;
   return { id: competitor.id, organizationId: competitor.organizationId, projectId: competitor.projectId, domain: competitor.domain, normalizedDomain: competitor.normalizedDomain, websiteUrl: competitor.websiteUrl, competitorType: competitor.competitorType, status: competitor.status, source: competitor.source, priority: competitor.priority, notes: competitor.notes, createdAt: competitor.createdAt, updatedAt: competitor.updatedAt };
 }
+
+export function serializeTechnicalSnapshot(snapshot) {
+  if (!snapshot) return null;
+  return { id: snapshot.id, organizationId: snapshot.organizationId, projectId: snapshot.projectId, projectPageId: snapshot.projectPageId, requestedUrl: snapshot.requestedUrl, finalUrl: snapshot.finalUrl, capturedAt: snapshot.capturedAt, fetchProvider: snapshot.fetchProvider, statusCode: snapshot.statusCode, contentType: snapshot.contentType, redirectChain: snapshot.redirectChain || [], pageData: snapshot.pageData || {}, technicalSignals: snapshot.technicalSignals || {}, metadata: snapshot.metadata || {}, createdAt: snapshot.createdAt };
+}
+
+export function serializeTechnicalIssue(issue) {
+  if (!issue) return null;
+  return { id: issue.id, organizationId: issue.organizationId, projectId: issue.projectId, projectPageId: issue.projectPageId, snapshotId: issue.snapshotId, crawlRunId: issue.crawlRunId || undefined, issueCode: issue.issueCode, category: issue.category, severity: issue.severity, title: issue.title, description: issue.description, evidence: issue.evidence || {}, status: issue.status, detectedAt: issue.detectedAt, resolvedAt: issue.resolvedAt || undefined, metadata: issue.metadata || {}, createdAt: issue.createdAt, updatedAt: issue.updatedAt };
+}
+
+export function serializeTechnicalCrawlRun(crawl) {
+  if (!crawl) return null;
+  return { id: crawl.id, organizationId: crawl.organizationId, projectId: crawl.projectId, status: crawl.status, scope: crawl.scope || {}, startedAt: crawl.startedAt, completedAt: crawl.completedAt, pagesRequested: crawl.pagesRequested, pagesFetched: crawl.pagesFetched, pagesSucceeded: crawl.pagesSucceeded, pagesFailed: crawl.pagesFailed, issuesFound: crawl.issuesFound, createdByUserId: crawl.createdByUserId, metadata: crawl.metadata || {}, createdAt: crawl.createdAt, updatedAt: crawl.updatedAt };
+}

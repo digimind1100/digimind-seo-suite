@@ -22,6 +22,7 @@ export class AnalyticsAggregationService {
       this.getActivityAnalytics(context, { ...scope, limit: this.config.defaultActivityLimit })
     ]);
     const seoIntelligence = await this.getSeoIntelligenceSummary(context, scope);
+    const technicalSeo = await this.getTechnicalSeoSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -36,6 +37,7 @@ export class AnalyticsAggregationService {
       notifications: pick(notificationAnalytics, ['total', 'unread', 'delivered', 'failed']),
       funnel: await this.getSeoOperationsFunnel(context, scope),
       seoIntelligence,
+      technicalSeo,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -294,6 +296,36 @@ export class AnalyticsAggregationService {
       keywordsWithSerpData: new Set(serpSnapshots.map((snapshot) => snapshot.keywordId)).size,
       keywordsWithMetrics: new Set(metricsSnapshots.map((snapshot) => snapshot.keywordId)).size,
       averageKnownPosition: knownPositions.length ? Number((knownPositions.reduce((sum, value) => sum + value, 0) / knownPositions.length).toFixed(2)) : 0
+    };
+  }
+
+  async getTechnicalSeoSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [snapshots, issues] = await Promise.all([
+      this.list('technicalPageSnapshots', scope, 'capturedAt'),
+      this.list('technicalSeoIssues', { ...scope, status: 'open' }, 'createdAt')
+    ]);
+    const latestByPage = new Map();
+    for (const snapshot of snapshots.sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt))) {
+      if (!latestByPage.has(snapshot.projectPageId)) latestByPage.set(snapshot.projectPageId, snapshot);
+    }
+    const latest = [...latestByPage.values()];
+    return {
+      pagesAnalyzed: latest.length,
+      indexablePages: latest.filter((snapshot) => snapshot.technicalSignals?.indexable).length,
+      nonIndexablePages: latest.filter((snapshot) => !snapshot.technicalSignals?.indexable).length,
+      pagesWithErrors: new Set(issues.filter((issue) => ['error', 'critical'].includes(issue.severity)).map((issue) => issue.projectPageId)).size,
+      pagesWithWarnings: new Set(issues.filter((issue) => issue.severity === 'warning').map((issue) => issue.projectPageId)).size,
+      openIssues: issues.length,
+      criticalIssues: countWhere(issues, 'severity', 'critical'),
+      errorIssues: countWhere(issues, 'severity', 'error'),
+      warningIssues: countWhere(issues, 'severity', 'warning'),
+      redirectedPages: latest.filter((snapshot) => snapshot.technicalSignals?.redirected).length,
+      missingTitles: countWhere(issues, 'issueCode', 'NO_TITLE'),
+      missingMetaDescriptions: countWhere(issues, 'issueCode', 'NO_META_DESCRIPTION'),
+      missingH1: countWhere(issues, 'issueCode', 'NO_H1'),
+      multipleH1: countWhere(issues, 'issueCode', 'MULTIPLE_H1'),
+      missingCanonicals: countWhere(issues, 'issueCode', 'NO_CANONICAL')
     };
   }
 

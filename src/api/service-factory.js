@@ -42,11 +42,14 @@ import {
   SeoKeywordRepository,
   SerpSnapshotRepository
 } from '../data/seo-intelligence-repositories.js';
+import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
 import { AnalyticsAggregationService } from '../services/analytics-aggregation-service.js';
 import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
+import { TechnicalSeoService } from '../services/technical-seo-service.js';
+import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -71,6 +74,10 @@ export function createApiServices({ repositories = {} } = {}) {
   const seoCompetitorRepository = repositories.seoCompetitorRepository || new SeoCompetitorRepository();
   const serpSnapshotRepository = repositories.serpSnapshotRepository || new SerpSnapshotRepository();
   const keywordMetricsRepository = repositories.keywordMetricsRepository || new KeywordMetricsRepository();
+  const technicalPageSnapshotRepository = repositories.technicalPageSnapshotRepository || new TechnicalPageSnapshotRepository();
+  const technicalSeoIssueRepository = repositories.technicalSeoIssueRepository || new TechnicalSeoIssueRepository();
+  const technicalCrawlRunRepository = repositories.technicalCrawlRunRepository || new TechnicalCrawlRunRepository();
+  const projectInternalLinkRepository = repositories.projectInternalLinkRepository || new ProjectInternalLinkRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -106,7 +113,10 @@ export function createApiServices({ repositories = {} } = {}) {
       projectPages: projectPageRepository,
       seoCompetitors: seoCompetitorRepository,
       serpSnapshots: serpSnapshotRepository,
-      keywordMetrics: keywordMetricsRepository
+      keywordMetrics: keywordMetricsRepository,
+      technicalPageSnapshots: technicalPageSnapshotRepository,
+      technicalSeoIssues: technicalSeoIssueRepository,
+      technicalCrawlRuns: technicalCrawlRunRepository
     }
   });
   const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
@@ -140,6 +150,19 @@ export function createApiServices({ repositories = {} } = {}) {
     auditService,
     domainEventService
   });
+  const technicalSeoService = new TechnicalSeoService({
+    repositories: {
+      snapshotRepository: technicalPageSnapshotRepository,
+      issueRepository: technicalSeoIssueRepository,
+      crawlRunRepository: technicalCrawlRunRepository,
+      internalLinkRepository: projectInternalLinkRepository,
+      pageRepository: projectPageRepository
+    },
+    projectRepository,
+    auditService,
+    domainEventService,
+    pageFetchRegistry: new PageFetchProviderRegistry({ providers: [new MockPageFetchProvider()] })
+  });
 
   return {
     repositories: {
@@ -164,7 +187,11 @@ export function createApiServices({ repositories = {} } = {}) {
       projectPageRepository,
       seoCompetitorRepository,
       serpSnapshotRepository,
-      keywordMetricsRepository
+      keywordMetricsRepository,
+      technicalPageSnapshotRepository,
+      technicalSeoIssueRepository,
+      technicalCrawlRunRepository,
+      projectInternalLinkRepository
     },
     auditService,
     activityHistoryService,
@@ -175,6 +202,7 @@ export function createApiServices({ repositories = {} } = {}) {
     recipientResolutionService,
     analyticsService,
     seoIntelligenceService,
+    technicalSeoService,
     accessControlService,
     organizationService,
     userService,

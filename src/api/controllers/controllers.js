@@ -17,6 +17,8 @@ import {
   serializeProspect,
   serializeRun,
   serializeTask,
+  serializeTechnicalCrawlRun,
+  serializeTechnicalIssue,
   serializeUser
 } from '../serializers/public-serializers.js';
 import { parsePagination, rejectSensitiveFields, requireBodyFields } from '../validation/request-validation.js';
@@ -388,6 +390,66 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse(result, req));
     },
 
+    async getTechnicalSeoSummary(req, res) {
+      const result = await services.technicalSeoService.getProjectTechnicalSummary(req.tenantContext);
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async getTechnicalSeoPage(req, res) {
+      try {
+        const result = await services.technicalSeoService.getLatestPageAnalysis(req.params.pageId, req.tenantContext, seoListFilters(req));
+        sendJson(res, 200, successResponse(result, req));
+      } catch {
+        throw notFound('Technical SEO page analysis not found.');
+      }
+    },
+
+    async fetchTechnicalSeoPage(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      try {
+        const result = await services.technicalSeoService.fetchProjectPage(req.params.pageId, req.tenantContext, safeBody(req.body, ['providerName', 'timeoutMs', 'userAgent', 'followRedirects', 'maxRedirects', 'maxBodyBytes']));
+        sendJson(res, 202, successResponse({ snapshot: result.snapshot, issues: result.issues.map(serializeTechnicalIssue), discoveryCandidates: result.discoveryCandidates }, req));
+      } catch (error) {
+        throw validationError(error.message);
+      }
+    },
+
+    async createTechnicalSeoCrawl(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.technicalSeoService.createCrawlRun(safeBody(req.body, ['scope', 'metadata', 'createdByUserId']), req.tenantContext);
+      sendJson(res, 201, successResponse({ crawl: serializeTechnicalCrawlRun(result.crawl) }, req));
+    },
+
+    async listTechnicalSeoCrawls(req, res) {
+      const items = await services.technicalSeoService.listCrawlRuns(req.tenantContext, technicalSeoFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeTechnicalCrawlRun), req, { count: items.length }));
+    },
+
+    async getTechnicalSeoCrawl(req, res) {
+      try {
+        const crawl = await services.technicalSeoService.getScopedCrawlRun(req.params.crawlId, req.tenantContext);
+        sendJson(res, 200, successResponse({ crawl: serializeTechnicalCrawlRun(crawl) }, req));
+      } catch {
+        throw notFound('Technical crawl not found.');
+      }
+    },
+
+    async listTechnicalSeoIssues(req, res) {
+      const issues = await services.technicalSeoService.listIssues(req.tenantContext, technicalSeoFilters(req));
+      sendJson(res, 200, successResponse(issues.map(serializeTechnicalIssue), req, { count: issues.length }));
+    },
+
+    async updateTechnicalSeoIssueStatus(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['status']);
+      try {
+        const result = await services.technicalSeoService.updateIssueStatus(req.params.issueId, req.body.status, req.tenantContext, safeBody(req.body, ['reason', 'note']));
+        sendJson(res, 200, successResponse({ issue: serializeTechnicalIssue(result.issue) }, req));
+      } catch (error) {
+        throw validationError(error.message);
+      }
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -501,6 +563,15 @@ function seoListFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['status', 'marketId', 'intent', 'priority', 'source']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function technicalSeoFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['status', 'severity', 'category', 'issueCode', 'projectPageId', 'snapshotId', 'crawlRunId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

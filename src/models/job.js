@@ -17,7 +17,9 @@ export const JOB_TYPES = [
   'workflow_resume',
   'notification_delivery',
   'keyword_metrics_refresh',
-  'serp_snapshot_refresh'
+  'serp_snapshot_refresh',
+  'technical_page_fetch',
+  'technical_crawl_run'
 ];
 
 export function createJobModel(input = {}, { now = new Date().toISOString() } = {}) {
