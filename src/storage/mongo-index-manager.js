@@ -191,6 +191,31 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, status: 1 }, options: {} },
     { key: { keywordId: 1 }, options: {} },
     { key: { contentItemId: 1 }, options: {} }
+  ],
+  search_performance_sources: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, provider: 1 }, options: {} }
+  ],
+  performance_sync_runs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, startedAt: 1 }, options: {} },
+    { key: { sourceId: 1, startedAt: 1 }, options: {} }
+  ],
+  search_performance_records: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, date: 1 }, options: {} },
+    { key: { projectId: 1, normalizedQuery: 1, date: 1 }, options: {} },
+    { key: { projectId: 1, normalizedPageUrl: 1, date: 1 }, options: {} },
+    { key: { projectId: 1, syncRunId: 1 }, options: {} },
+    { key: { observationKey: 1 }, options: { unique: true } }
+  ],
+  search_performance_signals: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, signalType: 1, status: 1 }, options: {} },
+    { key: { keywordId: 1 }, options: {} },
+    { key: { projectPageId: 1 }, options: {} }
   ]
 };
 

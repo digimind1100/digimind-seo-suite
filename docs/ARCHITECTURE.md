@@ -553,3 +553,17 @@ Content analysis snapshots are append-only and store normalized measurable signa
 Opportunities are deterministic findings only: missing content, keyword without content/page, content without primary keyword, review_due refresh candidates, potential cannibalization conflicts, metadata alignment, and fixture-backed SERP/competitor gaps. There is no subjective content quality score, AI article writing, scraping, plagiarism checking, or CMS publishing in this foundation.
 
 Content briefs are structured planning records derived from explicit keyword, market, SERP, competitor, and project context. They may be approved and later converted into work, but approval does not publish content. Accepted opportunities can convert into existing TaskService tasks, preserving the task and approval architecture.
+
+## Search Performance Intelligence Layer
+
+Search Performance Provider
+-> Sync Run
+-> Search Performance Records
+-> Query/Page Analytics
+-> Signals / Tasks / Reporting
+
+The Search Performance Intelligence layer stores provider-neutral organic search observations for clicks, impressions, CTR, and average position by query, page, date, country, device, and search engine. It does not depend on Google Search Console, OAuth, live APIs, AI services, scraping, browser automation, or network access.
+
+`SearchPerformanceIngestionService` owns source configuration, provider sync runs, record normalization, idempotent observation storage, audit events, domain events, and deterministic signal detection. Providers implement a small contract and are registered through `SearchPerformanceProviderRegistry`; the default provider is a deterministic mock adapter.
+
+Analytics remain read-oriented. `SearchPerformanceAnalyticsService` aggregates project, query, and page performance with bounded result sets, zero-safe comparison math, freshness/completeness metadata, and tenant-scoped filters. Signal conversion reuses `TaskService`, preserving the existing task, approval, audit, job, API, and storage architecture.

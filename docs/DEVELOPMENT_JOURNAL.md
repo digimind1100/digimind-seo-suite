@@ -547,3 +547,31 @@ Introduce a deterministic Content SEO Intelligence layer for inventory, analysis
 - Demos for inventory, analysis, opportunities, briefs, task flow, tenant security, and storage parity
 
 This milestone remains Started until full validation passes.
+
+---
+
+## Milestone - Search Performance Monitoring & Search Analytics Foundation
+
+Status: Started
+
+### Objective
+
+Introduce a provider-neutral search performance monitoring layer for clicks, impressions, CTR, average position, queries, pages, dimensions, trends, and advisory opportunity signals while preserving existing SEO Intelligence, Content SEO, Task, Audit, Jobs, Reporting, storage-provider, and API/Auth boundaries.
+
+### Current Focus
+
+- SearchPerformanceSource, PerformanceSyncRun, SearchPerformanceRecord, and SearchPerformanceSignal models
+- SearchPerformanceProvider contract, registry, and deterministic mock provider
+- CSV, in-memory, and Mongo repository foundations with tenant/project scoped filters
+- Idempotent sync ingestion with canonical observation keys and finite metric validation
+- Query, page, project, tracked-keyword, content-item, and project-page analytics
+- Zero-safe trend comparisons and average-position direction semantics
+- Deterministic signals for CTR review, near rankings, untracked queries, declines, new queries, and new page search traffic
+- Signal acceptance, dismissal, resolution, and conversion into existing TaskService tasks
+- API endpoints, analytics integration, job processor support, docs, demos, and tests
+
+### Notes
+
+This foundation intentionally avoids Google Search Console coupling, OAuth, live network requests, scraping, browser automation, AI-generated recommendations, and causal attribution claims. Search data enters through provider contracts, and the deterministic mock provider is the default validation adapter.
+
+This milestone remains Started until production provider choices, credential handling, and UI/reporting surfaces are reviewed beyond the current deterministic validation pass.

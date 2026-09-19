@@ -16,7 +16,9 @@ export const DOMAIN_EVENT_TYPES = [
   'technical_crawl_completed',
   'technical_crawl_failed',
   'content_opportunity_created',
-  'content_brief_approved'
+  'content_brief_approved',
+  'search_performance_sync_completed',
+  'search_performance_sync_failed'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {

@@ -44,6 +44,7 @@ import {
 } from '../data/seo-intelligence-repositories.js';
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
+import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
@@ -51,6 +52,9 @@ import { AnalyticsAggregationService } from '../services/analytics-aggregation-s
 import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
 import { ContentInventoryService } from '../services/content-seo-service.js';
+import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
+import { MockSearchPerformanceProvider } from '../search-performance/mock-search-performance-provider.js';
+import { SearchPerformanceProviderRegistry } from '../search-performance/search-performance-provider-registry.js';
 import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
 
 export function createApiServices({ repositories = {} } = {}) {
@@ -84,6 +88,10 @@ export function createApiServices({ repositories = {} } = {}) {
   const contentAnalysisSnapshotRepository = repositories.contentAnalysisSnapshotRepository || new ContentAnalysisSnapshotRepository();
   const contentOpportunityRepository = repositories.contentOpportunityRepository || new ContentOpportunityRepository();
   const contentBriefRepository = repositories.contentBriefRepository || new ContentBriefRepository();
+  const searchPerformanceSourceRepository = repositories.searchPerformanceSourceRepository || new SearchPerformanceSourceRepository();
+  const performanceSyncRunRepository = repositories.performanceSyncRunRepository || new PerformanceSyncRunRepository();
+  const searchPerformanceRecordRepository = repositories.searchPerformanceRecordRepository || new SearchPerformanceRecordRepository();
+  const searchPerformanceSignalRepository = repositories.searchPerformanceSignalRepository || new SearchPerformanceSignalRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -126,7 +134,11 @@ export function createApiServices({ repositories = {} } = {}) {
       contentItems: contentItemRepository,
       contentAnalysisSnapshots: contentAnalysisSnapshotRepository,
       contentOpportunities: contentOpportunityRepository,
-      contentBriefs: contentBriefRepository
+      contentBriefs: contentBriefRepository,
+      searchPerformanceSources: searchPerformanceSourceRepository,
+      performanceSyncRuns: performanceSyncRunRepository,
+      searchPerformanceRecords: searchPerformanceRecordRepository,
+      searchPerformanceSignals: searchPerformanceSignalRepository
     }
   });
   const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
@@ -192,6 +204,21 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     taskService
   });
+  const searchPerformanceService = new SearchPerformanceIngestionService({
+    repositories: {
+      sourceRepository: searchPerformanceSourceRepository,
+      syncRunRepository: performanceSyncRunRepository,
+      recordRepository: searchPerformanceRecordRepository,
+      signalRepository: searchPerformanceSignalRepository,
+      keywordRepository: seoKeywordRepository,
+      pageRepository: projectPageRepository,
+      contentItemRepository
+    },
+    providerRegistry: new SearchPerformanceProviderRegistry({ providers: [new MockSearchPerformanceProvider()] }),
+    auditService,
+    domainEventService,
+    taskService
+  });
 
   return {
     repositories: {
@@ -224,7 +251,11 @@ export function createApiServices({ repositories = {} } = {}) {
       contentItemRepository,
       contentAnalysisSnapshotRepository,
       contentOpportunityRepository,
-      contentBriefRepository
+      contentBriefRepository,
+      searchPerformanceSourceRepository,
+      performanceSyncRunRepository,
+      searchPerformanceRecordRepository,
+      searchPerformanceSignalRepository
     },
     auditService,
     activityHistoryService,
@@ -237,6 +268,7 @@ export function createApiServices({ repositories = {} } = {}) {
     seoIntelligenceService,
     technicalSeoService,
     contentInventoryService,
+    searchPerformanceService,
     accessControlService,
     organizationService,
     userService,

@@ -73,6 +73,15 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/content-briefs', auth, tenant, can('view_project'), controllers.listContentBriefs);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/content-briefs', auth, tenant, can('update_project'), controllers.createContentBrief);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/content-summary', auth, tenant, can('view_project'), controllers.getContentSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/summary', auth, tenant, can('view_project'), controllers.getSearchPerformanceSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/queries', auth, tenant, can('view_project'), controllers.listSearchPerformanceQueries);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/pages', auth, tenant, can('view_project'), controllers.listSearchPerformancePages);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals', auth, tenant, can('view_project'), controllers.listSearchPerformanceSignals);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/syncs', auth, tenant, can('view_project'), controllers.listSearchPerformanceSyncs);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/sync', auth, tenant, can('update_project'), controllers.syncSearchPerformance);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/accept', auth, tenant, can('update_project'), controllers.acceptSearchPerformanceSignal);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/dismiss', auth, tenant, can('update_project'), controllers.dismissSearchPerformanceSignal);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/convert-to-task', auth, tenant, can('update_project'), controllers.convertSearchPerformanceSignalToTask);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);

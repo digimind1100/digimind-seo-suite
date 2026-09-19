@@ -162,6 +162,18 @@ Content SEO Intelligence:
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/content-briefs` requires `update_project`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/content-summary`
 
+Search Performance:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/search-performance/summary`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/search-performance/queries`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/search-performance/pages`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/search-performance/syncs`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/sync` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/accept` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/dismiss` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/convert-to-task` requires `update_project`
+
 Approvals:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
@@ -194,6 +206,8 @@ Analytics endpoints are read-only and reuse `view_project`. Filters include `per
 SEO intelligence endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields and store only project-scoped SEO facts. List endpoints support `limit`, `offset`, `status`, `marketId`, `keywordId`, and provider-oriented filters where relevant.
 
 Content SEO endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields. List endpoints support bounded `limit` and `offset` plus content/opportunity filters such as `status`, `contentType`, `projectPageId`, `primaryKeywordId`, `searchIntent`, `opportunityType`, `keywordId`, and `contentItemId`.
+
+Search performance endpoints derive organization and project scope from tenant context. Sync uses the local provider registry and deterministic mock provider in this foundation. Read endpoints support bounded `limit` and date/period filters such as `period`, `dateFrom`, `dateTo`, `country`, `device`, `searchEngine`, `query`, `pageUrl`, `keywordId`, `projectPageId`, `signalType`, and `status`. Responses expose normalized search metrics and do not expose provider credentials or raw vendor payloads.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

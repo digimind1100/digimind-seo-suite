@@ -24,6 +24,7 @@ export class AnalyticsAggregationService {
     const seoIntelligence = await this.getSeoIntelligenceSummary(context, scope);
     const technicalSeo = await this.getTechnicalSeoSummary(context, scope);
     const contentSeo = await this.getContentSeoSummary(context, scope);
+    const searchPerformance = await this.getSearchPerformanceSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -40,6 +41,7 @@ export class AnalyticsAggregationService {
       seoIntelligence,
       technicalSeo,
       contentSeo,
+      searchPerformance,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -349,6 +351,27 @@ export class AnalyticsAggregationService {
       openContentOpportunities: open.length,
       cannibalizationConflicts: open.filter((item) => item.opportunityType === 'keyword_cannibalization').length,
       approvedBriefs: countWhere(briefs, 'status', 'approved')
+    };
+  }
+
+  async getSearchPerformanceSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [records, signals] = await Promise.all([
+      this.list('searchPerformanceRecords', scope, 'date'),
+      this.list('searchPerformanceSignals', scope, 'createdAt')
+    ]);
+    const clicks = records.reduce((sum, record) => sum + Number(record.clicks || 0), 0);
+    const impressions = records.reduce((sum, record) => sum + Number(record.impressions || 0), 0);
+    const weightedPositionDenominator = records.reduce((sum, record) => sum + Number(record.impressions || 0), 0);
+    return {
+      organicClicks: clicks,
+      impressions,
+      ctr: impressions > 0 ? Number((clicks / impressions).toFixed(6)) : 0,
+      averagePosition: weightedPositionDenominator > 0 ? Number((records.reduce((sum, record) => sum + (Number(record.averagePosition || 0) * Number(record.impressions || 0)), 0) / weightedPositionDenominator).toFixed(2)) : null,
+      queryCount: new Set(records.map((record) => record.normalizedQuery).filter(Boolean)).size,
+      pageCount: new Set(records.map((record) => record.normalizedPageUrl).filter(Boolean)).size,
+      untrackedQueries: 0,
+      performanceSignals: signals.filter((signal) => ['new', 'reviewing', 'accepted'].includes(signal.status)).length
     };
   }
 

@@ -281,3 +281,13 @@ export function serializeContentBrief(brief) {
   if (!brief) return null;
   return { id: brief.id, organizationId: brief.organizationId, projectId: brief.projectId, keywordId: brief.keywordId, marketId: brief.marketId || undefined, contentItemId: brief.contentItemId || undefined, title: brief.title, objective: brief.objective, searchIntent: brief.searchIntent, targetPageType: brief.targetPageType, recommendedSections: brief.recommendedSections || [], supportingKeywords: brief.supportingKeywords || [], competitorEvidence: brief.competitorEvidence || [], serpEvidence: brief.serpEvidence || {}, status: brief.status, createdBy: brief.createdBy, metadata: brief.metadata || {}, createdAt: brief.createdAt, updatedAt: brief.updatedAt };
 }
+
+export function serializeSearchPerformanceSignal(signal) {
+  if (!signal) return null;
+  return { id: signal.id, organizationId: signal.organizationId, projectId: signal.projectId, signalType: signal.signalType, query: signal.query || undefined, keywordId: signal.keywordId || undefined, projectPageId: signal.projectPageId || undefined, contentItemId: signal.contentItemId || undefined, periodStart: signal.periodStart, periodEnd: signal.periodEnd, priority: signal.priority, evidence: signal.evidence || {}, status: signal.status, detectedAt: signal.detectedAt, metadata: signal.metadata || {}, createdAt: signal.createdAt, updatedAt: signal.updatedAt };
+}
+
+export function serializePerformanceSyncRun(run) {
+  if (!run) return null;
+  return { id: run.id, organizationId: run.organizationId, projectId: run.projectId, sourceId: run.sourceId, periodStart: run.periodStart, periodEnd: run.periodEnd, status: run.status, requestedDimensions: run.requestedDimensions || [], recordCount: run.recordCount, provider: run.provider, startedAt: run.startedAt, completedAt: run.completedAt || undefined, partial: run.partial, truncated: run.truncated, errorSummary: run.errorSummary || undefined, metadata: run.metadata || {}, createdAt: run.createdAt, updatedAt: run.updatedAt };
+}

@@ -1,6 +1,7 @@
 import { StorageProvider } from './storage-provider.js';
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
+import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 
 class MemoryRepository {
   constructor() { this.records = new Map(); }
@@ -59,6 +60,50 @@ class MemoryRepository {
   async findDueScheduledJobs(filters = {}) { return (await this.list(filters)).filter((job) => (job.status === 'scheduled' && job.scheduledFor && new Date(job.scheduledFor) <= new Date(filters.now || new Date())) || (job.status === 'waiting_retry' && job.availableAt && new Date(job.availableAt) <= new Date(filters.now || new Date()))); }
   async updateSummary(id, summary = {}) { return this.update(id, summary); }
   async resolve(id, patch = {}) { return this.update(id, { ...patch, status: 'resolved', resolvedAt: patch.resolvedAt || new Date().toISOString() }); }
+}
+
+class MemorySearchPerformanceSourceRepository extends MemoryRepository {
+  async create(input) {
+    const source = createSearchPerformanceSource(input);
+    const existing = [...this.records.values()].find((item) => item.organizationId === source.organizationId && item.projectId === source.projectId && item.provider === source.provider && item.externalPropertyId === source.externalPropertyId);
+    if (existing) return structuredClone(existing);
+    return super.create(source);
+  }
+  async findForProject({ organizationId, projectId, provider }) { return [...this.records.values()].find((item) => item.organizationId === organizationId && item.projectId === projectId && (!provider || item.provider === provider)) || null; }
+  async updateSyncState(id, state = {}) { return this.update(id, { ...state, updatedAt: new Date().toISOString() }); }
+}
+
+class MemoryPerformanceSyncRunRepository extends MemoryRepository {
+  async create(input) { return super.create(createPerformanceSyncRun(input)); }
+  async complete(id, patch = {}) { return this.updateStatus(id, patch.partial || patch.truncated ? 'completed_with_warnings' : 'completed', { ...patch, completedAt: patch.completedAt || new Date().toISOString() }); }
+  async fail(id, errorSummary, patch = {}) { return this.updateStatus(id, 'failed', { ...patch, errorSummary, completedAt: patch.completedAt || new Date().toISOString() }); }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+}
+
+class MemorySearchPerformanceRecordRepository extends MemoryRepository {
+  async create(input) {
+    const record = createSearchPerformanceRecord(input);
+    const existing = [...this.records.values()].find((item) => item.observationKey === record.observationKey);
+    if (existing) return structuredClone(existing);
+    return super.create(record);
+  }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async list(filters = {}) {
+    const { dateFrom, dateTo, ...direct } = filters;
+    return (await super.list(direct)).filter((item) => (!dateFrom || item.date >= dateFrom) && (!dateTo || item.date <= dateTo));
+  }
+}
+
+class MemorySearchPerformanceSignalRepository extends MemoryRepository {
+  async create(input) {
+    const signal = createSearchPerformanceSignal(input);
+    const stable = (value) => JSON.stringify(value || {}, Object.keys(value || {}).sort());
+    const existing = [...this.records.values()].find((item) => item.organizationId === signal.organizationId && item.projectId === signal.projectId && item.signalType === signal.signalType && ['new', 'reviewing', 'accepted'].includes(item.status) && item.query === signal.query && item.keywordId === signal.keywordId && item.projectPageId === signal.projectPageId && item.periodStart === signal.periodStart && item.periodEnd === signal.periodEnd && stable(item.evidence?.context || item.evidence) === stable(signal.evidence?.context || signal.evidence));
+    if (existing) return structuredClone(existing);
+    return super.create(signal);
+  }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
 }
 
 class MemoryContentItemRepository extends MemoryRepository {
@@ -132,6 +177,10 @@ export class MockDatabaseStorageProvider extends StorageProvider {
         : name === 'contentAnalysisSnapshots' ? new MemoryContentAnalysisSnapshotRepository()
         : name === 'contentOpportunities' ? new MemoryContentOpportunityRepository()
         : name === 'contentBriefs' ? new MemoryContentBriefRepository()
+        : name === 'searchPerformanceSources' ? new MemorySearchPerformanceSourceRepository()
+        : name === 'performanceSyncRuns' ? new MemoryPerformanceSyncRunRepository()
+        : name === 'searchPerformanceRecords' ? new MemorySearchPerformanceRecordRepository()
+        : name === 'searchPerformanceSignals' ? new MemorySearchPerformanceSignalRepository()
         : new MemoryRepository();
       this.repositories.set(name, repository);
     }

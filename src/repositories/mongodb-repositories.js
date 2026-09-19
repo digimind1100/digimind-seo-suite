@@ -1,5 +1,6 @@
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
+import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -32,6 +33,10 @@ const COLLECTIONS = {
   ,contentAnalysisSnapshots: 'content_analysis_snapshots'
   ,contentOpportunities: 'content_opportunities'
   ,contentBriefs: 'content_briefs'
+  ,searchPerformanceSources: 'search_performance_sources'
+  ,performanceSyncRuns: 'performance_sync_runs'
+  ,searchPerformanceRecords: 'search_performance_records'
+  ,searchPerformanceSignals: 'search_performance_signals'
 };
 
 function sanitizeMongoError(error) {
@@ -51,7 +56,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -385,6 +390,66 @@ export class MongoContentBriefRepository extends MongoRepository {
   async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
 }
 
+export class MongoSearchPerformanceSourceRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.searchPerformanceSources }); }
+  async create(input) {
+    const source = createSearchPerformanceSource(input);
+    const existing = await this.collection.findOne({ organizationId: source.organizationId, projectId: source.projectId, provider: source.provider, externalPropertyId: source.externalPropertyId });
+    if (existing) return clean(existing);
+    return super.create(source);
+  }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async findForProject({ organizationId, projectId, provider }) { return clean(await this.collection.findOne({ organizationId, projectId, ...(provider ? { provider } : {}) })); }
+  async updateStatus(id, status) { return this.update(id, { status }); }
+  async updateSyncState(id, state = {}) { return this.update(id, state); }
+}
+
+export class MongoPerformanceSyncRunRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.performanceSyncRuns }); }
+  async create(input) { return super.create(createPerformanceSyncRun(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+  async complete(id, patch = {}) { return this.updateStatus(id, patch.partial || patch.truncated ? 'completed_with_warnings' : 'completed', { ...patch, completedAt: patch.completedAt || new Date().toISOString() }); }
+  async fail(id, errorSummary, patch = {}) { return this.updateStatus(id, 'failed', { ...patch, errorSummary, completedAt: patch.completedAt || new Date().toISOString() }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.startedAt || b.createdAt) - new Date(a.startedAt || a.createdAt)); }
+}
+
+export class MongoSearchPerformanceRecordRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.searchPerformanceRecords }); }
+  async create(input) {
+    const record = createSearchPerformanceRecord(input);
+    const existing = await this.collection.findOne({ observationKey: record.observationKey });
+    if (existing) return clean(existing);
+    return super.create(record);
+  }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async list(filters = {}) {
+    const query = scopedFilter(filters);
+    if (filters.dateFrom || filters.dateTo) {
+      query.date = {};
+      if (filters.dateFrom) query.date.$gte = filters.dateFrom;
+      if (filters.dateTo) query.date.$lte = filters.dateTo;
+    }
+    try { return (await this.collection.find(query).toArray()).map(clean).sort((a, b) => a.date.localeCompare(b.date)); } catch (error) { throw sanitizeMongoError(error); }
+  }
+}
+
+export class MongoSearchPerformanceSignalRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.searchPerformanceSignals }); }
+  async create(input) {
+    const signal = createSearchPerformanceSignal(input);
+    const stable = (value) => JSON.stringify(value || {}, Object.keys(value || {}).sort());
+    const open = await this.list({ organizationId: signal.organizationId, projectId: signal.projectId, signalType: signal.signalType });
+    const existing = open.find((item) => ['new', 'reviewing', 'accepted'].includes(item.status) && item.query === signal.query && item.keywordId === signal.keywordId && item.projectPageId === signal.projectPageId && item.periodStart === signal.periodStart && item.periodEnd === signal.periodEnd && stable(item.evidence?.context || item.evidence) === stable(signal.evidence?.context || signal.evidence));
+    if (existing) return existing;
+    return super.create(signal);
+  }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -418,6 +483,10 @@ export function createMongoRepositories(database) {
     ,contentAnalysisSnapshots: new MongoContentAnalysisSnapshotRepository(options)
     ,contentOpportunities: new MongoContentOpportunityRepository(options)
     ,contentBriefs: new MongoContentBriefRepository(options)
+    ,searchPerformanceSources: new MongoSearchPerformanceSourceRepository(options)
+    ,performanceSyncRuns: new MongoPerformanceSyncRunRepository(options)
+    ,searchPerformanceRecords: new MongoSearchPerformanceRecordRepository(options)
+    ,searchPerformanceSignals: new MongoSearchPerformanceSignalRepository(options)
   };
 }
 

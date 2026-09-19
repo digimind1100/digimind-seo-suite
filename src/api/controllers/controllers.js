@@ -7,11 +7,13 @@ import {
   serializeContentBrief,
   serializeContentItem,
   serializeContentOpportunity,
+  serializePerformanceSyncRun,
   serializeJob,
   serializeNotification,
   serializeProjectPage,
   serializeReportSnapshot,
   serializeSearchMarket,
+  serializeSearchPerformanceSignal,
   serializeSeoCompetitor,
   serializeSeoKeyword,
   serializeMembership,
@@ -506,6 +508,54 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse(result, req));
     },
 
+    async getSearchPerformanceSummary(req, res) {
+      const result = await services.searchPerformanceService.getProjectPerformance(req.tenantContext, searchPerformanceFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listSearchPerformanceQueries(req, res) {
+      const items = await services.searchPerformanceService.getQueryPerformance(req.tenantContext, searchPerformanceFilters(req));
+      sendJson(res, 200, successResponse(items, req, { count: items.length }));
+    },
+
+    async listSearchPerformancePages(req, res) {
+      const items = await services.searchPerformanceService.getPagePerformance(req.tenantContext, searchPerformanceFilters(req));
+      sendJson(res, 200, successResponse(items, req, { count: items.length }));
+    },
+
+    async listSearchPerformanceSignals(req, res) {
+      const items = await services.searchPerformanceService.listSignals(req.tenantContext, searchPerformanceFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSearchPerformanceSignal), req, { count: items.length }));
+    },
+
+    async listSearchPerformanceSyncs(req, res) {
+      const items = await services.searchPerformanceService.listSyncRuns(req.tenantContext, searchPerformanceFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializePerformanceSyncRun), req, { count: items.length }));
+    },
+
+    async syncSearchPerformance(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const source = await services.searchPerformanceService.sourceRepository.findForProject({ organizationId: req.tenantContext.organizationId, projectId: req.tenantContext.projectId, provider: req.body?.provider || 'mock' })
+        || (await services.searchPerformanceService.createSource(safeBody(req.body, ['id', 'provider', 'externalPropertyId', 'propertyType', 'metadata']), req.tenantContext)).source;
+      const result = await services.searchPerformanceService.syncSource(source.id, req.tenantContext, safeBody(req.body, ['periodStart', 'periodEnd', 'dimensions', 'rowLimit', 'searchType', 'fetchAllPages']));
+      sendJson(res, result.success ? 202 : 500, successResponse({ syncRun: serializePerformanceSyncRun(result.syncRun), recordsPersisted: result.records?.length || 0 }, req));
+    },
+
+    async acceptSearchPerformanceSignal(req, res) {
+      const result = await services.searchPerformanceService.acceptSignal(req.params.signalId, req.tenantContext);
+      sendJson(res, 200, successResponse({ signal: serializeSearchPerformanceSignal(result.signal) }, req));
+    },
+
+    async dismissSearchPerformanceSignal(req, res) {
+      const result = await services.searchPerformanceService.dismissSignal(req.params.signalId, req.tenantContext);
+      sendJson(res, 200, successResponse({ signal: serializeSearchPerformanceSignal(result.signal) }, req));
+    },
+
+    async convertSearchPerformanceSignalToTask(req, res) {
+      const result = await services.searchPerformanceService.convertSignalToTask(req.params.signalId, req.tenantContext);
+      sendJson(res, 200, successResponse({ signal: serializeSearchPerformanceSignal(result.signal), task: serializeTask(result.task), duplicateTask: result.duplicateTask }, req));
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -637,6 +687,15 @@ function contentSeoFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['status', 'contentType', 'projectPageId', 'primaryKeywordId', 'searchIntent', 'opportunityType', 'keywordId', 'contentItemId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function searchPerformanceFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['period', 'dateFrom', 'dateTo', 'status', 'signalType', 'keywordId', 'projectPageId', 'contentItemId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

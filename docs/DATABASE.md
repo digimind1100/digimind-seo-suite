@@ -40,6 +40,10 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `content_analysis_snapshots`
 - `content_opportunities`
 - `content_briefs`
+- `search_performance_sources`
+- `performance_sync_runs`
+- `search_performance_records`
+- `search_performance_signals`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -74,6 +78,10 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `content_analysis_snapshots`: unique `id`, `projectId + contentItemId + capturedAt`
 - `content_opportunities`: unique `id`, `projectId + status + opportunityType`, `keywordId`, `contentItemId`
 - `content_briefs`: unique `id`, `projectId + status`, `keywordId`, `contentItemId`
+- `search_performance_sources`: unique `id`, `organizationId + projectId`, unique `projectId + provider`
+- `performance_sync_runs`: unique `id`, `organizationId + projectId`, `projectId + startedAt`, `sourceId + startedAt`
+- `search_performance_records`: unique `id`, `organizationId + projectId + date`, `projectId + normalizedQuery + date`, `projectId + normalizedPageUrl + date`, `projectId + syncRunId`, unique `observationKey`
+- `search_performance_signals`: unique `id`, `projectId + signalType + status`, `keywordId`, `projectPageId`
 
 ## Connection Management
 
@@ -130,6 +138,8 @@ Report snapshots are immutable saved read models. Analytics queries read authori
 SEO intelligence records preserve normalized keyword, URL, domain, SERP result, and metric provenance fields as plain JavaScript values at the repository boundary. SERP snapshots and keyword metric snapshots are append-oriented history records; later refreshes create new snapshots instead of mutating historical captures.
 
 Content SEO records preserve content inventory, analysis snapshots, opportunities, and content briefs as plain JavaScript values. Content analysis snapshots are append-only. Content opportunities dedupe repeated open findings for the same project/entity/type/evidence context. Content briefs store structured planning data only and do not store generated article prose.
+
+Search performance records preserve normalized organic search observations as plain JavaScript values. Provider sources and sync runs track ingestion provenance, while records store canonical query/page/date/dimension observations with idempotent `observationKey` dedupe. Metrics are stored as finite numbers only; CTR is recalculated from clicks and impressions. Signals dedupe repeated open findings and can be accepted, dismissed, resolved, or converted into existing tasks.
 
 ## Schema Version
 

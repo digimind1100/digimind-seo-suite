@@ -19,7 +19,8 @@ export const JOB_TYPES = [
   'keyword_metrics_refresh',
   'serp_snapshot_refresh',
   'technical_page_fetch',
-  'technical_crawl_run'
+  'technical_crawl_run',
+  'search_performance_sync'
 ];
 
 export function createJobModel(input = {}, { now = new Date().toISOString() } = {}) {

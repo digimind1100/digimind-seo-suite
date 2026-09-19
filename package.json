@@ -101,6 +101,14 @@
     "demo:content-task": "node src/services/content-task-demo.js",
     "demo:content-tenant-security": "node src/services/content-tenant-security-demo.js",
     "demo:content-storage-parity": "node src/services/content-storage-parity-demo.js",
+    "demo:performance-ingestion": "node src/services/performance-ingestion-demo.js",
+    "demo:performance-query-analytics": "node src/services/performance-query-analytics-demo.js",
+    "demo:performance-page-analytics": "node src/services/performance-page-analytics-demo.js",
+    "demo:performance-trends": "node src/services/performance-trends-demo.js",
+    "demo:performance-signals": "node src/services/performance-signals-demo.js",
+    "demo:performance-tenant-security": "node src/services/performance-tenant-security-demo.js",
+    "demo:performance-storage-parity": "node src/services/performance-storage-parity-demo.js",
+    "demo:performance-job": "node src/services/performance-job-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [
