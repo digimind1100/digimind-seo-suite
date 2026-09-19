@@ -1,0 +1,1 @@
+id,organizationId,projectId,subjectType,subjectId,evidenceType,changeId,changeSetId,impactObservationId,taskId,executionRecordId,projectPageId,contentItemId,keywordId,technicalIssueId,changeType,context,observedMetrics,impactDirection,evidenceCompleteness,dataFreshness,overlappingChangeCount,causalAttribution,sourceType,sourceId,observedAt,metadata,dedupeKey,createdAt

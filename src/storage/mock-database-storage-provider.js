@@ -3,6 +3,7 @@ import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
+import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
 
 class MemoryRepository {
   constructor() { this.records = new Map(); }
@@ -177,6 +178,38 @@ class MemorySeoImpactObservationRepository extends MemoryRepository {
   async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
 }
 
+class MemorySeoLearningEvidenceRepository extends MemoryRepository {
+  async create(input) { const evidence = createSeoLearningEvidence(input); const existing = [...this.records.values()].find((item) => item.dedupeKey === evidence.dedupeKey); if (existing) return structuredClone(existing); return super.create(evidence); }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async findEquivalent(input) { const evidence = createSeoLearningEvidence(input); return [...this.records.values()].find((item) => item.dedupeKey === evidence.dedupeKey) || null; }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listForSubject({ organizationId, projectId, subjectType, subjectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, subjectType, subjectId })).slice(0, limit); }
+  async listForChangeType({ organizationId, projectId, changeType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, changeType })).slice(0, limit); }
+  async listWithinTimeRange(filters = {}) { return (await this.list({ organizationId: filters.organizationId, projectId: filters.projectId, evidenceType: filters.evidenceType })).filter((item) => (!filters.dateFrom || item.observedAt >= filters.dateFrom) && (!filters.dateTo || item.observedAt <= filters.dateTo)).slice(0, filters.limit || 100); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
+class MemorySeoLearningPatternRepository extends MemoryRepository {
+  async create(input) { const pattern = createSeoLearningPattern(input); const existing = [...this.records.values()].find((item) => item.organizationId === pattern.organizationId && item.projectId === pattern.projectId && item.patternType === pattern.patternType && item.patternKey === pattern.patternKey); if (existing) return structuredClone(existing); return super.create(pattern); }
+  async findEquivalent(input) { const pattern = createSeoLearningPattern(input); return [...this.records.values()].find((item) => item.organizationId === pattern.organizationId && item.projectId === pattern.projectId && item.patternType === pattern.patternType && item.patternKey === pattern.patternKey) || null; }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listByPatternType({ organizationId, projectId, patternType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, patternType })).slice(0, limit); }
+  async listByEvidenceStrength({ organizationId, projectId, evidenceStrength, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, evidenceStrength })).slice(0, limit); }
+  async recalculate(id, changes = {}) { return this.update(id, { ...changes, updatedAt: changes.updatedAt || new Date().toISOString() }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
+class MemorySeoOptimizationCandidateRepository extends MemoryRepository {
+  async create(input) { const candidate = createSeoOptimizationCandidate(input); const existing = [...this.records.values()].find((item) => item.dedupeKey === candidate.dedupeKey && ['new', 'reviewing', 'accepted'].includes(item.status)); if (existing) return structuredClone(existing); return super.create(candidate); }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async findEquivalent(input) { const candidate = createSeoOptimizationCandidate(input); return [...this.records.values()].find((item) => item.dedupeKey === candidate.dedupeKey) || null; }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listByStatus({ organizationId, projectId, status, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, status })).slice(0, limit); }
+  async listByType({ organizationId, projectId, candidateType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, candidateType })).slice(0, limit); }
+  async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionCandidate(current.status, status)) throw new Error(`Invalid optimization candidate transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
 class MemoryTechnicalSeoIssueRepository extends MemoryRepository {
   async create(input) {
     const issue = createTechnicalSeoIssue(input);
@@ -216,6 +249,9 @@ export class MockDatabaseStorageProvider extends StorageProvider {
         : name === 'seoChanges' ? new MemorySeoChangeRepository()
         : name === 'seoChangeSets' ? new MemorySeoChangeSetRepository()
         : name === 'seoImpactObservations' ? new MemorySeoImpactObservationRepository()
+        : name === 'seoLearningEvidence' ? new MemorySeoLearningEvidenceRepository()
+        : name === 'seoLearningPatterns' ? new MemorySeoLearningPatternRepository()
+        : name === 'seoOptimizationCandidates' ? new MemorySeoOptimizationCandidateRepository()
         : new MemoryRepository();
       this.repositories.set(name, repository);
     }

@@ -2,6 +2,7 @@ import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
+import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -41,6 +42,9 @@ const COLLECTIONS = {
   ,seoChanges: 'seo_changes'
   ,seoChangeSets: 'seo_change_sets'
   ,seoImpactObservations: 'seo_impact_observations'
+  ,seoLearningEvidence: 'seo_learning_evidence'
+  ,seoLearningPatterns: 'seo_learning_patterns'
+  ,seoOptimizationCandidates: 'seo_optimization_candidates'
 };
 
 function sanitizeMongoError(error) {
@@ -60,7 +64,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -502,6 +506,44 @@ export class MongoSeoImpactObservationRepository extends MongoRepository {
   async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionImpactObservation(current.status, status)) throw new Error(`Invalid impact observation transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status }); }
 }
 
+export class MongoSeoLearningEvidenceRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoLearningEvidence }); }
+  async create(input) { const evidence = createSeoLearningEvidence(input); const existing = await this.collection.findOne({ dedupeKey: evidence.dedupeKey }); if (existing) return clean(existing); return super.create(evidence); }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async findEquivalent(input) { const evidence = createSeoLearningEvidence(input); return clean(await this.collection.findOne({ dedupeKey: evidence.dedupeKey })); }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listForSubject({ organizationId, projectId, subjectType, subjectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, subjectType, subjectId })).slice(0, limit); }
+  async listForChangeType({ organizationId, projectId, changeType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, changeType })).slice(0, limit); }
+  async listWithinTimeRange(filters = {}) { return (await this.list({ organizationId: filters.organizationId, projectId: filters.projectId, evidenceType: filters.evidenceType })).filter((item) => (!filters.dateFrom || item.observedAt >= filters.dateFrom) && (!filters.dateTo || item.observedAt <= filters.dateTo)).slice(0, filters.limit || 100); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoSeoLearningPatternRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoLearningPatterns }); }
+  async create(input) { const pattern = createSeoLearningPattern(input); const existing = await this.collection.findOne({ organizationId: pattern.organizationId, projectId: pattern.projectId, patternType: pattern.patternType, patternKey: pattern.patternKey }); if (existing) return clean(existing); return super.create(pattern); }
+  async findEquivalent(input) { const pattern = createSeoLearningPattern(input); return clean(await this.collection.findOne({ organizationId: pattern.organizationId, projectId: pattern.projectId, patternType: pattern.patternType, patternKey: pattern.patternKey })); }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listByPatternType({ organizationId, projectId, patternType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, patternType })).slice(0, limit); }
+  async listByEvidenceStrength({ organizationId, projectId, evidenceStrength, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, evidenceStrength })).slice(0, limit); }
+  async recalculate(id, changes = {}) { return this.update(id, changes); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoSeoOptimizationCandidateRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoOptimizationCandidates }); }
+  async create(input) { const candidate = createSeoOptimizationCandidate(input); const existing = (await this.list({ organizationId: candidate.organizationId, projectId: candidate.projectId })).find((item) => item.dedupeKey === candidate.dedupeKey && ['new', 'reviewing', 'accepted'].includes(item.status)); if (existing) return existing; return super.create(candidate); }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async findEquivalent(input) { const candidate = createSeoOptimizationCandidate(input); return clean(await this.collection.findOne({ dedupeKey: candidate.dedupeKey })); }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listByStatus({ organizationId, projectId, status, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, status })).slice(0, limit); }
+  async listByType({ organizationId, projectId, candidateType, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, candidateType })).slice(0, limit); }
+  async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionCandidate(current.status, status)) throw new Error(`Invalid optimization candidate transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -542,6 +584,9 @@ export function createMongoRepositories(database) {
     ,seoChanges: new MongoSeoChangeRepository(options)
     ,seoChangeSets: new MongoSeoChangeSetRepository(options)
     ,seoImpactObservations: new MongoSeoImpactObservationRepository(options)
+    ,seoLearningEvidence: new MongoSeoLearningEvidenceRepository(options)
+    ,seoLearningPatterns: new MongoSeoLearningPatternRepository(options)
+    ,seoOptimizationCandidates: new MongoSeoOptimizationCandidateRepository(options)
   };
 }
 

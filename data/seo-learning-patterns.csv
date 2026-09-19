@@ -1,0 +1,1 @@
+id,organizationId,projectId,patternType,patternKey,subjectType,context,sampleSize,directionCounts,completenessCounts,overlappingEvidenceCount,contradictoryEvidenceCount,evidenceStrength,freshness,status,evidenceIds,firstObservedAt,lastObservedAt,lastCalculatedAt,metadata,createdAt,updatedAt

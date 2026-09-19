@@ -26,6 +26,7 @@ export class AnalyticsAggregationService {
     const contentSeo = await this.getContentSeoSummary(context, scope);
     const searchPerformance = await this.getSearchPerformanceSummary(context, scope);
     const seoImpact = await this.getSeoImpactSummary(context, scope);
+    const continuousLearning = await this.getContinuousLearningSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -44,6 +45,7 @@ export class AnalyticsAggregationService {
       contentSeo,
       searchPerformance,
       seoImpact,
+      continuousLearning,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -392,6 +394,26 @@ export class AnalyticsAggregationService {
       overlappingChangeObservations: observations.filter((item) => Number(item.overlappingChangeCount || 0) > 0).length,
       recentChanges: changes.slice(0, 10),
       recentImpactObservations: observations.slice(0, 10)
+    };
+  }
+
+  async getContinuousLearningSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [evidence, patterns, candidates] = await Promise.all([
+      this.list('seoLearningEvidence', scope, 'observedAt'),
+      this.list('seoLearningPatterns', scope, 'lastCalculatedAt'),
+      this.list('seoOptimizationCandidates', scope, 'detectedAt')
+    ]);
+    return {
+      learningEvidence: evidence.length,
+      learningPatterns: patterns.length,
+      patternsByStrength: countBy(patterns, 'evidenceStrength'),
+      conflictedPatterns: patterns.filter((item) => item.evidenceStrength === 'conflicted').length,
+      stalePatterns: patterns.filter((item) => item.freshness === 'stale').length,
+      optimizationCandidates: candidates.length,
+      candidatesByStatus: countBy(candidates, 'status'),
+      candidatesByType: countBy(candidates, 'candidateType'),
+      candidateToTaskConversions: candidates.filter((item) => item.taskId).length
     };
   }
 

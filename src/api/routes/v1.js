@@ -91,6 +91,15 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/impact/observations', auth, tenant, can('view_project'), controllers.listImpactObservations);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/impact/observations/:observationId', auth, tenant, can('view_project'), controllers.getImpactObservation);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/impact/evaluate', auth, tenant, can('update_project'), controllers.evaluateImpact);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/learning/summary', auth, tenant, can('view_project'), controllers.getLearningSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/learning/patterns', auth, tenant, can('view_project'), controllers.listLearningPatterns);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/learning/patterns/:patternId', auth, tenant, can('view_project'), controllers.getLearningPattern);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/learning/build', auth, tenant, can('update_project'), controllers.buildLearning);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates', auth, tenant, can('view_project'), controllers.listOptimizationCandidates);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId', auth, tenant, can('view_project'), controllers.getOptimizationCandidate);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/accept', auth, tenant, can('update_project'), controllers.acceptOptimizationCandidate);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/dismiss', auth, tenant, can('update_project'), controllers.dismissOptimizationCandidate);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/convert-to-task', auth, tenant, can('update_project'), controllers.convertOptimizationCandidateToTask);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);

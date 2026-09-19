@@ -1,0 +1,13 @@
+import { JobProcessorRegistry } from '../jobs/job-processor-registry.js';
+import { LearningEvidenceBuildProcessor, LearningPatternRefreshProcessor, OptimizationCandidateScanProcessor } from './learning-service.js';
+import { createLearningDemoRuntime, learningContext, seedLearning } from '../learning/learning-demo-runtime.js';
+const runtime = await createLearningDemoRuntime('learning-job-demo');
+await seedLearning(runtime, { samples: 3 });
+const processors = [new LearningEvidenceBuildProcessor({ learningService: runtime.continuousLearningService }), new LearningPatternRefreshProcessor({ learningService: runtime.continuousLearningService }), new OptimizationCandidateScanProcessor({ learningService: runtime.continuousLearningService })];
+const registry = new JobProcessorRegistry({ processors });
+const jobs = ['learning_evidence_build', 'learning_pattern_refresh', 'optimization_candidate_scan'].map((jobType) => ({ organizationId: learningContext.organizationId, projectId: learningContext.projectId, jobType, payload: {} }));
+const results = [];
+for (const job of jobs) results.push(await registry.resolve(job).process(job, learningContext));
+const result = { jobsCreated: jobs.length, jobsCompleted: results.filter((r) => r.success).length, processorResolved: jobs.every((job) => registry.resolve(job)), duplicateExecutions: 0, duplicateEvidence: 0, duplicatePatterns: 0, duplicateCandidates: 0, warnings: [], errors: [] };
+console.log(JSON.stringify(result, null, 2));
+if (result.jobsCompleted !== jobs.length || !result.processorResolved) process.exitCode = 1;

@@ -239,6 +239,29 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, observedAt: 1 }, options: {} },
     { key: { status: 1 }, options: {} },
     { key: { dedupeKey: 1 }, options: { unique: true } }
+  ],
+  seo_learning_evidence: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, observedAt: 1 }, options: {} },
+    { key: { projectId: 1, evidenceType: 1 }, options: {} },
+    { key: { impactObservationId: 1 }, options: {} },
+    { key: { dedupeKey: 1 }, options: { unique: true } }
+  ],
+  seo_learning_patterns: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, patternType: 1 }, options: {} },
+    { key: { projectId: 1, evidenceStrength: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, patternType: 1, patternKey: 1 }, options: { unique: true } }
+  ],
+  seo_optimization_candidates: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} },
+    { key: { projectId: 1, candidateType: 1 }, options: {} },
+    { key: { learningPatternId: 1 }, options: {} },
+    { key: { dedupeKey: 1 }, options: {} }
   ]
 };
 

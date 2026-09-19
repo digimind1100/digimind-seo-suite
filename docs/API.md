@@ -186,6 +186,18 @@ SEO Change & Impact:
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/impact/observations/:observationId`
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/impact/evaluate` requires `update_project`
 
+Continuous Learning:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/learning/summary`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/learning/patterns`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/learning/patterns/:patternId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/learning/build` requires `update_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/accept` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/dismiss` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/optimization-candidates/:candidateId/convert-to-task` requires `update_project`
+
 Approvals:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
@@ -222,6 +234,8 @@ Content SEO endpoints derive organization and project scope from tenant context.
 Search performance endpoints derive organization and project scope from tenant context. Sync uses the local provider registry and deterministic mock provider in this foundation. Read endpoints support bounded `limit` and date/period filters such as `period`, `dateFrom`, `dateTo`, `country`, `device`, `searchEngine`, `query`, `pageUrl`, `keywordId`, `projectPageId`, `signalType`, and `status`. Responses expose normalized search metrics and do not expose provider credentials or raw vendor payloads.
 
 SEO change and impact endpoints derive organization and project scope from tenant context. List endpoints are bounded and support filters such as `dateFrom`, `dateTo`, `status`, `changeType`, `changeSetId`, `changeId`, `affectedEntityType`, and `affectedEntityId`. Impact endpoints return evidence references and normalized comparisons only; they do not dump raw performance rows and do not claim causality.
+
+Continuous learning endpoints are project-scoped and bounded. Learning build derives evidence from existing project impact observations, refreshes deterministic patterns, and creates review candidates where eligible. Candidate endpoints preserve human control; converting a candidate creates a task through `TaskService` and does not approve or execute work.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

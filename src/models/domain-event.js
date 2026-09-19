@@ -22,7 +22,10 @@ export const DOMAIN_EVENT_TYPES = [
   'seo_change_applied',
   'seo_change_reverted',
   'impact_observation_completed',
-  'impact_observation_failed'
+  'impact_observation_failed',
+  'learning_pattern_established',
+  'learning_pattern_conflicted',
+  'optimization_candidate_created'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {

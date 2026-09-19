@@ -601,3 +601,28 @@ Introduce deterministic traceability from SEO work to recorded changes, baseline
 Observed post-change performance movement does not establish that the SEO change caused the movement. This milestone records evidence, temporal association, and overlap context only; `causalAttribution` remains `not_established`.
 
 This milestone remains Started until implementation validation is accepted externally.
+
+---
+
+## Milestone - Continuous Learning & Optimization Foundation
+
+Status: Started
+
+### Objective
+
+Introduce deterministic project-specific learning from historical SEO evidence without AI, causal inference, automatic optimization, or cross-customer aggregation.
+
+### Current Focus
+
+- SeoLearningEvidence, SeoLearningPattern, and SeoOptimizationCandidate models
+- LearningEvidenceService for traceable evidence from impact observations
+- LearningPatternService for deterministic grouping, direction distributions, contradictory evidence, evidence strength, and freshness
+- OptimizationCandidateService for human-review candidates and TaskService conversion
+- LearningContext, ProjectLearningSummary, pattern detail, and optimization history read models
+- CSV, mock/in-memory, MongoDB storage, API endpoints, analytics summary integration, job processors, docs, demos, and tests
+
+### Notes
+
+Learning patterns summarize historical observational evidence. They do not establish that an SEO action caused an observed performance outcome. Evidence strength is not causal confidence, and candidates never approve or execute SEO work automatically.
+
+This milestone remains Started until external validation accepts it.

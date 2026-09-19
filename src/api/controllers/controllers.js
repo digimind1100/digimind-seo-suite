@@ -18,7 +18,9 @@ import {
   serializeSeoChangeSet,
   serializeSeoCompetitor,
   serializeSeoImpactObservation,
+  serializeSeoLearningPattern,
   serializeSeoKeyword,
+  serializeSeoOptimizationCandidate,
   serializeMembership,
   serializeOrganization,
   serializeProject,
@@ -618,6 +620,60 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 202, successResponse({ observation: serializeSeoImpactObservation(result.observation) }, req));
     },
 
+    async getLearningSummary(req, res) {
+      const result = await services.continuousLearningService.getProjectLearningSummary(req.tenantContext, learningFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listLearningPatterns(req, res) {
+      const items = await services.continuousLearningService.patternService.listPatterns(req.tenantContext, learningFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoLearningPattern), req, { count: items.length }));
+    },
+
+    async getLearningPattern(req, res) {
+      try {
+        const detail = await services.continuousLearningService.patternService.getPatternDetail(req.params.patternId, req.tenantContext);
+        sendJson(res, 200, successResponse({ pattern: serializeSeoLearningPattern(detail.pattern), evidence: detail.evidence }, req));
+      } catch {
+        throw notFound('Learning pattern not found.');
+      }
+    },
+
+    async listOptimizationCandidates(req, res) {
+      const items = await services.continuousLearningService.candidateService.listCandidates(req.tenantContext, learningFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoOptimizationCandidate), req, { count: items.length }));
+    },
+
+    async getOptimizationCandidate(req, res) {
+      try {
+        const candidate = await services.continuousLearningService.candidateService.getCandidate(req.params.candidateId, req.tenantContext);
+        sendJson(res, 200, successResponse({ candidate: serializeSeoOptimizationCandidate(candidate) }, req));
+      } catch {
+        throw notFound('Optimization candidate not found.');
+      }
+    },
+
+    async acceptOptimizationCandidate(req, res) {
+      const result = await services.continuousLearningService.candidateService.acceptCandidate(req.params.candidateId, req.tenantContext);
+      sendJson(res, 200, successResponse({ candidate: serializeSeoOptimizationCandidate(result.candidate) }, req));
+    },
+
+    async dismissOptimizationCandidate(req, res) {
+      const result = await services.continuousLearningService.candidateService.dismissCandidate(req.params.candidateId, req.tenantContext);
+      sendJson(res, 200, successResponse({ candidate: serializeSeoOptimizationCandidate(result.candidate) }, req));
+    },
+
+    async convertOptimizationCandidateToTask(req, res) {
+      const result = await services.continuousLearningService.candidateService.convertCandidateToTask(req.params.candidateId, req.tenantContext);
+      sendJson(res, 200, successResponse({ candidate: serializeSeoOptimizationCandidate(result.candidate), task: serializeTask(result.task), duplicateTask: result.duplicateTask }, req));
+    },
+
+    async buildLearning(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.continuousLearningService.build(req.tenantContext, safeBody(req.body, ['limit']));
+      sendJson(res, 202, successResponse({ evidenceCreated: result.evidence.length, patternsCreated: result.patterns.length, candidatesCreated: result.candidates.length }, req));
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -767,6 +823,15 @@ function seoImpactFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['dateFrom', 'dateTo', 'status', 'changeType', 'changeSetId', 'changeId', 'affectedEntityType', 'affectedEntityId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function learningFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['dateFrom', 'dateTo', 'status', 'patternType', 'evidenceStrength', 'candidateType', 'subjectType', 'subjectId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

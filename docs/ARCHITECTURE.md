@@ -583,3 +583,19 @@ The SEO Change & Impact Tracking layer records what changed, where it changed, w
 `SeoImpactTrackingService` selects explicit baseline evidence before a change, calculates deterministic observation windows, compares existing before/after evidence, detects overlapping changes on the same entity, and persists `SeoImpactObservation` records. It does not crawl pages, sync performance providers, run AI analysis, publish content, roll back changes, or infer causality.
 
 Observed post-change performance movement does not establish that the SEO change caused the movement. Impact observations preserve temporal association and supporting evidence only; `causalAttribution` remains `not_established`.
+
+## Continuous Learning & Optimization Layer
+
+SeoImpactObservation
+-> SeoLearningEvidence
+-> SeoLearningPattern
+-> SeoOptimizationCandidate
+-> Human Review
+-> TaskService
+-> Future Change / Impact / Evidence
+
+The Continuous Learning layer summarizes repeated historical observations inside one project. It does not create a global learning model, share evidence across customers, or modify planner/strategy behavior automatically.
+
+`LearningEvidenceService` builds traceable evidence from existing impact observations. `LearningPatternService` groups compatible evidence into project-scoped patterns with deterministic evidence strength and freshness. `OptimizationCandidateService` turns eligible evidence-backed patterns into human-review candidates that may later be accepted, dismissed, or converted to existing tasks.
+
+Learning patterns summarize historical observational evidence. They do not establish that an SEO action caused an observed performance outcome. Evidence strength is not causal confidence, and the system never emits fake confidence percentages or automatic SEO actions.

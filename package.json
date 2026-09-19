@@ -118,6 +118,17 @@
     "demo:impact-tenant-security": "node src/services/impact-tenant-security-demo.js",
     "demo:impact-storage-parity": "node src/services/impact-storage-parity-demo.js",
     "demo:impact-job": "node src/services/impact-job-demo.js",
+    "demo:learning-evidence": "node src/services/learning-evidence-demo.js",
+    "demo:learning-patterns": "node src/services/learning-patterns-demo.js",
+    "demo:learning-conflicts": "node src/services/learning-conflicts-demo.js",
+    "demo:learning-strength": "node src/services/learning-strength-demo.js",
+    "demo:optimization-candidates": "node src/services/optimization-candidates-demo.js",
+    "demo:optimization-task": "node src/services/optimization-task-demo.js",
+    "demo:learning-feedback-loop": "node src/services/learning-feedback-loop-demo.js",
+    "demo:learning-freshness": "node src/services/learning-freshness-demo.js",
+    "demo:learning-tenant-security": "node src/services/learning-tenant-security-demo.js",
+    "demo:learning-storage-parity": "node src/services/learning-storage-parity-demo.js",
+    "demo:learning-job": "node src/services/learning-job-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

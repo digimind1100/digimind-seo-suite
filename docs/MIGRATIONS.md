@@ -94,6 +94,12 @@ The SEO Change & Impact foundation adds Mongo index metadata for `seo_changes`, 
 
 Future imports should preserve application IDs, organization/project scope, provenance fields, affected-entity references, reversal links, explicit baseline and observation windows, evidence references, dedupe keys, lifecycle statuses, overlapping change IDs, and `causalAttribution: not_established`. Dry-runs should report cross-project references, duplicate observations, invalid transitions, unsupported change types, and invalid numeric comparison data before writes.
 
+## Continuous Learning Collections
+
+The Continuous Learning foundation adds Mongo index metadata for `seo_learning_evidence`, `seo_learning_patterns`, and `seo_optimization_candidates`. The initial foundation creates collection/index readiness only. It does not rewrite impact observations, search performance records, technical issues, content opportunities, tasks, projects, pages, or keywords.
+
+Future imports should preserve application IDs, organization/project scope, source references, dedupe keys, evidence completeness, freshness, direction distributions, contradictory evidence, candidate lifecycle state, task links, and the non-causal `not_established` boundary. Dry-runs should report cross-project references, duplicate evidence, duplicate patterns, duplicate candidates, invalid strengths, invalid transitions, and fake confidence fields before writes.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

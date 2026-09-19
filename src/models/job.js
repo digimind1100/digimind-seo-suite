@@ -22,7 +22,10 @@ export const JOB_TYPES = [
   'technical_crawl_run',
   'search_performance_sync',
   'impact_observation_prepare',
-  'impact_observation_evaluate'
+  'impact_observation_evaluate',
+  'learning_evidence_build',
+  'learning_pattern_refresh',
+  'optimization_candidate_scan'
 ];
 
 export function createJobModel(input = {}, { now = new Date().toISOString() } = {}) {
