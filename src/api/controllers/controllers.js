@@ -14,7 +14,10 @@ import {
   serializeReportSnapshot,
   serializeSearchMarket,
   serializeSearchPerformanceSignal,
+  serializeSeoChange,
+  serializeSeoChangeSet,
   serializeSeoCompetitor,
+  serializeSeoImpactObservation,
   serializeSeoKeyword,
   serializeMembership,
   serializeOrganization,
@@ -556,6 +559,65 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse({ signal: serializeSearchPerformanceSignal(result.signal), task: serializeTask(result.task), duplicateTask: result.duplicateTask }, req));
     },
 
+    async listSeoChanges(req, res) {
+      const items = await services.seoImpactService.listChanges(req.tenantContext, seoImpactFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoChange), req, { count: items.length }));
+    },
+
+    async getSeoChange(req, res) {
+      try {
+        const change = await services.seoImpactService.getChange(req.params.changeId, req.tenantContext);
+        sendJson(res, 200, successResponse({ change: serializeSeoChange(change) }, req));
+      } catch {
+        throw notFound('SEO change not found.');
+      }
+    },
+
+    async createSeoChange(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['changeType']);
+      const result = await services.seoImpactService.recordChange(safeBody(req.body, ['id', 'changeSetId', 'changeType', 'title', 'description', 'status', 'appliedAt', 'recordedAt', 'initiatedBy', 'performedBy', 'sourceType', 'sourceId', 'taskId', 'approvalId', 'executionRecordId', 'operationalRunId', 'jobId', 'affectedEntities', 'revertedChangeId', 'metadata']), req.tenantContext);
+      sendJson(res, 201, successResponse({ change: serializeSeoChange(result.change) }, req));
+    },
+
+    async createSeoChangeSet(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['title']);
+      const result = await services.seoImpactService.createChangeSet(safeBody(req.body, ['id', 'title', 'description', 'sourceType', 'sourceId', 'taskId', 'operationalRunId', 'status', 'appliedAt', 'metadata']), req.tenantContext);
+      sendJson(res, 201, successResponse({ changeSet: serializeSeoChangeSet(result.changeSet) }, req));
+    },
+
+    async getSeoChangeTimeline(req, res) {
+      const result = await services.seoImpactService.getTimeline(req.tenantContext, seoImpactFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async getImpactSummary(req, res) {
+      const result = await services.seoImpactService.getProjectImpactSummary(req.tenantContext, seoImpactFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listImpactObservations(req, res) {
+      const items = await services.seoImpactService.listObservations(req.tenantContext, seoImpactFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeSeoImpactObservation), req, { count: items.length }));
+    },
+
+    async getImpactObservation(req, res) {
+      try {
+        const observation = await services.seoImpactService.getObservation(req.params.observationId, req.tenantContext);
+        sendJson(res, 200, successResponse({ observation: serializeSeoImpactObservation(observation) }, req));
+      } catch {
+        throw notFound('Impact observation not found.');
+      }
+    },
+
+    async evaluateImpact(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['changeId']);
+      const result = await services.seoImpactService.evaluateImpact(req.body.changeId, req.tenantContext, safeBody(req.body, ['affectedEntityType', 'affectedEntityId', 'baselineStart', 'baselineEnd', 'observationStart', 'observationEnd', 'providerDelayDays']));
+      sendJson(res, 202, successResponse({ observation: serializeSeoImpactObservation(result.observation) }, req));
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -696,6 +758,15 @@ function searchPerformanceFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['period', 'dateFrom', 'dateTo', 'status', 'signalType', 'keywordId', 'projectPageId', 'contentItemId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function seoImpactFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['dateFrom', 'dateTo', 'status', 'changeType', 'changeSetId', 'changeId', 'affectedEntityType', 'affectedEntityId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

@@ -1,0 +1,1 @@
+id,organizationId,projectId,changeId,changeSetId,affectedEntityType,affectedEntityId,baselineWindow,observationWindow,beforeEvidence,afterEvidence,comparison,impactDirection,evidenceStatus,evidenceCompleteness,temporalAssociation,overlappingChangeIds,overlappingChangeCount,causalAttribution,status,observedAt,completedAt,metadata,dedupeKey,createdAt,updatedAt

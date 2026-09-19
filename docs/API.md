@@ -174,6 +174,18 @@ Search Performance:
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/dismiss` requires `update_project`
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/convert-to-task` requires `update_project`
 
+SEO Change & Impact:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/changes`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/changes/:changeId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/changes` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/change-sets` requires `update_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/change-timeline`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/impact/summary`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/impact/observations`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/impact/observations/:observationId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/impact/evaluate` requires `update_project`
+
 Approvals:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
@@ -208,6 +220,8 @@ SEO intelligence endpoints derive organization and project scope from tenant con
 Content SEO endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields. List endpoints support bounded `limit` and `offset` plus content/opportunity filters such as `status`, `contentType`, `projectPageId`, `primaryKeywordId`, `searchIntent`, `opportunityType`, `keywordId`, and `contentItemId`.
 
 Search performance endpoints derive organization and project scope from tenant context. Sync uses the local provider registry and deterministic mock provider in this foundation. Read endpoints support bounded `limit` and date/period filters such as `period`, `dateFrom`, `dateTo`, `country`, `device`, `searchEngine`, `query`, `pageUrl`, `keywordId`, `projectPageId`, `signalType`, and `status`. Responses expose normalized search metrics and do not expose provider credentials or raw vendor payloads.
+
+SEO change and impact endpoints derive organization and project scope from tenant context. List endpoints are bounded and support filters such as `dateFrom`, `dateTo`, `status`, `changeType`, `changeSetId`, `changeId`, `affectedEntityType`, and `affectedEntityId`. Impact endpoints return evidence references and normalized comparisons only; they do not dump raw performance rows and do not claim causality.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

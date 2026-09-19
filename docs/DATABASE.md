@@ -44,6 +44,9 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `performance_sync_runs`
 - `search_performance_records`
 - `search_performance_signals`
+- `seo_changes`
+- `seo_change_sets`
+- `seo_impact_observations`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -82,6 +85,9 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `performance_sync_runs`: unique `id`, `organizationId + projectId`, `projectId + startedAt`, `sourceId + startedAt`
 - `search_performance_records`: unique `id`, `organizationId + projectId + date`, `projectId + normalizedQuery + date`, `projectId + normalizedPageUrl + date`, `projectId + syncRunId`, unique `observationKey`
 - `search_performance_signals`: unique `id`, `projectId + signalType + status`, `keywordId`, `projectPageId`
+- `seo_changes`: unique `id`, `organizationId + projectId`, `projectId + appliedAt`, `projectId + changeType + appliedAt`, `changeSetId`, affected entity lookup
+- `seo_change_sets`: unique `id`, `organizationId + projectId`, `projectId + appliedAt`
+- `seo_impact_observations`: unique `id`, `organizationId + projectId`, `changeId`, `changeSetId`, affected entity lookup, `projectId + observedAt`, `status`, unique `dedupeKey`
 
 ## Connection Management
 
@@ -140,6 +146,8 @@ SEO intelligence records preserve normalized keyword, URL, domain, SERP result, 
 Content SEO records preserve content inventory, analysis snapshots, opportunities, and content briefs as plain JavaScript values. Content analysis snapshots are append-only. Content opportunities dedupe repeated open findings for the same project/entity/type/evidence context. Content briefs store structured planning data only and do not store generated article prose.
 
 Search performance records preserve normalized organic search observations as plain JavaScript values. Provider sources and sync runs track ingestion provenance, while records store canonical query/page/date/dimension observations with idempotent `observationKey` dedupe. Metrics are stored as finite numbers only; CTR is recalculated from clicks and impressions. Signals dedupe repeated open findings and can be accepted, dismissed, resolved, or converted into existing tasks.
+
+SEO impact records preserve change traceability and observation evidence as plain JavaScript values. `seo_changes` and `seo_change_sets` store provenance and affected-entity references. `seo_impact_observations` store baseline/observation windows, evidence references, comparisons, overlapping change IDs, temporal association, and `causalAttribution: not_established`. They do not store raw crawl bodies, raw provider payloads, secrets, or subjective impact scores.
 
 ## Schema Version
 

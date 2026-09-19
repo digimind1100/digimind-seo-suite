@@ -82,6 +82,15 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/accept', auth, tenant, can('update_project'), controllers.acceptSearchPerformanceSignal);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/dismiss', auth, tenant, can('update_project'), controllers.dismissSearchPerformanceSignal);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/search-performance/signals/:signalId/convert-to-task', auth, tenant, can('update_project'), controllers.convertSearchPerformanceSignalToTask);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/changes', auth, tenant, can('view_project'), controllers.listSeoChanges);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/changes/:changeId', auth, tenant, can('view_project'), controllers.getSeoChange);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/changes', auth, tenant, can('update_project'), controllers.createSeoChange);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/change-sets', auth, tenant, can('update_project'), controllers.createSeoChangeSet);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/change-timeline', auth, tenant, can('view_project'), controllers.getSeoChangeTimeline);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/impact/summary', auth, tenant, can('view_project'), controllers.getImpactSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/impact/observations', auth, tenant, can('view_project'), controllers.listImpactObservations);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/impact/observations/:observationId', auth, tenant, can('view_project'), controllers.getImpactObservation);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/impact/evaluate', auth, tenant, can('update_project'), controllers.evaluateImpact);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);

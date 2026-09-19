@@ -88,6 +88,12 @@ The Search Performance foundation adds Mongo index metadata for `search_performa
 
 Future CSV-to-Mongo imports should preserve application IDs, organization/project scope, source provenance, sync-run lifecycle, canonical observation keys, normalized query/page fields, finite metric values, query/page/keyword/content relationships, open-signal dedupe behavior, and timestamps. Dry-runs should report duplicate observations, cross-project links, invalid metric values, unsupported statuses, and conflicts before writes.
 
+## SEO Change & Impact Collections
+
+The SEO Change & Impact foundation adds Mongo index metadata for `seo_changes`, `seo_change_sets`, and `seo_impact_observations`. The initial foundation creates collection/index readiness only. It does not rewrite tasks, approvals, executions, project pages, content items, technical snapshots, SERP snapshots, or search performance records.
+
+Future imports should preserve application IDs, organization/project scope, provenance fields, affected-entity references, reversal links, explicit baseline and observation windows, evidence references, dedupe keys, lifecycle statuses, overlapping change IDs, and `causalAttribution: not_established`. Dry-runs should report cross-project references, duplicate observations, invalid transitions, unsupported change types, and invalid numeric comparison data before writes.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

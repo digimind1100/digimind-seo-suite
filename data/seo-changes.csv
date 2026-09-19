@@ -1,0 +1,1 @@
+id,organizationId,projectId,changeSetId,changeType,title,description,status,appliedAt,recordedAt,initiatedBy,performedBy,sourceType,sourceId,taskId,approvalId,executionRecordId,operationalRunId,jobId,affectedEntities,revertedChangeId,revertedByChangeId,metadata,createdAt,updatedAt

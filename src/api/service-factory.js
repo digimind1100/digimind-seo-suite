@@ -45,6 +45,7 @@ import {
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
 import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
+import { SeoChangeRepository, SeoChangeSetRepository, SeoImpactObservationRepository } from '../data/seo-impact-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
@@ -53,6 +54,7 @@ import { SeoIntelligenceService } from '../services/seo-intelligence-service.js'
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
 import { ContentInventoryService } from '../services/content-seo-service.js';
 import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
+import { SeoImpactTrackingService } from '../services/seo-impact-service.js';
 import { MockSearchPerformanceProvider } from '../search-performance/mock-search-performance-provider.js';
 import { SearchPerformanceProviderRegistry } from '../search-performance/search-performance-provider-registry.js';
 import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
@@ -92,6 +94,9 @@ export function createApiServices({ repositories = {} } = {}) {
   const performanceSyncRunRepository = repositories.performanceSyncRunRepository || new PerformanceSyncRunRepository();
   const searchPerformanceRecordRepository = repositories.searchPerformanceRecordRepository || new SearchPerformanceRecordRepository();
   const searchPerformanceSignalRepository = repositories.searchPerformanceSignalRepository || new SearchPerformanceSignalRepository();
+  const seoChangeRepository = repositories.seoChangeRepository || new SeoChangeRepository();
+  const seoChangeSetRepository = repositories.seoChangeSetRepository || new SeoChangeSetRepository();
+  const seoImpactObservationRepository = repositories.seoImpactObservationRepository || new SeoImpactObservationRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -138,7 +143,10 @@ export function createApiServices({ repositories = {} } = {}) {
       searchPerformanceSources: searchPerformanceSourceRepository,
       performanceSyncRuns: performanceSyncRunRepository,
       searchPerformanceRecords: searchPerformanceRecordRepository,
-      searchPerformanceSignals: searchPerformanceSignalRepository
+      searchPerformanceSignals: searchPerformanceSignalRepository,
+      seoChanges: seoChangeRepository,
+      seoChangeSets: seoChangeSetRepository,
+      seoImpactObservations: seoImpactObservationRepository
     }
   });
   const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
@@ -219,6 +227,24 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     taskService
   });
+  const seoImpactService = new SeoImpactTrackingService({
+    repositories: {
+      changeRepository: seoChangeRepository,
+      changeSetRepository: seoChangeSetRepository,
+      observationRepository: seoImpactObservationRepository,
+      pageRepository: projectPageRepository,
+      contentItemRepository,
+      keywordRepository: seoKeywordRepository,
+      technicalIssueRepository: technicalSeoIssueRepository,
+      technicalSnapshotRepository: technicalPageSnapshotRepository,
+      contentAnalysisRepository: contentAnalysisSnapshotRepository,
+      performanceRecordRepository: searchPerformanceRecordRepository,
+      serpSnapshotRepository
+    },
+    auditService,
+    domainEventService,
+    taskService
+  });
 
   return {
     repositories: {
@@ -255,7 +281,10 @@ export function createApiServices({ repositories = {} } = {}) {
       searchPerformanceSourceRepository,
       performanceSyncRunRepository,
       searchPerformanceRecordRepository,
-      searchPerformanceSignalRepository
+      searchPerformanceSignalRepository,
+      seoChangeRepository,
+      seoChangeSetRepository,
+      seoImpactObservationRepository
     },
     auditService,
     activityHistoryService,
@@ -269,6 +298,7 @@ export function createApiServices({ repositories = {} } = {}) {
     technicalSeoService,
     contentInventoryService,
     searchPerformanceService,
+    seoImpactService,
     accessControlService,
     organizationService,
     userService,

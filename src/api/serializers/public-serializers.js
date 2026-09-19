@@ -291,3 +291,18 @@ export function serializePerformanceSyncRun(run) {
   if (!run) return null;
   return { id: run.id, organizationId: run.organizationId, projectId: run.projectId, sourceId: run.sourceId, periodStart: run.periodStart, periodEnd: run.periodEnd, status: run.status, requestedDimensions: run.requestedDimensions || [], recordCount: run.recordCount, provider: run.provider, startedAt: run.startedAt, completedAt: run.completedAt || undefined, partial: run.partial, truncated: run.truncated, errorSummary: run.errorSummary || undefined, metadata: run.metadata || {}, createdAt: run.createdAt, updatedAt: run.updatedAt };
 }
+
+export function serializeSeoChange(change) {
+  if (!change) return null;
+  return { id: change.id, organizationId: change.organizationId, projectId: change.projectId, changeSetId: change.changeSetId || undefined, changeType: change.changeType, title: change.title, description: change.description, status: change.status, appliedAt: change.appliedAt || undefined, recordedAt: change.recordedAt, initiatedBy: change.initiatedBy || undefined, performedBy: change.performedBy || undefined, sourceType: change.sourceType, sourceId: change.sourceId || undefined, taskId: change.taskId || undefined, approvalId: change.approvalId || undefined, executionRecordId: change.executionRecordId || undefined, operationalRunId: change.operationalRunId || undefined, jobId: change.jobId || undefined, affectedEntities: change.affectedEntities || [], revertedChangeId: change.revertedChangeId || undefined, revertedByChangeId: change.revertedByChangeId || undefined, metadata: change.metadata || {}, createdAt: change.createdAt, updatedAt: change.updatedAt };
+}
+
+export function serializeSeoChangeSet(changeSet) {
+  if (!changeSet) return null;
+  return { id: changeSet.id, organizationId: changeSet.organizationId, projectId: changeSet.projectId, title: changeSet.title, description: changeSet.description, sourceType: changeSet.sourceType, sourceId: changeSet.sourceId || undefined, taskId: changeSet.taskId || undefined, operationalRunId: changeSet.operationalRunId || undefined, status: changeSet.status, appliedAt: changeSet.appliedAt || undefined, metadata: changeSet.metadata || {}, createdAt: changeSet.createdAt, updatedAt: changeSet.updatedAt };
+}
+
+export function serializeSeoImpactObservation(observation) {
+  if (!observation) return null;
+  return { id: observation.id, organizationId: observation.organizationId, projectId: observation.projectId, changeId: observation.changeId, changeSetId: observation.changeSetId || undefined, affectedEntityType: observation.affectedEntityType, affectedEntityId: observation.affectedEntityId, baselineWindow: observation.baselineWindow || {}, observationWindow: observation.observationWindow || {}, beforeEvidence: observation.beforeEvidence || {}, afterEvidence: observation.afterEvidence || {}, comparison: observation.comparison || {}, impactDirection: observation.impactDirection, evidenceStatus: observation.evidenceStatus, evidenceCompleteness: observation.evidenceCompleteness || {}, temporalAssociation: observation.temporalAssociation, overlappingChangeIds: observation.overlappingChangeIds || [], overlappingChangeCount: observation.overlappingChangeCount, causalAttribution: observation.causalAttribution, status: observation.status, observedAt: observation.observedAt || undefined, completedAt: observation.completedAt || undefined, metadata: observation.metadata || {}, createdAt: observation.createdAt, updatedAt: observation.updatedAt };
+}

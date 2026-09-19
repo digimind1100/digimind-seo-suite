@@ -216,6 +216,29 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, signalType: 1, status: 1 }, options: {} },
     { key: { keywordId: 1 }, options: {} },
     { key: { projectPageId: 1 }, options: {} }
+  ],
+  seo_changes: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, appliedAt: 1 }, options: {} },
+    { key: { projectId: 1, changeType: 1, appliedAt: 1 }, options: {} },
+    { key: { changeSetId: 1 }, options: {} },
+    { key: { 'affectedEntities.entityType': 1, 'affectedEntities.entityId': 1 }, options: {} }
+  ],
+  seo_change_sets: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, appliedAt: 1 }, options: {} }
+  ],
+  seo_impact_observations: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { changeId: 1 }, options: {} },
+    { key: { changeSetId: 1 }, options: {} },
+    { key: { affectedEntityType: 1, affectedEntityId: 1 }, options: {} },
+    { key: { projectId: 1, observedAt: 1 }, options: {} },
+    { key: { status: 1 }, options: {} },
+    { key: { dedupeKey: 1 }, options: { unique: true } }
   ]
 };
 

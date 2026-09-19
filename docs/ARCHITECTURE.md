@@ -567,3 +567,19 @@ The Search Performance Intelligence layer stores provider-neutral organic search
 `SearchPerformanceIngestionService` owns source configuration, provider sync runs, record normalization, idempotent observation storage, audit events, domain events, and deterministic signal detection. Providers implement a small contract and are registered through `SearchPerformanceProviderRegistry`; the default provider is a deterministic mock adapter.
 
 Analytics remain read-oriented. `SearchPerformanceAnalyticsService` aggregates project, query, and page performance with bounded result sets, zero-safe comparison math, freshness/completeness metadata, and tenant-scoped filters. Signal conversion reuses `TaskService`, preserving the existing task, approval, audit, job, API, and storage architecture.
+
+## SEO Change & Impact Tracking Layer
+
+Task / Worker / Human Operation
+-> SeoChangeSet / SeoChange
+-> Baseline Evidence
+-> Observation Window
+-> Existing Evidence Sources
+-> SeoImpactObservation
+-> Timeline / Analytics
+
+The SEO Change & Impact Tracking layer records what changed, where it changed, when it changed, and which task, approval, execution, run, job, actor, and affected SEO entities are related. It reuses existing search performance, technical SEO, content analysis, SERP, task, audit, job, API, and storage foundations.
+
+`SeoImpactTrackingService` selects explicit baseline evidence before a change, calculates deterministic observation windows, compares existing before/after evidence, detects overlapping changes on the same entity, and persists `SeoImpactObservation` records. It does not crawl pages, sync performance providers, run AI analysis, publish content, roll back changes, or infer causality.
+
+Observed post-change performance movement does not establish that the SEO change caused the movement. Impact observations preserve temporal association and supporting evidence only; `causalAttribution` remains `not_established`.

@@ -25,6 +25,7 @@ export class AnalyticsAggregationService {
     const technicalSeo = await this.getTechnicalSeoSummary(context, scope);
     const contentSeo = await this.getContentSeoSummary(context, scope);
     const searchPerformance = await this.getSearchPerformanceSummary(context, scope);
+    const seoImpact = await this.getSeoImpactSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -42,6 +43,7 @@ export class AnalyticsAggregationService {
       technicalSeo,
       contentSeo,
       searchPerformance,
+      seoImpact,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -372,6 +374,24 @@ export class AnalyticsAggregationService {
       pageCount: new Set(records.map((record) => record.normalizedPageUrl).filter(Boolean)).size,
       untrackedQueries: 0,
       performanceSignals: signals.filter((signal) => ['new', 'reviewing', 'accepted'].includes(signal.status)).length
+    };
+  }
+
+  async getSeoImpactSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [changes, observations] = await Promise.all([
+      this.list('seoChanges', scope, 'createdAt'),
+      this.list('seoImpactObservations', scope, 'createdAt')
+    ]);
+    return {
+      changesRecorded: changes.length,
+      changesByType: countBy(changes, 'changeType'),
+      impactObservationsCompleted: observations.filter((item) => ['completed', 'completed_with_partial_evidence'].includes(item.status)).length,
+      observationsWaitingForEvidence: observations.filter((item) => item.status === 'waiting_for_data').length,
+      impactDirectionCounts: countBy(observations, 'impactDirection'),
+      overlappingChangeObservations: observations.filter((item) => Number(item.overlappingChangeCount || 0) > 0).length,
+      recentChanges: changes.slice(0, 10),
+      recentImpactObservations: observations.slice(0, 10)
     };
   }
 

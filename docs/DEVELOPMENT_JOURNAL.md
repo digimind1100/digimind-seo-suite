@@ -575,3 +575,29 @@ Introduce a provider-neutral search performance monitoring layer for clicks, imp
 This foundation intentionally avoids Google Search Console coupling, OAuth, live network requests, scraping, browser automation, AI-generated recommendations, and causal attribution claims. Search data enters through provider contracts, and the deterministic mock provider is the default validation adapter.
 
 This milestone remains Started until production provider choices, credential handling, and UI/reporting surfaces are reviewed beyond the current deterministic validation pass.
+
+---
+
+## Milestone - SEO Change & Impact Tracking Foundation
+
+Status: Started
+
+### Objective
+
+Introduce deterministic traceability from SEO work to recorded changes, baseline evidence, observation windows, before/after comparison, overlapping change detection, impact observations, timeline read models, analytics summaries, API endpoints, storage parity, jobs, audit events, and domain events.
+
+### Current Focus
+
+- SeoChange, SeoChangeSet, and SeoImpactObservation models
+- Controlled change taxonomy, provenance fields, lifecycle transitions, reversal relationships, and affected-entity references
+- BaselineSelectionService, ObservationWindowService, PerformanceComparisonService, SeoStateComparisonService, OverlappingChangeDetectionService, and SeoChangeTimelineService
+- Reuse of SearchPerformanceRecord, TechnicalPageSnapshot, ContentAnalysisSnapshot, and SerpSnapshot evidence
+- No duplicate crawling, performance sync, AI analysis, automatic rollback, or causal inference
+- CSV, mock/in-memory, and MongoDB repository foundations
+- API endpoints, analytics summary integration, job processor support, docs, demos, and automated tests
+
+### Notes
+
+Observed post-change performance movement does not establish that the SEO change caused the movement. This milestone records evidence, temporal association, and overlap context only; `causalAttribution` remains `not_established`.
+
+This milestone remains Started until implementation validation is accepted externally.

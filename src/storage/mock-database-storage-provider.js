@@ -2,6 +2,7 @@ import { StorageProvider } from './storage-provider.js';
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
+import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
 
 class MemoryRepository {
   constructor() { this.records = new Map(); }
@@ -145,6 +146,37 @@ class MemoryContentBriefRepository extends MemoryRepository {
   async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
 }
 
+class MemorySeoChangeRepository extends MemoryRepository {
+  async create(input) { return super.create(createSeoChange(input)); }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listForEntity({ organizationId, projectId, entityType, entityId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).filter((item) => item.affectedEntities.some((entity) => entity.entityType === entityType && entity.entityId === entityId)).slice(0, limit); }
+  async listForChangeSet(changeSetId, filters = {}) { return (await this.list({ ...filters, changeSetId })).slice(0, filters.limit || 100); }
+  async listWithinTimeRange(filters = {}) { return (await this.list({ organizationId: filters.organizationId, projectId: filters.projectId, changeType: filters.changeType, status: filters.status })).filter((item) => (!filters.dateFrom || (item.appliedAt || item.recordedAt) >= filters.dateFrom) && (!filters.dateTo || (item.appliedAt || item.recordedAt) <= filters.dateTo)).slice(0, filters.limit || 100); }
+  async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionChange(current.status, status)) throw new Error(`Invalid SEO change transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+  async linkRevertedBy(id, revertedByChangeId) { return this.update(id, { revertedByChangeId, updatedAt: new Date().toISOString() }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
+class MemorySeoChangeSetRepository extends MemoryRepository {
+  async create(input) { return super.create(createSeoChangeSet(input)); }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listWithinTimeRange(filters = {}) { return (await this.list({ organizationId: filters.organizationId, projectId: filters.projectId, status: filters.status })).filter((item) => (!filters.dateFrom || (item.appliedAt || item.createdAt) >= filters.dateFrom) && (!filters.dateTo || (item.appliedAt || item.createdAt) <= filters.dateTo)).slice(0, filters.limit || 100); }
+  async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionChange(current.status, status)) throw new Error(`Invalid SEO change set transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
+class MemorySeoImpactObservationRepository extends MemoryRepository {
+  async create(input) { const observation = createSeoImpactObservation(input); const existing = [...this.records.values()].find((item) => item.dedupeKey === observation.dedupeKey); if (existing) return structuredClone(existing); return super.create(observation); }
+  async findEquivalent(input = {}) { const observation = createSeoImpactObservation(input); return [...this.records.values()].find((item) => item.dedupeKey === observation.dedupeKey) || null; }
+  async listForProject({ organizationId, projectId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId })).slice(0, limit); }
+  async listForChange(changeId, filters = {}) { return (await this.list({ ...filters, changeId })).slice(0, filters.limit || 100); }
+  async listForEntity({ organizationId, projectId, entityType, entityId, limit = 100 } = {}) { return (await this.list({ organizationId, projectId, affectedEntityType: entityType, affectedEntityId: entityId })).slice(0, limit); }
+  async listWithinTimeRange(filters = {}) { return (await this.list({ organizationId: filters.organizationId, projectId: filters.projectId, status: filters.status })).filter((item) => (!filters.dateFrom || (item.observedAt || item.createdAt) >= filters.dateFrom) && (!filters.dateTo || (item.observedAt || item.createdAt) <= filters.dateTo)).slice(0, filters.limit || 100); }
+  async updateStatus(id, status, patch = {}) { const current = await this.findById(id); if (!current) return null; if (!canTransitionImpactObservation(current.status, status)) throw new Error(`Invalid impact observation transition: ${current.status} -> ${status}`); return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+  async countForProject({ organizationId, projectId } = {}) { return (await this.list({ organizationId, projectId })).length; }
+}
+
 class MemoryTechnicalSeoIssueRepository extends MemoryRepository {
   async create(input) {
     const issue = createTechnicalSeoIssue(input);
@@ -181,6 +213,9 @@ export class MockDatabaseStorageProvider extends StorageProvider {
         : name === 'performanceSyncRuns' ? new MemoryPerformanceSyncRunRepository()
         : name === 'searchPerformanceRecords' ? new MemorySearchPerformanceRecordRepository()
         : name === 'searchPerformanceSignals' ? new MemorySearchPerformanceSignalRepository()
+        : name === 'seoChanges' ? new MemorySeoChangeRepository()
+        : name === 'seoChangeSets' ? new MemorySeoChangeSetRepository()
+        : name === 'seoImpactObservations' ? new MemorySeoImpactObservationRepository()
         : new MemoryRepository();
       this.repositories.set(name, repository);
     }

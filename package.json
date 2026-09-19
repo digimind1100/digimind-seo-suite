@@ -109,6 +109,15 @@
     "demo:performance-tenant-security": "node src/services/performance-tenant-security-demo.js",
     "demo:performance-storage-parity": "node src/services/performance-storage-parity-demo.js",
     "demo:performance-job": "node src/services/performance-job-demo.js",
+    "demo:impact-change-tracking": "node src/services/impact-change-tracking-demo.js",
+    "demo:impact-performance": "node src/services/impact-performance-demo.js",
+    "demo:impact-technical": "node src/services/impact-technical-demo.js",
+    "demo:impact-content": "node src/services/impact-content-demo.js",
+    "demo:impact-overlapping-changes": "node src/services/impact-overlapping-changes-demo.js",
+    "demo:impact-timeline": "node src/services/impact-timeline-demo.js",
+    "demo:impact-tenant-security": "node src/services/impact-tenant-security-demo.js",
+    "demo:impact-storage-parity": "node src/services/impact-storage-parity-demo.js",
+    "demo:impact-job": "node src/services/impact-job-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [
