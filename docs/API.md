@@ -149,6 +149,19 @@ SEO Intelligence:
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/seo/pages`
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/seo/context`
 
+Content SEO Intelligence:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/content` requires `update_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content/:contentId`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content/:contentId/intelligence`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content-opportunities`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/content-opportunities/:opportunityId/accept` requires `update_project`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/content-opportunities/:opportunityId/dismiss` requires `update_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content-briefs`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/content-briefs` requires `update_project`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/content-summary`
+
 Approvals:
 
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/approvals`
@@ -179,6 +192,8 @@ Notification endpoints are authenticated current-user endpoints. A user can list
 Analytics endpoints are read-only and reuse `view_project`. Filters include `period`, `dateFrom`, `dateTo`, `timezone`, `status`, `category`, `source`, `actorUserId`, `bucket`, `limit`, and `offset`. Report creation generates server-side analytics and saves an immutable snapshot; clients cannot submit arbitrary report data for persistence. There is no report update endpoint.
 
 SEO intelligence endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields and store only project-scoped SEO facts. List endpoints support `limit`, `offset`, `status`, `marketId`, `keywordId`, and provider-oriented filters where relevant.
+
+Content SEO endpoints derive organization and project scope from tenant context. Create endpoints reject client-supplied authorization fields. List endpoints support bounded `limit` and `offset` plus content/opportunity filters such as `status`, `contentType`, `projectPageId`, `primaryKeywordId`, `searchIntent`, `opportunityType`, `keywordId`, and `contentItemId`.
 
 Activity filters include `actorUserId`, `category`, `action`, `outcome`, `targetType`, `targetId`, `requestId`, `workflowId`, `runId`, `dateFrom`, `dateTo`, `limit`, and `offset`.
 

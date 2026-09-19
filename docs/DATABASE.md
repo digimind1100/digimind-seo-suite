@@ -32,6 +32,14 @@ MongoDB is infrastructure, not domain architecture. Domain services continue to 
 - `seo_competitors`
 - `serp_snapshots`
 - `keyword_metrics_snapshots`
+- `technical_page_snapshots`
+- `technical_seo_issues`
+- `technical_crawl_runs`
+- `project_internal_links`
+- `content_items`
+- `content_analysis_snapshots`
+- `content_opportunities`
+- `content_briefs`
 - `digimind_migrations`
 
 `seo_goals` are currently embedded in project records and are not separately persisted.
@@ -62,6 +70,10 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `seo_competitors`: unique `id`, unique `organizationId + projectId + normalizedDomain`, `organizationId + projectId + status`, `organizationId + projectId + priority`
 - `serp_snapshots`: unique `id`, `organizationId + projectId + capturedAt`, `keywordId + capturedAt`, `marketId + capturedAt`, `provider`
 - `keyword_metrics_snapshots`: unique `id`, `organizationId + projectId + capturedAt`, `keywordId + capturedAt`, `marketId + capturedAt`, `provider`
+- `content_items`: unique `id`, `organizationId + projectId`, `projectId + status`, `projectPageId`, `primaryKeywordId`
+- `content_analysis_snapshots`: unique `id`, `projectId + contentItemId + capturedAt`
+- `content_opportunities`: unique `id`, `projectId + status + opportunityType`, `keywordId`, `contentItemId`
+- `content_briefs`: unique `id`, `projectId + status`, `keywordId`, `contentItemId`
 
 ## Connection Management
 
@@ -116,6 +128,8 @@ Domain events are append-oriented and stored in `domain_events`. Notifications a
 Report snapshots are immutable saved read models. Analytics queries read authoritative collections directly through repository contracts; future specialized analytics storage can add adapter-level indexes or aggregate helpers without coupling services to a database vendor.
 
 SEO intelligence records preserve normalized keyword, URL, domain, SERP result, and metric provenance fields as plain JavaScript values at the repository boundary. SERP snapshots and keyword metric snapshots are append-oriented history records; later refreshes create new snapshots instead of mutating historical captures.
+
+Content SEO records preserve content inventory, analysis snapshots, opportunities, and content briefs as plain JavaScript values. Content analysis snapshots are append-only. Content opportunities dedupe repeated open findings for the same project/entity/type/evidence context. Content briefs store structured planning data only and do not store generated article prose.
 
 ## Schema Version
 

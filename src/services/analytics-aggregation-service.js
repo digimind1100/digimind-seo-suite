@@ -23,6 +23,7 @@ export class AnalyticsAggregationService {
     ]);
     const seoIntelligence = await this.getSeoIntelligenceSummary(context, scope);
     const technicalSeo = await this.getTechnicalSeoSummary(context, scope);
+    const contentSeo = await this.getContentSeoSummary(context, scope);
     const period = prospectAnalytics.period;
     return {
       projectId: scope.projectId,
@@ -38,6 +39,7 @@ export class AnalyticsAggregationService {
       funnel: await this.getSeoOperationsFunnel(context, scope),
       seoIntelligence,
       technicalSeo,
+      contentSeo,
       operationalHealth: await this.getOperationalHealth(context, scope),
       recentActivity: activityAnalytics.recentCriticalEvents
     };
@@ -326,6 +328,27 @@ export class AnalyticsAggregationService {
       missingH1: countWhere(issues, 'issueCode', 'NO_H1'),
       multipleH1: countWhere(issues, 'issueCode', 'MULTIPLE_H1'),
       missingCanonicals: countWhere(issues, 'issueCode', 'NO_CANONICAL')
+    };
+  }
+
+  async getContentSeoSummary(context = {}, filters = {}) {
+    const scope = this.scopedProjectFilter(context, filters);
+    const [contentItems, opportunities, briefs] = await Promise.all([
+      this.list('contentItems', scope, 'createdAt'),
+      this.list('contentOpportunities', scope, 'createdAt'),
+      this.list('contentBriefs', scope, 'createdAt')
+    ]);
+    const open = opportunities.filter((item) => ['new', 'reviewing', 'accepted'].includes(item.status));
+    return {
+      totalContentItems: contentItems.length,
+      publishedContent: countWhere(contentItems, 'status', 'published'),
+      plannedContent: contentItems.filter((item) => ['idea', 'planned'].includes(item.status)).length,
+      contentWithoutPrimaryKeyword: contentItems.filter((item) => item.status !== 'archived' && !item.primaryKeywordId).length,
+      keywordsWithoutContent: open.filter((item) => ['keyword_without_page', 'missing_content'].includes(item.opportunityType)).length,
+      reviewDueContent: open.filter((item) => item.opportunityType === 'content_refresh').length,
+      openContentOpportunities: open.length,
+      cannibalizationConflicts: open.filter((item) => item.opportunityType === 'keyword_cannibalization').length,
+      approvedBriefs: countWhere(briefs, 'status', 'approved')
     };
   }
 

@@ -4,6 +4,9 @@ import { paginate, successResponse } from '../serializers/response.js';
 import {
   serializeApproval,
   serializeAuditEvent,
+  serializeContentBrief,
+  serializeContentItem,
+  serializeContentOpportunity,
   serializeJob,
   serializeNotification,
   serializeProjectPage,
@@ -450,6 +453,59 @@ export function createControllers({ services, storageProvider }) {
       }
     },
 
+    async listContent(req, res) {
+      const items = await services.contentInventoryService.listContent(req.tenantContext, contentSeoFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeContentItem), req, { count: items.length }));
+    },
+
+    async createContent(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.contentInventoryService.createContentItem(safeBody(req.body, ['id', 'projectPageId', 'contentType', 'title', 'slug', 'status', 'primaryKeywordId', 'secondaryKeywordIds', 'searchIntent', 'topic', 'language', 'wordCount', 'publishedAt', 'lastReviewedAt', 'source', 'metadata']), req.tenantContext);
+      sendJson(res, 201, successResponse({ contentItem: serializeContentItem(result.contentItem) }, req));
+    },
+
+    async getContent(req, res) {
+      const result = await services.contentInventoryService.getContentItem(req.params.contentId, req.tenantContext);
+      sendJson(res, 200, successResponse({ contentItem: serializeContentItem(result.contentItem) }, req));
+    },
+
+    async getContentIntelligence(req, res) {
+      const result = await services.contentInventoryService.getContentItemIntelligence(req.params.contentId, req.tenantContext);
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listContentOpportunities(req, res) {
+      const items = await services.contentInventoryService.listOpportunities(req.tenantContext, contentSeoFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeContentOpportunity), req, { count: items.length }));
+    },
+
+    async acceptContentOpportunity(req, res) {
+      const result = await services.contentInventoryService.acceptOpportunity(req.params.opportunityId, req.tenantContext);
+      sendJson(res, 200, successResponse({ opportunity: serializeContentOpportunity(result.opportunity) }, req));
+    },
+
+    async dismissContentOpportunity(req, res) {
+      const result = await services.contentInventoryService.dismissOpportunity(req.params.opportunityId, req.tenantContext, safeBody(req.body, ['reason', 'note']));
+      sendJson(res, 200, successResponse({ opportunity: serializeContentOpportunity(result.opportunity) }, req));
+    },
+
+    async listContentBriefs(req, res) {
+      const items = await services.contentInventoryService.listBriefs(req.tenantContext, contentSeoFilters(req));
+      sendJson(res, 200, successResponse(items.map(serializeContentBrief), req, { count: items.length }));
+    },
+
+    async createContentBrief(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['keywordId']);
+      const result = await services.contentInventoryService.createDraftBrief(safeBody(req.body, ['keywordId', 'marketId', 'contentItemId', 'title', 'objective', 'targetPageType', 'createdBy', 'metadata']), req.tenantContext);
+      sendJson(res, 201, successResponse({ brief: serializeContentBrief(result.brief) }, req));
+    },
+
+    async getContentSummary(req, res) {
+      const result = await services.contentInventoryService.getProjectContentSeoSummary(req.tenantContext, contentSeoFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
     async organizationAnalytics(req, res) {
       const result = await services.analyticsService.getOrganizationOverview(req.tenantContext, analyticsFilters(req));
       sendJson(res, 200, successResponse(result, req));
@@ -572,6 +628,15 @@ function technicalSeoFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['status', 'severity', 'category', 'issueCode', 'projectPageId', 'snapshotId', 'crawlRunId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function contentSeoFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['status', 'contentType', 'projectPageId', 'primaryKeywordId', 'searchIntent', 'opportunityType', 'keywordId', 'contentItemId']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

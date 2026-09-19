@@ -1,5 +1,6 @@
 import { StorageProvider } from './storage-provider.js';
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
+import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 
 class MemoryRepository {
   constructor() { this.records = new Map(); }
@@ -30,6 +31,9 @@ class MemoryRepository {
   async updatePriority(id, priority) { return this.update(id, { priority }); }
   async updateTargetPage(id, targetPageId) { return this.update(id, { targetPageId }); }
   async updatePrimaryKeyword(id, primaryKeywordId) { return this.update(id, { primaryKeywordId }); }
+  async updateKeywords(id, { primaryKeywordId = '', secondaryKeywordIds = [], searchIntent = undefined } = {}) { return this.update(id, { primaryKeywordId, secondaryKeywordIds, ...(searchIntent ? { searchIntent } : {}), updatedAt: new Date().toISOString() }); }
+  async updatePage(id, projectPageId) { return this.update(id, { projectPageId, updatedAt: new Date().toISOString() }); }
+  async updateReviewTimestamp(id, lastReviewedAt = new Date().toISOString()) { return this.update(id, { lastReviewedAt, updatedAt: new Date().toISOString() }); }
   async updateProjectStatus(domain, status) { const record = await this.findByDomain(domain); return record ? this.update(record.id, { status }) : null; }
   async updateProspectStatus(domain, status) { const record = await this.findByDomain(domain); return record ? this.update(record.id, { status }) : null; }
   async findByTaskId(taskId) { return this.list({ taskId }); }
@@ -45,6 +49,8 @@ class MemoryRepository {
   async getLatestForKeyword(keywordId) { const records = await this.listForKeyword(keywordId); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
   async getLatestForPage(projectPageId, filters = {}) { const records = await this.listForPage(projectPageId, filters); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
   async listForPage(projectPageId, filters = {}) { return this.list({ ...filters, projectPageId }); }
+  async listForContent(contentItemId, filters = {}) { return this.list({ ...filters, contentItemId }); }
+  async getLatestForContent(contentItemId, filters = {}) { const records = await this.listForContent(contentItemId, filters); return records.sort((a, b) => new Date(b.capturedAt || b.createdAt) - new Date(a.capturedAt || a.createdAt))[0] || null; }
   async append(entity) { return this.create(entity); }
   async count(filters = {}) { return (await this.list(filters)).length; }
   async claimJob(id, claim) { const record = await this.findById(id); if (!record || ['completed', 'failed', 'cancelled'].includes(record.status)) return null; if (record.claim?.claimedBy && new Date(record.claim.claimExpiresAt) > new Date(claim.claimedAt) && record.claim.claimedBy !== claim.claimedBy) return null; return this.update(id, { status: 'running', claim, attemptNumber: Number(record.attemptNumber || 0) + 1 }); }
@@ -53,6 +59,45 @@ class MemoryRepository {
   async findDueScheduledJobs(filters = {}) { return (await this.list(filters)).filter((job) => (job.status === 'scheduled' && job.scheduledFor && new Date(job.scheduledFor) <= new Date(filters.now || new Date())) || (job.status === 'waiting_retry' && job.availableAt && new Date(job.availableAt) <= new Date(filters.now || new Date()))); }
   async updateSummary(id, summary = {}) { return this.update(id, summary); }
   async resolve(id, patch = {}) { return this.update(id, { ...patch, status: 'resolved', resolvedAt: patch.resolvedAt || new Date().toISOString() }); }
+}
+
+class MemoryContentItemRepository extends MemoryRepository {
+  async create(input) {
+    const item = createContentItem(input);
+    const duplicate = [...this.records.values()].find((existing) => existing.organizationId === item.organizationId && existing.projectId === item.projectId && existing.status !== 'archived' && ((item.slug && existing.slug === item.slug) || (item.projectPageId && existing.projectPageId === item.projectPageId)));
+    if (duplicate) throw new Error('Duplicate content SEO record.');
+    return super.create(item);
+  }
+}
+
+class MemoryContentAnalysisSnapshotRepository extends MemoryRepository {
+  async create(input) { return super.create(createContentAnalysisSnapshot(input)); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
+}
+
+class MemoryContentOpportunityRepository extends MemoryRepository {
+  async create(input) {
+    const opportunity = createContentOpportunity(input);
+    const stable = (value) => JSON.stringify(value || {}, Object.keys(value || {}).sort());
+    const existing = [...this.records.values()].find((item) => item.organizationId === opportunity.organizationId
+      && item.projectId === opportunity.projectId
+      && item.opportunityType === opportunity.opportunityType
+      && ['new', 'reviewing', 'accepted'].includes(item.status)
+      && item.keywordId === opportunity.keywordId
+      && item.contentItemId === opportunity.contentItemId
+      && item.projectPageId === opportunity.projectPageId
+      && item.competitorId === opportunity.competitorId
+      && stable(item.evidence?.context || item.evidence) === stable(opportunity.evidence?.context || opportunity.evidence));
+    if (existing) return structuredClone(existing);
+    return super.create(opportunity);
+  }
+  async createMany(inputs = []) { const created = []; for (const input of inputs) created.push(await this.create(input)); return created; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
+}
+
+class MemoryContentBriefRepository extends MemoryRepository {
+  async create(input) { return super.create(createContentBrief(input)); }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status, updatedAt: patch.updatedAt || new Date().toISOString() }); }
 }
 
 class MemoryTechnicalSeoIssueRepository extends MemoryRepository {
@@ -82,7 +127,13 @@ export class MockDatabaseStorageProvider extends StorageProvider {
   constructor() { super({ name: 'mock-database' }); this.repositories = new Map(); }
   getRepository(name) {
     if (!this.repositories.has(name)) {
-      this.repositories.set(name, name === 'technicalSeoIssues' ? new MemoryTechnicalSeoIssueRepository() : new MemoryRepository());
+      const repository = name === 'technicalSeoIssues' ? new MemoryTechnicalSeoIssueRepository()
+        : name === 'contentItems' ? new MemoryContentItemRepository()
+        : name === 'contentAnalysisSnapshots' ? new MemoryContentAnalysisSnapshotRepository()
+        : name === 'contentOpportunities' ? new MemoryContentOpportunityRepository()
+        : name === 'contentBriefs' ? new MemoryContentBriefRepository()
+        : new MemoryRepository();
+      this.repositories.set(name, repository);
     }
     return this.repositories.get(name);
   }

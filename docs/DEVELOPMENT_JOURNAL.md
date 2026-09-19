@@ -523,3 +523,27 @@ Introduce normalized, tenant-scoped SEO intelligence records for markets, keywor
 - Legacy project competitor dry-run/import compatibility
 
 This milestone remains Started until the SEO semantics are reviewed beyond the deterministic foundation tests and demos.
+
+---
+
+## Milestone - Content SEO Intelligence Foundation
+
+Status: Started
+
+### Objective
+
+Introduce a deterministic Content SEO Intelligence layer for inventory, analysis snapshots, keyword/content alignment, opportunities, structured briefs, task conversion, analytics, API endpoints, storage parity, and tenant isolation while preserving existing SEO Intelligence, Technical SEO, Task, Approval, Audit, Jobs, Reporting, storage-provider, and API/Auth boundaries.
+
+### Current Focus
+
+- ContentItem, ContentAnalysisSnapshot, ContentOpportunity, and ContentBrief models
+- CSV, mock/in-memory, and Mongo repository foundations
+- ContentInventoryService with page mapping, keyword assignment, summaries, and content intelligence reads
+- TechnicalPageSnapshot reuse for content analysis with no crawler duplication
+- Deterministic keyword usage, alignment, review_due, cannibalization, and opportunity detection
+- Structured deterministic brief builder using keyword, SERP, market, and competitor evidence only
+- Accepted opportunity to TaskService conversion
+- Audit integration, content brief domain events, analytics summary fields, and tenant-safe API endpoints
+- Demos for inventory, analysis, opportunities, briefs, task flow, tenant security, and storage parity
+
+This milestone remains Started until full validation passes.

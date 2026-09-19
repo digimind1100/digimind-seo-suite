@@ -1,4 +1,5 @@
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
+import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -27,6 +28,10 @@ const COLLECTIONS = {
   ,technicalSeoIssues: 'technical_seo_issues'
   ,technicalCrawlRuns: 'technical_crawl_runs'
   ,projectInternalLinks: 'project_internal_links'
+  ,contentItems: 'content_items'
+  ,contentAnalysisSnapshots: 'content_analysis_snapshots'
+  ,contentOpportunities: 'content_opportunities'
+  ,contentBriefs: 'content_briefs'
 };
 
 function sanitizeMongoError(error) {
@@ -46,7 +51,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -329,6 +334,57 @@ export class MongoProjectInternalLinkRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoContentItemRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.contentItems }); }
+  async create(input) {
+    const item = createContentItem(input);
+    const duplicate = await this.collection.findOne({ organizationId: item.organizationId, projectId: item.projectId, status: { $ne: 'archived' }, $or: [{ slug: item.slug }, ...(item.projectPageId ? [{ projectPageId: item.projectPageId }] : [])] });
+    if (duplicate) throw new Error('Duplicate content SEO record.');
+    return super.create(item);
+  }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status) { return this.update(id, { status }); }
+  async updateKeywords(id, { primaryKeywordId = '', secondaryKeywordIds = [], searchIntent = undefined } = {}) { return this.update(id, { primaryKeywordId, secondaryKeywordIds, ...(searchIntent ? { searchIntent } : {}) }); }
+  async updatePage(id, projectPageId) { return this.update(id, { projectPageId }); }
+  async updateReviewTimestamp(id, lastReviewedAt = new Date().toISOString()) { return this.update(id, { lastReviewedAt }); }
+}
+
+export class MongoContentAnalysisSnapshotRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.contentAnalysisSnapshots }); this.update = undefined; this.delete = undefined; }
+  async create(input) { return super.create(createContentAnalysisSnapshot(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async getLatestForContent(contentItemId, filters = {}) { return (await this.listForContent(contentItemId, filters))[0] || null; }
+  async listForContent(contentItemId, filters = {}) { return this.list({ ...filters, contentItemId }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.capturedAt) - new Date(a.capturedAt)); }
+}
+
+export class MongoContentOpportunityRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.contentOpportunities }); }
+  async create(input) {
+    const opportunity = createContentOpportunity(input);
+    const stable = (value) => JSON.stringify(value || {}, Object.keys(value || {}).sort());
+    const open = await this.list({ organizationId: opportunity.organizationId, projectId: opportunity.projectId, opportunityType: opportunity.opportunityType });
+    const existing = open.find((item) => ['new', 'reviewing', 'accepted'].includes(item.status)
+      && item.keywordId === opportunity.keywordId
+      && item.contentItemId === opportunity.contentItemId
+      && item.projectPageId === opportunity.projectPageId
+      && item.competitorId === opportunity.competitorId
+      && stable(item.evidence?.context || item.evidence) === stable(opportunity.evidence?.context || opportunity.evidence));
+    if (existing) return existing;
+    return super.create(opportunity);
+  }
+  async createMany(items = []) { const created = []; for (const item of items) created.push(await this.create(item)); return created; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+}
+
+export class MongoContentBriefRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.contentBriefs }); }
+  async create(input) { return super.create(createContentBrief(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -358,6 +414,10 @@ export function createMongoRepositories(database) {
     ,technicalSeoIssues: new MongoTechnicalSeoIssueRepository(options)
     ,technicalCrawlRuns: new MongoTechnicalCrawlRunRepository(options)
     ,projectInternalLinks: new MongoProjectInternalLinkRepository(options)
+    ,contentItems: new MongoContentItemRepository(options)
+    ,contentAnalysisSnapshots: new MongoContentAnalysisSnapshotRepository(options)
+    ,contentOpportunities: new MongoContentOpportunityRepository(options)
+    ,contentBriefs: new MongoContentBriefRepository(options)
   };
 }
 

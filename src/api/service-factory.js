@@ -43,12 +43,14 @@ import {
   SerpSnapshotRepository
 } from '../data/seo-intelligence-repositories.js';
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
+import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
 import { AnalyticsAggregationService } from '../services/analytics-aggregation-service.js';
 import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
+import { ContentInventoryService } from '../services/content-seo-service.js';
 import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
 
 export function createApiServices({ repositories = {} } = {}) {
@@ -78,6 +80,10 @@ export function createApiServices({ repositories = {} } = {}) {
   const technicalSeoIssueRepository = repositories.technicalSeoIssueRepository || new TechnicalSeoIssueRepository();
   const technicalCrawlRunRepository = repositories.technicalCrawlRunRepository || new TechnicalCrawlRunRepository();
   const projectInternalLinkRepository = repositories.projectInternalLinkRepository || new ProjectInternalLinkRepository();
+  const contentItemRepository = repositories.contentItemRepository || new ContentItemRepository();
+  const contentAnalysisSnapshotRepository = repositories.contentAnalysisSnapshotRepository || new ContentAnalysisSnapshotRepository();
+  const contentOpportunityRepository = repositories.contentOpportunityRepository || new ContentOpportunityRepository();
+  const contentBriefRepository = repositories.contentBriefRepository || new ContentBriefRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -116,7 +122,11 @@ export function createApiServices({ repositories = {} } = {}) {
       keywordMetrics: keywordMetricsRepository,
       technicalPageSnapshots: technicalPageSnapshotRepository,
       technicalSeoIssues: technicalSeoIssueRepository,
-      technicalCrawlRuns: technicalCrawlRunRepository
+      technicalCrawlRuns: technicalCrawlRunRepository,
+      contentItems: contentItemRepository,
+      contentAnalysisSnapshots: contentAnalysisSnapshotRepository,
+      contentOpportunities: contentOpportunityRepository,
+      contentBriefs: contentBriefRepository
     }
   });
   const reportingService = new ReportingService({ analyticsService, snapshotRepository: reportSnapshotRepository, domainEventService });
@@ -163,6 +173,25 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     pageFetchRegistry: new PageFetchProviderRegistry({ providers: [new MockPageFetchProvider()] })
   });
+  const contentInventoryService = new ContentInventoryService({
+    repositories: {
+      contentItemRepository,
+      analysisRepository: contentAnalysisSnapshotRepository,
+      opportunityRepository: contentOpportunityRepository,
+      briefRepository: contentBriefRepository,
+      keywordRepository: seoKeywordRepository,
+      pageRepository: projectPageRepository,
+      serpSnapshotRepository,
+      marketRepository: searchMarketRepository,
+      competitorRepository: seoCompetitorRepository,
+      technicalSnapshotRepository: technicalPageSnapshotRepository,
+      technicalIssueRepository: technicalSeoIssueRepository,
+      internalLinkRepository: projectInternalLinkRepository
+    },
+    auditService,
+    domainEventService,
+    taskService
+  });
 
   return {
     repositories: {
@@ -191,7 +220,11 @@ export function createApiServices({ repositories = {} } = {}) {
       technicalPageSnapshotRepository,
       technicalSeoIssueRepository,
       technicalCrawlRunRepository,
-      projectInternalLinkRepository
+      projectInternalLinkRepository,
+      contentItemRepository,
+      contentAnalysisSnapshotRepository,
+      contentOpportunityRepository,
+      contentBriefRepository
     },
     auditService,
     activityHistoryService,
@@ -203,6 +236,7 @@ export function createApiServices({ repositories = {} } = {}) {
     analyticsService,
     seoIntelligenceService,
     technicalSeoService,
+    contentInventoryService,
     accessControlService,
     organizationService,
     userService,

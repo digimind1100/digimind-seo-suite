@@ -63,6 +63,16 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/crawls/:crawlId', auth, tenant, can('view_project'), controllers.getTechnicalSeoCrawl);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/issues', auth, tenant, can('view_project'), controllers.listTechnicalSeoIssues);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/issues/:issueId/status', auth, tenant, can('update_project'), controllers.updateTechnicalSeoIssueStatus);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content', auth, tenant, can('view_project'), controllers.listContent);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/content', auth, tenant, can('update_project'), controllers.createContent);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content/:contentId', auth, tenant, can('view_project'), controllers.getContent);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content/:contentId/intelligence', auth, tenant, can('view_project'), controllers.getContentIntelligence);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content-opportunities', auth, tenant, can('view_project'), controllers.listContentOpportunities);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/content-opportunities/:opportunityId/accept', auth, tenant, can('update_project'), controllers.acceptContentOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/content-opportunities/:opportunityId/dismiss', auth, tenant, can('update_project'), controllers.dismissContentOpportunity);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content-briefs', auth, tenant, can('view_project'), controllers.listContentBriefs);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/content-briefs', auth, tenant, can('update_project'), controllers.createContentBrief);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/content-summary', auth, tenant, can('view_project'), controllers.getContentSummary);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.createProjectReport);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports', auth, tenant, can('view_project'), controllers.listProjectReports);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/reports/:reportId', auth, tenant, can('view_project'), controllers.getProjectReport);

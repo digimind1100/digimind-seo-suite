@@ -536,3 +536,20 @@ Project
 The SEO Intelligence layer adds normalized, tenant-scoped SEO facts without changing the existing service/repository architecture. `SeoIntelligenceService` owns keyword, page, competitor, SERP, and metric business rules. CSV repositories remain deterministic for local development and tests, while Mongo repositories implement the same contract for production persistence.
 
 Provider contracts keep vendor SERP and keyword-metric data outside domain logic. Processors consume background-job payloads and call providers through the contract, then store normalized snapshots through the service. Analytics reads these persisted facts as another input to project overview and reporting read models.
+
+## Content SEO Intelligence Layer
+
+Keywords / SERP
+-> Content Inventory
+-> Content Analysis
+-> Alignment / Opportunities
+-> Briefs / Tasks
+-> Future Execution
+
+The Content SEO Intelligence layer organizes and analyzes project content without becoming an autonomous content generator. `ContentInventoryService` owns content items, page mapping, keyword assignment, inventory summary reads, analysis snapshots, opportunity actions, and content brief creation. It consumes existing `SeoKeyword`, `ProjectPage`, `SerpSnapshot`, `SeoCompetitor`, and `TechnicalPageSnapshot` records instead of duplicating keyword, page, SERP, competitor, or HTML crawling logic.
+
+Content analysis snapshots are append-only and store normalized measurable signals such as title, headings, text length, word count, link counts, image count, keyword usage, and structural signals. They do not store raw HTML or full article bodies.
+
+Opportunities are deterministic findings only: missing content, keyword without content/page, content without primary keyword, review_due refresh candidates, potential cannibalization conflicts, metadata alignment, and fixture-backed SERP/competitor gaps. There is no subjective content quality score, AI article writing, scraping, plagiarism checking, or CMS publishing in this foundation.
+
+Content briefs are structured planning records derived from explicit keyword, market, SERP, competitor, and project context. They may be approved and later converted into work, but approval does not publish content. Accepted opportunities can convert into existing TaskService tasks, preserving the task and approval architecture.

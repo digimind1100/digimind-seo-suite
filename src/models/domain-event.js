@@ -14,7 +14,9 @@ export const DOMAIN_EVENT_TYPES = [
   'competitor_tracking_started',
   'serp_snapshot_recorded',
   'technical_crawl_completed',
-  'technical_crawl_failed'
+  'technical_crawl_failed',
+  'content_opportunity_created',
+  'content_brief_approved'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {
@@ -52,6 +54,7 @@ export function categoryFor(eventType = '') {
   if (eventType.startsWith('job_')) return 'job';
   if (eventType.startsWith('report_')) return 'reporting';
   if (eventType.startsWith('technical_')) return 'technical_seo';
+  if (eventType.startsWith('content_')) return 'system';
   if (eventType.startsWith('security_')) return 'security';
   return 'system';
 }

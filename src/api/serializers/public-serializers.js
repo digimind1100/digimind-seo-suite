@@ -266,3 +266,18 @@ export function serializeTechnicalCrawlRun(crawl) {
   if (!crawl) return null;
   return { id: crawl.id, organizationId: crawl.organizationId, projectId: crawl.projectId, status: crawl.status, scope: crawl.scope || {}, startedAt: crawl.startedAt, completedAt: crawl.completedAt, pagesRequested: crawl.pagesRequested, pagesFetched: crawl.pagesFetched, pagesSucceeded: crawl.pagesSucceeded, pagesFailed: crawl.pagesFailed, issuesFound: crawl.issuesFound, createdByUserId: crawl.createdByUserId, metadata: crawl.metadata || {}, createdAt: crawl.createdAt, updatedAt: crawl.updatedAt };
 }
+
+export function serializeContentItem(item) {
+  if (!item) return null;
+  return { id: item.id, organizationId: item.organizationId, projectId: item.projectId, projectPageId: item.projectPageId || undefined, contentType: item.contentType, title: item.title, slug: item.slug, status: item.status, primaryKeywordId: item.primaryKeywordId || undefined, secondaryKeywordIds: item.secondaryKeywordIds || [], searchIntent: item.searchIntent, topic: item.topic, language: item.language, wordCount: item.wordCount, publishedAt: item.publishedAt || undefined, lastReviewedAt: item.lastReviewedAt || undefined, source: item.source, metadata: item.metadata || {}, createdAt: item.createdAt, updatedAt: item.updatedAt };
+}
+
+export function serializeContentOpportunity(opportunity) {
+  if (!opportunity) return null;
+  return { id: opportunity.id, organizationId: opportunity.organizationId, projectId: opportunity.projectId, opportunityType: opportunity.opportunityType, keywordId: opportunity.keywordId || undefined, contentItemId: opportunity.contentItemId || undefined, projectPageId: opportunity.projectPageId || undefined, competitorId: opportunity.competitorId || undefined, priority: opportunity.priority, status: opportunity.status, evidence: opportunity.evidence || {}, source: opportunity.source, detectedAt: opportunity.detectedAt, metadata: opportunity.metadata || {}, createdAt: opportunity.createdAt, updatedAt: opportunity.updatedAt };
+}
+
+export function serializeContentBrief(brief) {
+  if (!brief) return null;
+  return { id: brief.id, organizationId: brief.organizationId, projectId: brief.projectId, keywordId: brief.keywordId, marketId: brief.marketId || undefined, contentItemId: brief.contentItemId || undefined, title: brief.title, objective: brief.objective, searchIntent: brief.searchIntent, targetPageType: brief.targetPageType, recommendedSections: brief.recommendedSections || [], supportingKeywords: brief.supportingKeywords || [], competitorEvidence: brief.competitorEvidence || [], serpEvidence: brief.serpEvidence || {}, status: brief.status, createdBy: brief.createdBy, metadata: brief.metadata || {}, createdAt: brief.createdAt, updatedAt: brief.updatedAt };
+}

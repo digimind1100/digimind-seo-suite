@@ -76,6 +76,12 @@ The SEO intelligence foundation adds Mongo index metadata for `search_markets`, 
 
 Legacy project competitor arrays can be analyzed with `LegacyCompetitorImportService` dry runs before importing into `seo_competitors`. Dry runs report totals, duplicates, skipped records, and warnings without writing data.
 
+## Content SEO Collections
+
+The Content SEO foundation adds Mongo index metadata for `content_items`, `content_analysis_snapshots`, `content_opportunities`, and `content_briefs`. The initial migration creates collection/index readiness only. It does not backfill content inventory, rewrite project pages, rewrite SEO keywords, generate briefs, or create opportunities automatically.
+
+Future CSV-to-Mongo imports should preserve application IDs, organization/project scope, content/page/keyword relationships, append-only analysis history, open-opportunity dedupe behavior, structured brief evidence, and timestamps. Dry-runs should report duplicate content mappings, cross-project relationships, invalid statuses, and conflicts before writes.
+
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.

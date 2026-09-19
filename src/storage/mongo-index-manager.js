@@ -168,6 +168,29 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { id: 1 }, options: { unique: true } },
     { key: { projectId: 1, sourcePageId: 1 }, options: {} },
     { key: { projectId: 1, targetPageId: 1 }, options: {} }
+  ],
+  content_items: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} },
+    { key: { projectPageId: 1 }, options: {} },
+    { key: { primaryKeywordId: 1 }, options: {} }
+  ],
+  content_analysis_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, contentItemId: 1, capturedAt: 1 }, options: {} }
+  ],
+  content_opportunities: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, status: 1, opportunityType: 1 }, options: {} },
+    { key: { keywordId: 1 }, options: {} },
+    { key: { contentItemId: 1 }, options: {} }
+  ],
+  content_briefs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, status: 1 }, options: {} },
+    { key: { keywordId: 1 }, options: {} },
+    { key: { contentItemId: 1 }, options: {} }
   ]
 };
 
