@@ -614,3 +614,20 @@ The unified opportunity layer sits above source intelligence and below future hu
 Seven invariants govern the layer: Source Evidence != Unified Opportunity; Unified Opportunity != Task; Priority Dimension != Strategy Decision; Related Opportunities != Duplicate Opportunities; Evidence Strength != Guaranteed Impact; Accepted Opportunity != Approved Execution; Opportunity Resolution != Proven Causal SEO Impact.
 
 See `docs/UNIFIED_SEO_OPPORTUNITIES.md`.
+## Strategy Prioritization Engine Foundation
+
+The Strategy Prioritization Engine sits after the Unified SEO Opportunity Layer. It consumes bounded same-project `UnifiedSeoOpportunity` portfolios, explicit goals, explicit constraints, evidence freshness, and operational counts to produce versioned `SeoStrategyPlan` records and `StrategicRecommendation` records.
+
+The engine preserves the architecture boundary: opportunity generation, strategic recommendation, task creation, approval, execution, and impact observation are separate lifecycle steps. Strategy generation never mutates opportunities, creates tasks, creates approvals, or starts executions.
+
+Core services:
+
+- `StrategyInputContextService`
+- `GoalAlignmentService`
+- `StrategyDependencyService`
+- `StrategyPriorityService`
+- `StrategySequencingService`
+- `StrategyExplanationService`
+- `StrategyEngineService`
+
+The implementation remains deterministic and provider-free. It has no direct dependency on MongoDB, Clerk, DataForSEO, AI providers, queues, browsers, or UI frameworks.

@@ -112,3 +112,12 @@ Mongo index initialization now includes `site_discovery_runs`, `discovered_urls`
 # Unified Opportunity Migration Notes
 
 The opportunity milestone adds `unified_seo_opportunities` and `opportunity_relationships` only. It does not rewrite source collections, task records, learning records, site intelligence evidence, or historical report snapshots.
+## Strategy Prioritization Engine
+
+Additive storage only:
+
+- Create CSV/Mongo-backed repositories for strategy plans, recommendations, constraints, and reviews.
+- Add Mongo indexes for `seo_strategy_plans`, `strategy_recommendations`, `strategy_constraints`, and `strategy_reviews`.
+- Do not rewrite existing opportunities, tasks, approvals, executions, learning evidence, or impact observations.
+
+Historical strategy plans are preserved when new versions are generated; previous current plans are marked `superseded` rather than deleted.

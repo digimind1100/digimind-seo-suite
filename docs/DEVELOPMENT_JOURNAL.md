@@ -637,3 +637,14 @@ Implementation validation is pending external acceptance. Full deterministic dem
 Added a backend/domain foundation for unified SEO opportunities: source adapter contract and registry, deterministic candidate normalization, source immutability checks, fingerprint dedupe, conservative relationships, lifecycle service, priority dimensions, portfolio/explanation read models, explicit idempotent task conversion, CSV/Mongo persistence, tenant-safe API routes, job processor, deterministic demo entrypoints, and focused regression tests.
 
 Implementation validation is pending external acceptance. Full deterministic demo validation was intentionally not run before the first stop condition.
+## Strategy & Prioritization Engine Foundation
+
+Implemented deterministic strategy foundation on top of Unified SEO Opportunities:
+
+- Added strategy config, model factories, CSV repositories, Mongo repository/index support, and API serializers/routes.
+- Added `StrategyEngineService` plus input context, goal alignment, priority, dependency, sequencing, and explanation services.
+- Added human review/override history and explicit recommendation-to-task conversion through existing `TaskService`.
+- Added deterministic strategy job processor and demo scripts.
+- Added regression coverage for safety invariants, unknown preservation, opportunity portfolio boundary, no automatic tasks/approvals/executions, tenant/project isolation, history, storage parity, and job idempotency.
+
+The engine does not call AI providers, does not invent forecasts, does not claim causation, and does not bypass approval or execution lifecycles.

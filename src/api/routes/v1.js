@@ -65,6 +65,15 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/defer', auth, tenant, can('update_project'), controllers.deferOpportunity);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/convert-to-task', auth, tenant, can('update_project'), controllers.convertOpportunityToTask);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/resolve', auth, tenant, can('update_project'), controllers.resolveOpportunity);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/strategy/current', auth, tenant, can('view_project'), controllers.getCurrentStrategy);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/strategy/history', auth, tenant, can('view_project'), controllers.listStrategyHistory);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/strategy/generate', auth, tenant, can('update_project'), controllers.generateStrategy);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/strategy/compare/:leftPlanId/:rightPlanId', auth, tenant, can('view_project'), controllers.compareStrategy);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/strategy/plans/:strategyPlanId', auth, tenant, can('view_project'), controllers.getStrategyPlan);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/strategy/plans/:strategyPlanId/review', auth, tenant, can('update_project'), controllers.reviewStrategy);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/explanation', auth, tenant, can('view_project'), controllers.explainStrategy);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/override', auth, tenant, can('update_project'), controllers.overrideStrategyRecommendation);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/convert-to-task', auth, tenant, can('update_project'), controllers.convertStrategyRecommendationToTask);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/summary', auth, tenant, can('view_project'), controllers.getTechnicalSeoSummary);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/summary', auth, tenant, can('view_project'), controllers.getSiteSummary);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/site/discovery', auth, tenant, can('update_project'), controllers.createSiteDiscovery);

@@ -305,3 +305,18 @@ Tenant-scoped opportunity endpoints:
 - `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/resolve`
 
 Controllers remain thin and use bounded list/explanation responses.
+## Strategy Prioritization Engine API
+
+Strategy endpoints follow existing `/api/v1` tenant-scoped conventions:
+
+- `GET /organizations/:organizationId/projects/:projectId/strategy/current`
+- `GET /organizations/:organizationId/projects/:projectId/strategy/history`
+- `POST /organizations/:organizationId/projects/:projectId/strategy/generate`
+- `GET /organizations/:organizationId/projects/:projectId/strategy/plans/:strategyPlanId`
+- `GET /organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/explanation`
+- `GET /organizations/:organizationId/projects/:projectId/strategy/compare/:leftPlanId/:rightPlanId`
+- `POST /organizations/:organizationId/projects/:projectId/strategy/plans/:strategyPlanId/review`
+- `POST /organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/override`
+- `POST /organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/convert-to-task`
+
+Controllers validate/sanitize request bodies, use resolved tenant context, call `StrategyEngineService`, and serialize public ids. Strategy generation does not create tasks, approvals, or executions.

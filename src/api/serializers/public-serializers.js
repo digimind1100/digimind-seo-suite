@@ -302,6 +302,21 @@ export function serializeOpportunityRelationship(relationship) {
   return { id: relationship.id, organizationId: relationship.organizationId, projectId: relationship.projectId, fromOpportunityId: relationship.fromOpportunityId, toOpportunityId: relationship.toOpportunityId, relationshipType: relationship.relationshipType, evidence: relationship.evidence || {}, createdAt: relationship.createdAt };
 }
 
+export function serializeSeoStrategyPlan(plan) {
+  if (!plan) return null;
+  return { id: plan.id, organizationId: plan.organizationId, projectId: plan.projectId, strategyType: plan.strategyType, status: plan.status, planningHorizon: plan.planningHorizon, goalReferences: plan.goalReferences || [], opportunityReferences: plan.opportunityReferences || [], constraintReferences: plan.constraintReferences || [], strategicThemes: plan.strategicThemes || [], recommendationReferences: plan.recommendationReferences || [], policyId: plan.policyId, policyVersion: plan.policyVersion, generatedAt: plan.generatedAt, supersedesStrategyPlanId: plan.supersedesStrategyPlanId || undefined, createdBy: plan.createdBy, inputSnapshotFingerprint: plan.inputSnapshotFingerprint, metadata: plan.metadata || {}, createdAt: plan.createdAt, updatedAt: plan.updatedAt };
+}
+
+export function serializeStrategicRecommendation(recommendation) {
+  if (!recommendation) return null;
+  return { id: recommendation.id, strategyPlanId: recommendation.strategyPlanId, organizationId: recommendation.organizationId, projectId: recommendation.projectId, title: recommendation.title, summary: recommendation.summary, category: recommendation.category, opportunityReferences: recommendation.opportunityReferences || [], goalReferences: recommendation.goalReferences || [], priorityBand: recommendation.priorityBand, priorityRationale: recommendation.priorityRationale || {}, impactPotential: recommendation.impactPotential, urgency: recommendation.urgency, effort: recommendation.effort, risk: recommendation.risk, evidenceStrength: recommendation.evidenceStrength, businessAlignment: recommendation.businessAlignment, freshness: recommendation.freshness, dependencyReferences: recommendation.dependencyReferences || [], constraintReferences: recommendation.constraintReferences || [], recommendedSequence: recommendation.recommendedSequence || {}, planningHorizon: recommendation.planningHorizon, status: recommendation.status, explanation: recommendation.explanation || {}, metadata: recommendation.metadata || {}, createdAt: recommendation.createdAt, updatedAt: recommendation.updatedAt };
+}
+
+export function serializeStrategyReview(review) {
+  if (!review) return null;
+  return { id: review.id, organizationId: review.organizationId, projectId: review.projectId, strategyPlanId: review.strategyPlanId, action: review.action, selectedRecommendationIds: review.selectedRecommendationIds || [], systemRecommendation: review.systemRecommendation || {}, humanDecision: review.humanDecision || {}, actorUserId: review.actorUserId, reason: review.reason, createdAt: review.createdAt, metadata: review.metadata || {} };
+}
+
 export function serializeContentItem(item) {
   if (!item) return null;
   return { id: item.id, organizationId: item.organizationId, projectId: item.projectId, projectPageId: item.projectPageId || undefined, contentType: item.contentType, title: item.title, slug: item.slug, status: item.status, primaryKeywordId: item.primaryKeywordId || undefined, secondaryKeywordIds: item.secondaryKeywordIds || [], searchIntent: item.searchIntent, topic: item.topic, language: item.language, wordCount: item.wordCount, publishedAt: item.publishedAt || undefined, lastReviewedAt: item.lastReviewedAt || undefined, source: item.source, metadata: item.metadata || {}, createdAt: item.createdAt, updatedAt: item.updatedAt };

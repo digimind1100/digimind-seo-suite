@@ -32,6 +32,9 @@ import {
   serializeSitemapSource,
   serializeSiteCrawlRun,
   serializeSiteDiscoveryRun,
+  serializeSeoStrategyPlan,
+  serializeStrategicRecommendation,
+  serializeStrategyReview,
   serializeTechnicalCrawlRun,
   serializeTechnicalIssue,
   serializeUnifiedSeoOpportunity,
@@ -460,6 +463,60 @@ export function createControllers({ services, storageProvider }) {
     async resolveOpportunity(req, res) {
       const result = await services.opportunityService.resolve(req.params.opportunityId, req.tenantContext, safeBody(req.body, ['reason']));
       sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
+    },
+
+    async getCurrentStrategy(req, res) {
+      const detail = await services.strategyService.getCurrent(req.tenantContext, { strategyType: req.query.strategyType });
+      if (!detail) throw notFound('Strategy plan not found.');
+      sendJson(res, 200, successResponse({ plan: serializeSeoStrategyPlan(detail.plan), recommendations: detail.recommendations.map(serializeStrategicRecommendation) }, req));
+    },
+
+    async listStrategyHistory(req, res) {
+      const plans = await services.strategyService.history(req.tenantContext, { limit: req.query.limit });
+      const page = listWithPagination(req, plans, serializeSeoStrategyPlan);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getStrategyPlan(req, res) {
+      try {
+        const detail = await services.strategyService.getPlan(req.params.strategyPlanId, req.tenantContext);
+        sendJson(res, 200, successResponse({ plan: serializeSeoStrategyPlan(detail.plan), recommendations: detail.recommendations.map(serializeStrategicRecommendation) }, req));
+      } catch {
+        throw notFound('Strategy plan not found.');
+      }
+    },
+
+    async generateStrategy(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.strategyService.generate(req.tenantContext, safeBody(req.body, ['strategyType', 'policyId', 'goals', 'dependencies', 'forceNewVersion']));
+      sendJson(res, 202, successResponse({ plan: serializeSeoStrategyPlan(result.plan), recommendations: result.recommendations.map(serializeStrategicRecommendation), duplicateEquivalentPlan: result.duplicateEquivalentPlan }, req));
+    },
+
+    async explainStrategy(req, res) {
+      const recommendation = await services.strategyService.getRecommendation(req.params.recommendationId, req.tenantContext);
+      sendJson(res, 200, successResponse({ recommendation: serializeStrategicRecommendation(recommendation), explanation: recommendation.explanation || {} }, req));
+    },
+
+    async compareStrategy(req, res) {
+      const result = await services.strategyService.compare(req.params.leftPlanId, req.params.rightPlanId, req.tenantContext);
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async reviewStrategy(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.strategyService.review(req.params.strategyPlanId, req.tenantContext, safeBody(req.body, ['action', 'selectedRecommendationIds', 'overrides', 'reason']));
+      sendJson(res, 200, successResponse({ plan: serializeSeoStrategyPlan(result.plan), review: serializeStrategyReview(result.review), strategyAcceptanceApprovalBypasses: result.strategyAcceptanceApprovalBypasses }, req));
+    },
+
+    async overrideStrategyRecommendation(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.strategyService.overrideRecommendation(req.params.recommendationId, req.tenantContext, safeBody(req.body, ['priorityBand', 'sequenceStage', 'reason']));
+      sendJson(res, 200, successResponse({ recommendation: serializeStrategicRecommendation(result.recommendation), review: serializeStrategyReview(result.review) }, req));
+    },
+
+    async convertStrategyRecommendationToTask(req, res) {
+      const result = await services.strategyService.convertRecommendationToTask(req.params.recommendationId, req.tenantContext);
+      sendJson(res, 200, successResponse({ recommendation: serializeStrategicRecommendation(result.recommendation), task: serializeTask(result.task), duplicateTask: result.duplicateTask, approvalBypasses: result.approvalBypasses, automaticExecutions: result.automaticExecutions }, req));
     },
 
     async getTechnicalSeoSummary(req, res) {

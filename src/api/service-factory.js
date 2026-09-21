@@ -45,6 +45,7 @@ import {
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 import { DiscoveredUrlRepository, RobotsSnapshotRepository, SiteCrawlRunRepository, SiteDiscoveryRunRepository, SitemapSourceRepository } from '../data/site-intelligence-repositories.js';
 import { OpportunityRelationshipRepository, UnifiedSeoOpportunityRepository } from '../data/opportunity-repositories.js';
+import { SeoStrategyPlanRepository, StrategicRecommendationRepository, StrategyConstraintRepository, StrategyReviewRepository } from '../data/strategy-repositories.js';
 import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
 import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
 import { SeoChangeRepository, SeoChangeSetRepository, SeoImpactObservationRepository } from '../data/seo-impact-repositories.js';
@@ -57,6 +58,7 @@ import { SeoIntelligenceService } from '../services/seo-intelligence-service.js'
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
 import { SiteIntelligenceService } from '../services/site-intelligence-service.js';
 import { OpportunityService } from '../services/opportunity-service.js';
+import { StrategyEngineService } from '../services/strategy-service.js';
 import { ContentInventoryService } from '../services/content-seo-service.js';
 import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
 import { SeoImpactTrackingService } from '../services/seo-impact-service.js';
@@ -99,6 +101,10 @@ export function createApiServices({ repositories = {} } = {}) {
   const siteCrawlRunRepository = repositories.siteCrawlRunRepository || new SiteCrawlRunRepository();
   const unifiedSeoOpportunityRepository = repositories.unifiedSeoOpportunityRepository || new UnifiedSeoOpportunityRepository();
   const opportunityRelationshipRepository = repositories.opportunityRelationshipRepository || new OpportunityRelationshipRepository();
+  const seoStrategyPlanRepository = repositories.seoStrategyPlanRepository || new SeoStrategyPlanRepository();
+  const strategicRecommendationRepository = repositories.strategicRecommendationRepository || new StrategicRecommendationRepository();
+  const strategyConstraintRepository = repositories.strategyConstraintRepository || new StrategyConstraintRepository();
+  const strategyReviewRepository = repositories.strategyReviewRepository || new StrategyReviewRepository();
   const contentItemRepository = repositories.contentItemRepository || new ContentItemRepository();
   const contentAnalysisSnapshotRepository = repositories.contentAnalysisSnapshotRepository || new ContentAnalysisSnapshotRepository();
   const contentOpportunityRepository = repositories.contentOpportunityRepository || new ContentOpportunityRepository();
@@ -302,6 +308,21 @@ export function createApiServices({ repositories = {} } = {}) {
     taskService,
     domainEventService
   });
+  const strategyService = new StrategyEngineService({
+    repositories: {
+      planRepository: seoStrategyPlanRepository,
+      recommendationRepository: strategicRecommendationRepository,
+      constraintRepository: strategyConstraintRepository,
+      reviewRepository: strategyReviewRepository,
+      taskRepository,
+      approvalRepository,
+      executionRepository
+    },
+    opportunityService,
+    taskService,
+    auditService,
+    domainEventService
+  });
 
   return {
     repositories: {
@@ -338,6 +359,10 @@ export function createApiServices({ repositories = {} } = {}) {
       siteCrawlRunRepository,
       unifiedSeoOpportunityRepository,
       opportunityRelationshipRepository,
+      seoStrategyPlanRepository,
+      strategicRecommendationRepository,
+      strategyConstraintRepository,
+      strategyReviewRepository,
       contentItemRepository,
       contentAnalysisSnapshotRepository,
       contentOpportunityRepository,
@@ -369,6 +394,7 @@ export function createApiServices({ repositories = {} } = {}) {
     seoImpactService,
     continuousLearningService,
     opportunityService,
+    strategyService,
     accessControlService,
     organizationService,
     userService,

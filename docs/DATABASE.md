@@ -194,3 +194,13 @@ Additive persistence:
 - `opportunity_relationships`
 
 Indexes cover public `id`, tenant/project fingerprint idempotency, project status/category portfolio reads, primary entity lookup, and bounded relationship traversal.
+## Strategy Prioritization Engine Collections
+
+The strategy foundation adds four project-scoped persistence concepts:
+
+- `seo_strategy_plans`: versioned strategy artifacts with policy version, lifecycle status, input fingerprint, referenced opportunities/goals/constraints, themes, and recommendation references.
+- `strategy_recommendations`: strategic interpretations of unified opportunities with priority band, rationale, sequence stage, explanation, status, and provenance.
+- `strategy_constraints`: explicit hard/soft/informational constraints.
+- `strategy_reviews`: human review and override history preserving system recommendation and human decision separately.
+
+All records include application-generated ids, `organizationId`, and `projectId`. Production Mongo indexes cover tenant/project scope, status, strategy type, policy/version, plan/recommendation lookup, and review history.

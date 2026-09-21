@@ -303,6 +303,29 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, fromOpportunityId: 1 }, options: {} },
     { key: { projectId: 1, toOpportunityId: 1 }, options: {} },
     { key: { projectId: 1, fromOpportunityId: 1, toOpportunityId: 1, relationshipType: 1 }, options: { unique: true } }
+  ],
+  seo_strategy_plans: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, status: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, strategyType: 1, generatedAt: -1 }, options: {} },
+    { key: { policyId: 1, policyVersion: 1 }, options: {} },
+    { key: { supersedesStrategyPlanId: 1 }, options: {} }
+  ],
+  strategy_recommendations: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, strategyPlanId: 1 }, options: {} },
+    { key: { projectId: 1, priorityBand: 1, status: 1 }, options: {} },
+    { key: { strategyPlanId: 1, status: 1 }, options: {} }
+  ],
+  strategy_constraints: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, status: 1 }, options: {} },
+    { key: { projectId: 1, type: 1, classification: 1 }, options: {} }
+  ],
+  strategy_reviews: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, strategyPlanId: 1 }, options: {} },
+    { key: { strategyPlanId: 1, action: 1, createdAt: -1 }, options: {} }
   ]
 };
 

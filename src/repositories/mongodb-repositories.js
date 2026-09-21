@@ -1,6 +1,7 @@
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createDiscoveredUrl, createRobotsSnapshot, createSiteCrawlRun, createSiteDiscoveryRun, createSitemapSource } from '../models/site-intelligence.js';
 import { createOpportunityRelationship, createUnifiedSeoOpportunity } from '../models/opportunities.js';
+import { createSeoStrategyPlan, createStrategicRecommendation, createStrategyConstraint, createStrategyReview } from '../models/strategy.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
@@ -54,6 +55,10 @@ const COLLECTIONS = {
   ,seoOptimizationCandidates: 'seo_optimization_candidates'
   ,unifiedSeoOpportunities: 'unified_seo_opportunities'
   ,opportunityRelationships: 'opportunity_relationships'
+  ,seoStrategyPlans: 'seo_strategy_plans'
+  ,strategyRecommendations: 'strategy_recommendations'
+  ,strategyConstraints: 'strategy_constraints'
+  ,strategyReviews: 'strategy_reviews'
 };
 
 function sanitizeMongoError(error) {
@@ -648,6 +653,31 @@ export class MongoOpportunityRelationshipRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoSeoStrategyPlanRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoStrategyPlans }); }
+  async create(input) { return super.create(createSeoStrategyPlan(input)); }
+  async findCurrent({ organizationId, projectId, strategyType = 'project_strategy' } = {}) { const plans = await this.list({ organizationId, projectId, strategyType }); return plans.sort((a, b) => new Date(b.generatedAt) - new Date(a.generatedAt)).find((item) => !['superseded', 'expired', 'rejected'].includes(item.status)) || null; }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoStrategicRecommendationRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.strategyRecommendations }); }
+  async create(input) { return super.create(createStrategicRecommendation(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoStrategyConstraintRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.strategyConstraints }); }
+  async create(input) { return super.create(createStrategyConstraint(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoStrategyReviewRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.strategyReviews }); }
+  async create(input) { return super.create(createStrategyReview(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
 function mergeRefs(existing = [], incoming = []) {
   const byKey = new Map();
   for (const ref of [...(existing || []), ...(incoming || [])]) byKey.set(`${ref.entityType}:${ref.entityId}:${ref.relationship || ''}:${ref.sourceDomain || ref.sourceType || ''}`, ref);
@@ -704,6 +734,10 @@ export function createMongoRepositories(database) {
     ,seoOptimizationCandidates: new MongoSeoOptimizationCandidateRepository(options)
     ,unifiedSeoOpportunities: new MongoUnifiedSeoOpportunityRepository(options)
     ,opportunityRelationships: new MongoOpportunityRelationshipRepository(options)
+    ,seoStrategyPlans: new MongoSeoStrategyPlanRepository(options)
+    ,strategyRecommendations: new MongoStrategicRecommendationRepository(options)
+    ,strategyConstraints: new MongoStrategyConstraintRepository(options)
+    ,strategyReviews: new MongoStrategyReviewRepository(options)
   };
 }
 
