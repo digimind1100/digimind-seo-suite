@@ -292,6 +292,16 @@ export function serializeSiteCrawlRun(run) {
   return { id: run.id, organizationId: run.organizationId, projectId: run.projectId, discoveryRunId: run.discoveryRunId || undefined, status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, seedUrls: run.seedUrls || [], crawlBudget: run.crawlBudget || {}, queuedCount: run.queuedCount, visitedCount: run.visitedCount, successCount: run.successCount, failureCount: run.failureCount, blockedCount: run.blockedCount, maxDepthReached: run.maxDepthReached, coverageStatus: run.coverageStatus, metadata: run.metadata || {}, createdAt: run.createdAt, updatedAt: run.updatedAt };
 }
 
+export function serializeUnifiedSeoOpportunity(opportunity) {
+  if (!opportunity) return null;
+  return { id: opportunity.id, organizationId: opportunity.organizationId, projectId: opportunity.projectId, opportunityType: opportunity.opportunityType, category: opportunity.category, title: opportunity.title, summary: opportunity.summary, status: opportunity.status, scope: opportunity.scope, primaryEntityType: opportunity.primaryEntityType, primaryEntityId: opportunity.primaryEntityId, sourceReferences: opportunity.sourceReferences || [], evidenceReferences: opportunity.evidenceReferences || [], entityReferences: opportunity.entityReferences || [], priorityDimensions: opportunity.priorityDimensions || {}, freshness: opportunity.freshness || {}, fingerprint: opportunity.fingerprint, taskId: opportunity.taskId || undefined, recurrenceOfOpportunityId: opportunity.recurrenceOfOpportunityId || undefined, metadata: opportunity.metadata || {}, createdAt: opportunity.createdAt, updatedAt: opportunity.updatedAt };
+}
+
+export function serializeOpportunityRelationship(relationship) {
+  if (!relationship) return null;
+  return { id: relationship.id, organizationId: relationship.organizationId, projectId: relationship.projectId, fromOpportunityId: relationship.fromOpportunityId, toOpportunityId: relationship.toOpportunityId, relationshipType: relationship.relationshipType, evidence: relationship.evidence || {}, createdAt: relationship.createdAt };
+}
+
 export function serializeContentItem(item) {
   if (!item) return null;
   return { id: item.id, organizationId: item.organizationId, projectId: item.projectId, projectPageId: item.projectPageId || undefined, contentType: item.contentType, title: item.title, slug: item.slug, status: item.status, primaryKeywordId: item.primaryKeywordId || undefined, secondaryKeywordIds: item.secondaryKeywordIds || [], searchIntent: item.searchIntent, topic: item.topic, language: item.language, wordCount: item.wordCount, publishedAt: item.publishedAt || undefined, lastReviewedAt: item.lastReviewedAt || undefined, source: item.source, metadata: item.metadata || {}, createdAt: item.createdAt, updatedAt: item.updatedAt };

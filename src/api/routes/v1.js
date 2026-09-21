@@ -55,6 +55,16 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo/pages', auth, tenant, can('view_project'), controllers.listSeoPages);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/seo/pages', auth, tenant, can('update_project'), controllers.createSeoPage);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo/context', auth, tenant, can('view_project'), controllers.getSeoContext);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/opportunities', auth, tenant, can('view_project'), controllers.listOpportunities);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/summary', auth, tenant, can('view_project'), controllers.getOpportunitySummary);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/scan', auth, tenant, can('update_project'), controllers.scanOpportunities);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId', auth, tenant, can('view_project'), controllers.getOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/review', auth, tenant, can('update_project'), controllers.reviewOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/accept', auth, tenant, can('update_project'), controllers.acceptOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/dismiss', auth, tenant, can('update_project'), controllers.dismissOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/defer', auth, tenant, can('update_project'), controllers.deferOpportunity);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/convert-to-task', auth, tenant, can('update_project'), controllers.convertOpportunityToTask);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/resolve', auth, tenant, can('update_project'), controllers.resolveOpportunity);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/summary', auth, tenant, can('view_project'), controllers.getTechnicalSeoSummary);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/summary', auth, tenant, can('view_project'), controllers.getSiteSummary);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/site/discovery', auth, tenant, can('update_project'), controllers.createSiteDiscovery);

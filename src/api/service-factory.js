@@ -44,6 +44,7 @@ import {
 } from '../data/seo-intelligence-repositories.js';
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
 import { DiscoveredUrlRepository, RobotsSnapshotRepository, SiteCrawlRunRepository, SiteDiscoveryRunRepository, SitemapSourceRepository } from '../data/site-intelligence-repositories.js';
+import { OpportunityRelationshipRepository, UnifiedSeoOpportunityRepository } from '../data/opportunity-repositories.js';
 import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
 import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
 import { SeoChangeRepository, SeoChangeSetRepository, SeoImpactObservationRepository } from '../data/seo-impact-repositories.js';
@@ -55,6 +56,7 @@ import { AnalyticsAggregationService } from '../services/analytics-aggregation-s
 import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
 import { SiteIntelligenceService } from '../services/site-intelligence-service.js';
+import { OpportunityService } from '../services/opportunity-service.js';
 import { ContentInventoryService } from '../services/content-seo-service.js';
 import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
 import { SeoImpactTrackingService } from '../services/seo-impact-service.js';
@@ -95,6 +97,8 @@ export function createApiServices({ repositories = {} } = {}) {
   const sitemapSourceRepository = repositories.sitemapSourceRepository || new SitemapSourceRepository();
   const robotsSnapshotRepository = repositories.robotsSnapshotRepository || new RobotsSnapshotRepository();
   const siteCrawlRunRepository = repositories.siteCrawlRunRepository || new SiteCrawlRunRepository();
+  const unifiedSeoOpportunityRepository = repositories.unifiedSeoOpportunityRepository || new UnifiedSeoOpportunityRepository();
+  const opportunityRelationshipRepository = repositories.opportunityRelationshipRepository || new OpportunityRelationshipRepository();
   const contentItemRepository = repositories.contentItemRepository || new ContentItemRepository();
   const contentAnalysisSnapshotRepository = repositories.contentAnalysisSnapshotRepository || new ContentAnalysisSnapshotRepository();
   const contentOpportunityRepository = repositories.contentOpportunityRepository || new ContentOpportunityRepository();
@@ -290,6 +294,14 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     taskService
   });
+  const opportunityService = new OpportunityService({
+    repositories: {
+      opportunityRepository: unifiedSeoOpportunityRepository,
+      relationshipRepository: opportunityRelationshipRepository
+    },
+    taskService,
+    domainEventService
+  });
 
   return {
     repositories: {
@@ -324,6 +336,8 @@ export function createApiServices({ repositories = {} } = {}) {
       sitemapSourceRepository,
       robotsSnapshotRepository,
       siteCrawlRunRepository,
+      unifiedSeoOpportunityRepository,
+      opportunityRelationshipRepository,
       contentItemRepository,
       contentAnalysisSnapshotRepository,
       contentOpportunityRepository,
@@ -354,6 +368,7 @@ export function createApiServices({ repositories = {} } = {}) {
     searchPerformanceService,
     seoImpactService,
     continuousLearningService,
+    opportunityService,
     accessControlService,
     organizationService,
     userService,

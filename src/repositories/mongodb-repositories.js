@@ -1,5 +1,6 @@
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
 import { createDiscoveredUrl, createRobotsSnapshot, createSiteCrawlRun, createSiteDiscoveryRun, createSitemapSource } from '../models/site-intelligence.js';
+import { createOpportunityRelationship, createUnifiedSeoOpportunity } from '../models/opportunities.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
@@ -51,6 +52,8 @@ const COLLECTIONS = {
   ,seoLearningEvidence: 'seo_learning_evidence'
   ,seoLearningPatterns: 'seo_learning_patterns'
   ,seoOptimizationCandidates: 'seo_optimization_candidates'
+  ,unifiedSeoOpportunities: 'unified_seo_opportunities'
+  ,opportunityRelationships: 'opportunity_relationships'
 };
 
 function sanitizeMongoError(error) {
@@ -70,7 +73,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId', 'fingerprint', 'scope', 'primaryEntityType', 'primaryEntityId', 'fromOpportunityId', 'toOpportunityId', 'relationshipType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -610,6 +613,47 @@ export class MongoSeoOptimizationCandidateRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoUnifiedSeoOpportunityRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.unifiedSeoOpportunities }); }
+  async create(input) {
+    const opportunity = createUnifiedSeoOpportunity(input);
+    const existing = await this.findByFingerprint(opportunity);
+    if (existing) return this.refresh(existing.id, opportunity);
+    return super.create(opportunity);
+  }
+  async refresh(id, input = {}) {
+    const current = await this.findById(id);
+    if (!current) return null;
+    return this.update(id, {
+      sourceReferences: mergeRefs(current.sourceReferences, input.sourceReferences),
+      evidenceReferences: mergeRefs(current.evidenceReferences, input.evidenceReferences),
+      entityReferences: mergeRefs(current.entityReferences, input.entityReferences),
+      priorityDimensions: input.priorityDimensions || current.priorityDimensions,
+      freshness: input.freshness || current.freshness,
+      metadata: { ...(current.metadata || {}), ...(input.metadata || {}), refreshedAt: new Date().toISOString() }
+    });
+  }
+  async findByFingerprint({ organizationId, projectId, fingerprint }) { return clean(await this.collection.findOne({ organizationId, projectId, fingerprint })); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoOpportunityRelationshipRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.opportunityRelationships }); }
+  async create(input) {
+    const relationship = createOpportunityRelationship(input);
+    const existing = await this.collection.findOne({ organizationId: relationship.organizationId, projectId: relationship.projectId, fromOpportunityId: relationship.fromOpportunityId, toOpportunityId: relationship.toOpportunityId, relationshipType: relationship.relationshipType });
+    if (existing) return clean(existing);
+    return super.create(relationship);
+  }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+function mergeRefs(existing = [], incoming = []) {
+  const byKey = new Map();
+  for (const ref of [...(existing || []), ...(incoming || [])]) byKey.set(`${ref.entityType}:${ref.entityId}:${ref.relationship || ''}:${ref.sourceDomain || ref.sourceType || ''}`, ref);
+  return [...byKey.values()];
+}
+
 export function createMongoRepositories(database) {
   const options = { database };
   return {
@@ -658,6 +702,8 @@ export function createMongoRepositories(database) {
     ,seoLearningEvidence: new MongoSeoLearningEvidenceRepository(options)
     ,seoLearningPatterns: new MongoSeoLearningPatternRepository(options)
     ,seoOptimizationCandidates: new MongoSeoOptimizationCandidateRepository(options)
+    ,unifiedSeoOpportunities: new MongoUnifiedSeoOpportunityRepository(options)
+    ,opportunityRelationships: new MongoOpportunityRelationshipRepository(options)
   };
 }
 

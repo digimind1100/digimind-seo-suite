@@ -631,3 +631,9 @@ This milestone remains Started until external validation accepts it.
 Added backend/domain foundation for deterministic site discovery, sitemap processing, robots policy evidence, bounded crawl frontier orchestration, crawlability/indexability assessments, site coverage summaries, canonical/internal-link read models, tenant-safe API routes, Mongo adapter support, deterministic demo entrypoints, and focused regression tests.
 
 Implementation validation is pending external acceptance. Full deterministic demo validation was intentionally not run before the first stop condition.
+
+# Unified SEO Opportunity Layer
+
+Added a backend/domain foundation for unified SEO opportunities: source adapter contract and registry, deterministic candidate normalization, source immutability checks, fingerprint dedupe, conservative relationships, lifecycle service, priority dimensions, portfolio/explanation read models, explicit idempotent task conversion, CSV/Mongo persistence, tenant-safe API routes, job processor, deterministic demo entrypoints, and focused regression tests.
+
+Implementation validation is pending external acceptance. Full deterministic demo validation was intentionally not run before the first stop condition.

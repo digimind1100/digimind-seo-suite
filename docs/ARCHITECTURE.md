@@ -606,3 +606,11 @@ The site-wide crawl, sitemap, robots, and indexability foundation adds a backend
 Permanent invariants: Discovered URL != ProjectPage; Crawlable != Indexable; Indexable != Indexed; Declared canonical != search-engine-selected canonical; Incomplete crawl != complete site knowledge.
 
 See `docs/SITE_INTELLIGENCE.md` for the domain records, services, safety boundaries, and read models.
+
+# Unified SEO Opportunity Layer
+
+The unified opportunity layer sits above source intelligence and below future human/strategy decision layers. It references source evidence through adapters, persists normalized opportunities and relationships, and converts to `Task` only through explicit authorized service calls.
+
+Seven invariants govern the layer: Source Evidence != Unified Opportunity; Unified Opportunity != Task; Priority Dimension != Strategy Decision; Related Opportunities != Duplicate Opportunities; Evidence Strength != Guaranteed Impact; Accepted Opportunity != Approved Execution; Opportunity Resolution != Proven Causal SEO Impact.
+
+See `docs/UNIFIED_SEO_OPPORTUNITIES.md`.

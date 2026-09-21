@@ -185,3 +185,12 @@ New persistence records are additive and non-destructive:
 - `site_crawl_runs`
 
 CSV repositories are available for deterministic development and tests. MongoDB adapters keep `_id` internal and expose public IDs. Useful scoped indexes are defined for tenant/project lookups, normalized URL dedupe, sitemap URL dedupe, robots history, and crawl/discovery run listing.
+
+# Unified Opportunity Collections
+
+Additive persistence:
+
+- `unified_seo_opportunities`
+- `opportunity_relationships`
+
+Indexes cover public `id`, tenant/project fingerprint idempotency, project status/category portfolio reads, primary entity lookup, and bounded relationship traversal.

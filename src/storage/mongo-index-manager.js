@@ -289,6 +289,20 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, candidateType: 1 }, options: {} },
     { key: { learningPatternId: 1 }, options: {} },
     { key: { dedupeKey: 1 }, options: {} }
+  ],
+  unified_seo_opportunities: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, fingerprint: 1 }, options: { unique: true } },
+    { key: { projectId: 1, status: 1, updatedAt: -1 }, options: {} },
+    { key: { projectId: 1, category: 1, status: 1 }, options: {} },
+    { key: { projectId: 1, primaryEntityType: 1, primaryEntityId: 1 }, options: {} }
+  ],
+  opportunity_relationships: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1 }, options: {} },
+    { key: { projectId: 1, fromOpportunityId: 1 }, options: {} },
+    { key: { projectId: 1, toOpportunityId: 1 }, options: {} },
+    { key: { projectId: 1, fromOpportunityId: 1, toOpportunityId: 1, relationshipType: 1 }, options: { unique: true } }
   ]
 };
 

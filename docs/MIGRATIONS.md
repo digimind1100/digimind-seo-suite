@@ -108,3 +108,7 @@ Downgrades are not implemented by default. A rollback should normally restore a 
 The site intelligence milestone adds only new records and indexes. It does not rewrite `Project`, `ProjectPage`, `TechnicalPageSnapshot`, `TechnicalSeoIssue`, search performance, SEO change, impact, learning, or optimization records.
 
 Mongo index initialization now includes `site_discovery_runs`, `discovered_urls`, `sitemap_sources`, `robots_snapshots`, and `site_crawl_runs`.
+
+# Unified Opportunity Migration Notes
+
+The opportunity milestone adds `unified_seo_opportunities` and `opportunity_relationships` only. It does not rewrite source collections, task records, learning records, site intelligence evidence, or historical report snapshots.

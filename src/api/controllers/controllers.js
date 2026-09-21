@@ -34,6 +34,7 @@ import {
   serializeSiteDiscoveryRun,
   serializeTechnicalCrawlRun,
   serializeTechnicalIssue,
+  serializeUnifiedSeoOpportunity,
   serializeUser
 } from '../serializers/public-serializers.js';
 import { parsePagination, rejectSensitiveFields, requireBodyFields } from '../validation/request-validation.js';
@@ -403,6 +404,62 @@ export function createControllers({ services, storageProvider }) {
     async getSeoContext(req, res) {
       const result = await services.seoIntelligenceService.getProjectSeoContext(req.tenantContext, seoListFilters(req));
       sendJson(res, 200, successResponse(result, req));
+    },
+
+    async listOpportunities(req, res) {
+      const result = await services.opportunityService.listOpportunities(req.tenantContext, opportunityFilters(req));
+      sendJson(res, 200, successResponse(result.opportunities.map(serializeUnifiedSeoOpportunity), req, { count: result.count, limit: result.limit, offset: result.offset }));
+    },
+
+    async getOpportunity(req, res) {
+      try {
+        const opportunity = await services.opportunityService.getOpportunity(req.params.opportunityId, req.tenantContext);
+        const explanation = await services.opportunityService.explain(req.params.opportunityId, req.tenantContext);
+        sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(opportunity), explanation }, req));
+      } catch {
+        throw notFound('Opportunity not found.');
+      }
+    },
+
+    async getOpportunitySummary(req, res) {
+      const result = await services.opportunityService.portfolio(req.tenantContext, opportunityFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async scanOpportunities(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.opportunityService.scanSources(Array.isArray(req.body?.sources) ? req.body.sources : [], req.tenantContext, safeBody(req.body, ['limit']));
+      sendJson(res, 202, successResponse({ opportunities: result.opportunities.map(serializeUnifiedSeoOpportunity), stats: result.stats }, req));
+    },
+
+    async reviewOpportunity(req, res) {
+      const result = await services.opportunityService.transition(req.params.opportunityId, 'reviewing', req.tenantContext, safeBody(req.body, ['reason']));
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
+    },
+
+    async acceptOpportunity(req, res) {
+      const result = await services.opportunityService.accept(req.params.opportunityId, req.tenantContext);
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
+    },
+
+    async dismissOpportunity(req, res) {
+      const result = await services.opportunityService.dismiss(req.params.opportunityId, req.tenantContext, safeBody(req.body, ['reason']));
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
+    },
+
+    async deferOpportunity(req, res) {
+      const result = await services.opportunityService.defer(req.params.opportunityId, req.tenantContext, safeBody(req.body, ['reason', 'revisitAt']));
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
+    },
+
+    async convertOpportunityToTask(req, res) {
+      const result = await services.opportunityService.convertToTask(req.params.opportunityId, req.tenantContext);
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity), task: serializeTask(result.task), duplicateTask: result.duplicateTask }, req));
+    },
+
+    async resolveOpportunity(req, res) {
+      const result = await services.opportunityService.resolve(req.params.opportunityId, req.tenantContext, safeBody(req.body, ['reason']));
+      sendJson(res, 200, successResponse({ opportunity: serializeUnifiedSeoOpportunity(result.opportunity) }, req));
     },
 
     async getTechnicalSeoSummary(req, res) {
@@ -850,6 +907,15 @@ function seoListFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['status', 'marketId', 'intent', 'priority', 'source']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function opportunityFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['status', 'category']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;

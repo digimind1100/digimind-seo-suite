@@ -288,3 +288,20 @@ Backend foundation routes are tenant scoped and bounded by the existing paginati
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/site/internal-links`
 
 The API does not expose Google index membership, Google-selected canonicals, or complete-site claims from partial crawl evidence.
+
+# Unified Opportunity API
+
+Tenant-scoped opportunity endpoints:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/opportunities`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/opportunities/summary`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/scan`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/review`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/accept`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/dismiss`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/defer`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/convert-to-task`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/opportunities/:opportunityId/resolve`
+
+Controllers remain thin and use bounded list/explanation responses.
