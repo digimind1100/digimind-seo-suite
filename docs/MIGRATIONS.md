@@ -103,3 +103,8 @@ Future imports should preserve application IDs, organization/project scope, sour
 ## Rollback Philosophy
 
 Downgrades are not implemented by default. A rollback should normally restore a verified database backup. Destructive rollback scripts require separate architecture review, migration planning, and regression tests.
+# Site Intelligence Migration Notes
+
+The site intelligence milestone adds only new records and indexes. It does not rewrite `Project`, `ProjectPage`, `TechnicalPageSnapshot`, `TechnicalSeoIssue`, search performance, SEO change, impact, learning, or optimization records.
+
+Mongo index initialization now includes `site_discovery_runs`, `discovered_urls`, `sitemap_sources`, `robots_snapshots`, and `site_crawl_runs`.

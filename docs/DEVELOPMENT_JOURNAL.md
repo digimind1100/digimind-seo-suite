@@ -626,3 +626,8 @@ Introduce deterministic project-specific learning from historical SEO evidence w
 Learning patterns summarize historical observational evidence. They do not establish that an SEO action caused an observed performance outcome. Evidence strength is not causal confidence, and candidates never approve or execute SEO work automatically.
 
 This milestone remains Started until external validation accepts it.
+# Site Intelligence Foundation
+
+Added backend/domain foundation for deterministic site discovery, sitemap processing, robots policy evidence, bounded crawl frontier orchestration, crawlability/indexability assessments, site coverage summaries, canonical/internal-link read models, tenant-safe API routes, Mongo adapter support, deterministic demo entrypoints, and focused regression tests.
+
+Implementation validation is pending external acceptance. Full deterministic demo validation was intentionally not run before the first stop condition.

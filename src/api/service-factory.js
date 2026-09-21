@@ -43,6 +43,7 @@ import {
   SerpSnapshotRepository
 } from '../data/seo-intelligence-repositories.js';
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
+import { DiscoveredUrlRepository, RobotsSnapshotRepository, SiteCrawlRunRepository, SiteDiscoveryRunRepository, SitemapSourceRepository } from '../data/site-intelligence-repositories.js';
 import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemRepository, ContentOpportunityRepository } from '../data/content-seo-repositories.js';
 import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
 import { SeoChangeRepository, SeoChangeSetRepository, SeoImpactObservationRepository } from '../data/seo-impact-repositories.js';
@@ -53,6 +54,7 @@ import { RecipientResolutionService } from '../services/recipient-resolution-ser
 import { AnalyticsAggregationService } from '../services/analytics-aggregation-service.js';
 import { SeoIntelligenceService } from '../services/seo-intelligence-service.js';
 import { TechnicalSeoService } from '../services/technical-seo-service.js';
+import { SiteIntelligenceService } from '../services/site-intelligence-service.js';
 import { ContentInventoryService } from '../services/content-seo-service.js';
 import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
 import { SeoImpactTrackingService } from '../services/seo-impact-service.js';
@@ -88,6 +90,11 @@ export function createApiServices({ repositories = {} } = {}) {
   const technicalSeoIssueRepository = repositories.technicalSeoIssueRepository || new TechnicalSeoIssueRepository();
   const technicalCrawlRunRepository = repositories.technicalCrawlRunRepository || new TechnicalCrawlRunRepository();
   const projectInternalLinkRepository = repositories.projectInternalLinkRepository || new ProjectInternalLinkRepository();
+  const siteDiscoveryRunRepository = repositories.siteDiscoveryRunRepository || new SiteDiscoveryRunRepository();
+  const discoveredUrlRepository = repositories.discoveredUrlRepository || new DiscoveredUrlRepository();
+  const sitemapSourceRepository = repositories.sitemapSourceRepository || new SitemapSourceRepository();
+  const robotsSnapshotRepository = repositories.robotsSnapshotRepository || new RobotsSnapshotRepository();
+  const siteCrawlRunRepository = repositories.siteCrawlRunRepository || new SiteCrawlRunRepository();
   const contentItemRepository = repositories.contentItemRepository || new ContentItemRepository();
   const contentAnalysisSnapshotRepository = repositories.contentAnalysisSnapshotRepository || new ContentAnalysisSnapshotRepository();
   const contentOpportunityRepository = repositories.contentOpportunityRepository || new ContentOpportunityRepository();
@@ -201,6 +208,21 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     pageFetchRegistry: new PageFetchProviderRegistry({ providers: [new MockPageFetchProvider()] })
   });
+  const siteIntelligenceService = new SiteIntelligenceService({
+    repositories: {
+      discoveryRunRepository: siteDiscoveryRunRepository,
+      discoveredUrlRepository,
+      sitemapSourceRepository,
+      robotsSnapshotRepository,
+      crawlRunRepository: siteCrawlRunRepository,
+      pageRepository: projectPageRepository,
+      snapshotRepository: technicalPageSnapshotRepository,
+      issueRepository: technicalSeoIssueRepository,
+      internalLinkRepository: projectInternalLinkRepository
+    },
+    technicalSeoService,
+    jobService
+  });
   const contentInventoryService = new ContentInventoryService({
     repositories: {
       contentItemRepository,
@@ -297,6 +319,11 @@ export function createApiServices({ repositories = {} } = {}) {
       technicalSeoIssueRepository,
       technicalCrawlRunRepository,
       projectInternalLinkRepository,
+      siteDiscoveryRunRepository,
+      discoveredUrlRepository,
+      sitemapSourceRepository,
+      robotsSnapshotRepository,
+      siteCrawlRunRepository,
       contentItemRepository,
       contentAnalysisSnapshotRepository,
       contentOpportunityRepository,
@@ -322,6 +349,7 @@ export function createApiServices({ repositories = {} } = {}) {
     analyticsService,
     seoIntelligenceService,
     technicalSeoService,
+    siteIntelligenceService,
     contentInventoryService,
     searchPerformanceService,
     seoImpactService,

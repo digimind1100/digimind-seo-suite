@@ -599,3 +599,10 @@ The Continuous Learning layer summarizes repeated historical observations inside
 `LearningEvidenceService` builds traceable evidence from existing impact observations. `LearningPatternService` groups compatible evidence into project-scoped patterns with deterministic evidence strength and freshness. `OptimizationCandidateService` turns eligible evidence-backed patterns into human-review candidates that may later be accepted, dismissed, or converted to existing tasks.
 
 Learning patterns summarize historical observational evidence. They do not establish that an SEO action caused an observed performance outcome. Evidence strength is not causal confidence, and the system never emits fake confidence percentages or automatic SEO actions.
+# Site Intelligence Foundation
+
+The site-wide crawl, sitemap, robots, and indexability foundation adds a backend-only site intelligence layer around the existing technical SEO pipeline. It preserves the dependency direction: API/controllers call application services, services use domain helpers and repository contracts, and MongoDB remains an infrastructure adapter.
+
+Permanent invariants: Discovered URL != ProjectPage; Crawlable != Indexable; Indexable != Indexed; Declared canonical != search-engine-selected canonical; Incomplete crawl != complete site knowledge.
+
+See `docs/SITE_INTELLIGENCE.md` for the domain records, services, safety boundaries, and read models.

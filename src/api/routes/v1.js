@@ -56,6 +56,16 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/seo/pages', auth, tenant, can('update_project'), controllers.createSeoPage);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo/context', auth, tenant, can('view_project'), controllers.getSeoContext);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/summary', auth, tenant, can('view_project'), controllers.getTechnicalSeoSummary);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/summary', auth, tenant, can('view_project'), controllers.getSiteSummary);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/site/discovery', auth, tenant, can('update_project'), controllers.createSiteDiscovery);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/discovery-runs', auth, tenant, can('view_project'), controllers.listSiteDiscoveryRuns);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/sitemaps', auth, tenant, can('view_project'), controllers.listSiteSitemaps);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/robots', auth, tenant, can('view_project'), controllers.listSiteRobots);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/site/crawls', auth, tenant, can('update_project'), controllers.createSiteCrawl);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/crawls', auth, tenant, can('view_project'), controllers.listSiteCrawls);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/coverage', auth, tenant, can('view_project'), controllers.getSiteCoverage);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/canonicals', auth, tenant, can('view_project'), controllers.getSiteCanonicals);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/site/internal-links', auth, tenant, can('view_project'), controllers.getSiteInternalLinks);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/pages/:pageId', auth, tenant, can('view_project'), controllers.getTechnicalSeoPage);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/pages/:pageId/fetch', auth, tenant, can('update_project'), controllers.fetchTechnicalSeoPage);
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/technical-seo/crawls', auth, tenant, can('update_project'), controllers.createTechnicalSeoCrawl);

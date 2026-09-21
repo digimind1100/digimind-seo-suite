@@ -25,8 +25,13 @@ import {
   serializeOrganization,
   serializeProject,
   serializeProspect,
+  serializeDiscoveredUrl,
+  serializeRobotsSnapshot,
   serializeRun,
   serializeTask,
+  serializeSitemapSource,
+  serializeSiteCrawlRun,
+  serializeSiteDiscoveryRun,
   serializeTechnicalCrawlRun,
   serializeTechnicalIssue,
   serializeUser
@@ -403,6 +408,64 @@ export function createControllers({ services, storageProvider }) {
     async getTechnicalSeoSummary(req, res) {
       const result = await services.technicalSeoService.getProjectTechnicalSummary(req.tenantContext);
       sendJson(res, 200, successResponse(result, req));
+    },
+
+    async getSiteSummary(req, res) {
+      const result = await services.siteIntelligenceService.getSummary(req.tenantContext, siteFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async createSiteDiscovery(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.siteIntelligenceService.runDiscovery(safeBody(req.body, ['seedUrls', 'configuredSeeds', 'sitemapUrls', 'sitemapContentByUrl', 'internalLinks', 'searchPerformancePages', 'serpEvidenceUrls', 'projectPages', 'limits']), req.tenantContext);
+      sendJson(res, 202, successResponse({ run: serializeSiteDiscoveryRun(result.run), discoveredUrls: result.discoveredUrls.map(serializeDiscoveredUrl), warnings: result.warnings }, req));
+    },
+
+    async listSiteDiscoveryRuns(req, res) {
+      const items = await services.siteIntelligenceService.discoveryRunRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, items, serializeSiteDiscoveryRun);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async listSiteSitemaps(req, res) {
+      const items = await services.siteIntelligenceService.sitemapSourceRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, items, serializeSitemapSource);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async listSiteRobots(req, res) {
+      const items = await services.siteIntelligenceService.robotsSnapshotRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, items, serializeRobotsSnapshot);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async createSiteCrawl(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.siteIntelligenceService.runCrawl(safeBody(req.body, ['discoveryRunId', 'seedUrls', 'crawlBudget', 'robotsContent', 'providerName']), req.tenantContext);
+      sendJson(res, 202, successResponse({ crawl: serializeSiteCrawlRun(result.crawlRun), snapshots: result.snapshots, failures: result.failures }, req));
+    },
+
+    async listSiteCrawls(req, res) {
+      const items = await services.siteIntelligenceService.crawlRunRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = listWithPagination(req, items, serializeSiteCrawlRun);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getSiteCoverage(req, res) {
+      const result = await services.siteIntelligenceService.getSummary(req.tenantContext, siteFilters(req));
+      sendJson(res, 200, successResponse({ sitemapCoverage: result.sitemapCoverage, coverageCompleteness: result.coverageCompleteness, googleIndexCoverageClaims: 0 }, req));
+    },
+
+    async getSiteCanonicals(req, res) {
+      const snapshots = await services.siteIntelligenceService.snapshotRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const edges = snapshots.map((snapshot) => ({ from: snapshot.finalUrl, declaredCanonical: snapshot.pageData?.canonicalUrl || '', googleSelectedCanonical: undefined })).filter((edge) => edge.declaredCanonical).slice(0, 100);
+      sendJson(res, 200, successResponse({ edges, googleCanonicalClaims: 0, incompleteTraversal: snapshots.length > 100 }, req, { count: edges.length }));
+    },
+
+    async getSiteInternalLinks(req, res) {
+      const links = await services.siteIntelligenceService.internalLinkRepository.list({ organizationId: req.params.organizationId, projectId: req.params.projectId });
+      const page = paginate(links, parsePagination(req.query));
+      sendJson(res, 200, successResponse({ edges: page.items, definitiveOrphanClaimsOnIncompleteCoverage: 0 }, req, page.meta));
     },
 
     async getTechnicalSeoPage(req, res) {
@@ -799,6 +862,11 @@ function technicalSeoFilters(req) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;
+}
+
+function siteFilters(req) {
+  const pagination = parsePagination(req.query);
+  return { limit: pagination.limit, offset: pagination.offset };
 }
 
 function contentSeoFilters(req) {

@@ -169,6 +169,33 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, sourcePageId: 1 }, options: {} },
     { key: { projectId: 1, targetPageId: 1 }, options: {} }
   ],
+  site_discovery_runs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, createdAt: -1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} }
+  ],
+  discovered_urls: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, normalizedUrl: 1 }, options: { unique: true } },
+    { key: { projectId: 1, scopeStatus: 1 }, options: {} },
+    { key: { projectId: 1, host: 1 }, options: {} }
+  ],
+  sitemap_sources: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, url: 1 }, options: { unique: true } },
+    { key: { projectId: 1, type: 1 }, options: {} }
+  ],
+  robots_snapshots: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, fetchedAt: -1 }, options: {} },
+    { key: { projectId: 1, fetchStatus: 1 }, options: {} }
+  ],
+  site_crawl_runs: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, createdAt: -1 }, options: {} },
+    { key: { projectId: 1, status: 1 }, options: {} },
+    { key: { discoveryRunId: 1 }, options: {} }
+  ],
   content_items: [
     { key: { id: 1 }, options: { unique: true } },
     { key: { organizationId: 1, projectId: 1 }, options: {} },

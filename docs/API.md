@@ -272,3 +272,19 @@ Example:
 The API sets basic HTTP security headers, disables framework signature exposure by using the built-in HTTP server, and supports configurable CORS through `DIGIMIND_ALLOWED_ORIGINS`. Production authenticated APIs should not default to unrestricted origins.
 
 Rate limiting is intentionally a future boundary. Public health can remain open, while authenticated and decision endpoints should receive rate limiting when shared infrastructure such as Redis is introduced.
+# Site Intelligence API
+
+Backend foundation routes are tenant scoped and bounded by the existing pagination rules:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/summary`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/site/discovery`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/discovery-runs`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/sitemaps`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/robots`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/site/crawls`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/crawls`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/coverage`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/canonicals`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/site/internal-links`
+
+The API does not expose Google index membership, Google-selected canonicals, or complete-site claims from partial crawl evidence.

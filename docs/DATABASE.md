@@ -174,3 +174,14 @@ Transactions are not applied broadly yet. Future atomicity may matter for:
 - Workflow run creation plus stage metadata initialization.
 
 These should be reviewed case by case before adding transaction complexity.
+# Site Intelligence Collections
+
+New persistence records are additive and non-destructive:
+
+- `site_discovery_runs`
+- `discovered_urls`
+- `sitemap_sources`
+- `robots_snapshots`
+- `site_crawl_runs`
+
+CSV repositories are available for deterministic development and tests. MongoDB adapters keep `_id` internal and expose public IDs. Useful scoped indexes are defined for tenant/project lookups, normalized URL dedupe, sitemap URL dedupe, robots history, and crawl/discovery run listing.

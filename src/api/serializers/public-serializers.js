@@ -267,6 +267,31 @@ export function serializeTechnicalCrawlRun(crawl) {
   return { id: crawl.id, organizationId: crawl.organizationId, projectId: crawl.projectId, status: crawl.status, scope: crawl.scope || {}, startedAt: crawl.startedAt, completedAt: crawl.completedAt, pagesRequested: crawl.pagesRequested, pagesFetched: crawl.pagesFetched, pagesSucceeded: crawl.pagesSucceeded, pagesFailed: crawl.pagesFailed, issuesFound: crawl.issuesFound, createdByUserId: crawl.createdByUserId, metadata: crawl.metadata || {}, createdAt: crawl.createdAt, updatedAt: crawl.updatedAt };
 }
 
+export function serializeSiteDiscoveryRun(run) {
+  if (!run) return null;
+  return { id: run.id, organizationId: run.organizationId, projectId: run.projectId, status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, sourceTypes: run.sourceTypes || [], limits: run.limits || {}, discoveredCount: run.discoveredCount, acceptedCount: run.acceptedCount, rejectedCount: run.rejectedCount, coverageStatus: run.coverageStatus, metadata: run.metadata || {}, createdAt: run.createdAt, updatedAt: run.updatedAt };
+}
+
+export function serializeDiscoveredUrl(url) {
+  if (!url) return null;
+  return { id: url.id, organizationId: url.organizationId, projectId: url.projectId, normalizedUrl: url.normalizedUrl, originalUrl: url.originalUrl, host: url.host, path: url.path, discoverySources: url.discoverySources || [], firstDiscoveredAt: url.firstDiscoveredAt, lastDiscoveredAt: url.lastDiscoveredAt, minimumDepth: url.minimumDepth, scopeStatus: url.scopeStatus, projectPageId: url.projectPageId || undefined, metadata: url.metadata || {}, createdAt: url.createdAt, updatedAt: url.updatedAt };
+}
+
+export function serializeSitemapSource(source) {
+  if (!source) return null;
+  return { id: source.id, organizationId: source.organizationId, projectId: source.projectId, url: source.url, type: source.type, status: source.status, parentSitemapId: source.parentSitemapId || undefined, discoveredFrom: source.discoveredFrom, lastFetchedAt: source.lastFetchedAt, lastProcessedAt: source.lastProcessedAt, contentHash: source.contentHash || undefined, urlCount: source.urlCount, childSitemapCount: source.childSitemapCount, metadata: source.metadata || {}, createdAt: source.createdAt, updatedAt: source.updatedAt };
+}
+
+export function serializeRobotsSnapshot(snapshot) {
+  if (!snapshot) return null;
+  return { id: snapshot.id, organizationId: snapshot.organizationId, projectId: snapshot.projectId, url: snapshot.url, fetchedAt: snapshot.fetchedAt, statusCode: snapshot.statusCode, fetchStatus: snapshot.fetchStatus, contentHash: snapshot.contentHash, declaredSitemaps: snapshot.declaredSitemaps || [], parserStatus: snapshot.parserStatus, metadata: snapshot.metadata || {}, createdAt: snapshot.createdAt };
+}
+
+export function serializeSiteCrawlRun(run) {
+  if (!run) return null;
+  return { id: run.id, organizationId: run.organizationId, projectId: run.projectId, discoveryRunId: run.discoveryRunId || undefined, status: run.status, startedAt: run.startedAt, completedAt: run.completedAt, seedUrls: run.seedUrls || [], crawlBudget: run.crawlBudget || {}, queuedCount: run.queuedCount, visitedCount: run.visitedCount, successCount: run.successCount, failureCount: run.failureCount, blockedCount: run.blockedCount, maxDepthReached: run.maxDepthReached, coverageStatus: run.coverageStatus, metadata: run.metadata || {}, createdAt: run.createdAt, updatedAt: run.updatedAt };
+}
+
 export function serializeContentItem(item) {
   if (!item) return null;
   return { id: item.id, organizationId: item.organizationId, projectId: item.projectId, projectPageId: item.projectPageId || undefined, contentType: item.contentType, title: item.title, slug: item.slug, status: item.status, primaryKeywordId: item.primaryKeywordId || undefined, secondaryKeywordIds: item.secondaryKeywordIds || [], searchIntent: item.searchIntent, topic: item.topic, language: item.language, wordCount: item.wordCount, publishedAt: item.publishedAt || undefined, lastReviewedAt: item.lastReviewedAt || undefined, source: item.source, metadata: item.metadata || {}, createdAt: item.createdAt, updatedAt: item.updatedAt };

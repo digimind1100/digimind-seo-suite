@@ -1,4 +1,5 @@
 import { createTechnicalSeoIssue } from '../models/technical-seo.js';
+import { createDiscoveredUrl, createRobotsSnapshot, createSiteCrawlRun, createSiteDiscoveryRun, createSitemapSource } from '../models/site-intelligence.js';
 import { createContentAnalysisSnapshot, createContentBrief, createContentItem, createContentOpportunity } from '../models/content-seo.js';
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
@@ -31,6 +32,11 @@ const COLLECTIONS = {
   ,technicalSeoIssues: 'technical_seo_issues'
   ,technicalCrawlRuns: 'technical_crawl_runs'
   ,projectInternalLinks: 'project_internal_links'
+  ,siteDiscoveryRuns: 'site_discovery_runs'
+  ,discoveredUrls: 'discovered_urls'
+  ,sitemapSources: 'sitemap_sources'
+  ,robotsSnapshots: 'robots_snapshots'
+  ,siteCrawlRuns: 'site_crawl_runs'
   ,contentItems: 'content_items'
   ,contentAnalysisSnapshots: 'content_analysis_snapshots'
   ,contentOpportunities: 'content_opportunities'
@@ -64,7 +70,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -347,6 +353,66 @@ export class MongoProjectInternalLinkRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoSiteDiscoveryRunRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.siteDiscoveryRuns }); }
+  async create(input) { return super.create(createSiteDiscoveryRun(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); }
+}
+
+export class MongoDiscoveredUrlRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.discoveredUrls }); }
+  async create(input) {
+    const url = createDiscoveredUrl(input);
+    const existing = await this.findByNormalizedUrl(url);
+    if (existing) return this.enrich(existing.id, url);
+    return super.create(url);
+  }
+  async enrich(id, input = {}) {
+    const current = await this.findById(id);
+    if (!current) return null;
+    const discoverySources = mergeSources(current.discoverySources, input.discoverySources);
+    return this.update(id, { discoverySources, lastDiscoveredAt: input.lastDiscoveredAt || new Date().toISOString(), minimumDepth: Math.min(Number(current.minimumDepth || 0), Number(input.minimumDepth ?? current.minimumDepth ?? 0)), scopeStatus: input.scopeStatus || current.scopeStatus, projectPageId: input.projectPageId || current.projectPageId, metadata: { ...(current.metadata || {}), ...(input.metadata || {}) } });
+  }
+  async findByNormalizedUrl({ organizationId, projectId, normalizedUrl }) { return clean(await this.collection.findOne({ organizationId, projectId, normalizedUrl })); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoSitemapSourceRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.sitemapSources }); }
+  async create(input) {
+    const source = createSitemapSource(input);
+    const existing = await this.findByUrl(source);
+    if (existing) return this.update(existing.id, { ...source, createdAt: existing.createdAt });
+    return super.create(source);
+  }
+  async findByUrl({ organizationId, projectId, url }) { return clean(await this.collection.findOne({ organizationId, projectId, url })); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+export class MongoRobotsSnapshotRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.robotsSnapshots }); this.update = undefined; this.delete = undefined; }
+  async create(input) { return super.create(createRobotsSnapshot(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async latest(filters = {}) { return (await this.list(filters))[0] || null; }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.fetchedAt) - new Date(a.fetchedAt)); }
+}
+
+export class MongoSiteCrawlRunRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.siteCrawlRuns }); }
+  async create(input) { return super.create(createSiteCrawlRun(input)); }
+  async count(filters = {}) { return (await this.list(filters)).length; }
+  async updateStatus(id, status, patch = {}) { return this.update(id, { ...patch, status }); }
+  async list(filters = {}) { return (await super.list(filters)).sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)); }
+}
+
+function mergeSources(existing = [], incoming = []) {
+  const byKey = new Map();
+  for (const source of [...(existing || []), ...(incoming || [])]) byKey.set(`${source.type || source}:${source.sourceId || source.url || ''}`, source);
+  return [...byKey.values()];
+}
+
 export class MongoContentItemRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.contentItems }); }
   async create(input) {
@@ -573,6 +639,11 @@ export function createMongoRepositories(database) {
     ,technicalSeoIssues: new MongoTechnicalSeoIssueRepository(options)
     ,technicalCrawlRuns: new MongoTechnicalCrawlRunRepository(options)
     ,projectInternalLinks: new MongoProjectInternalLinkRepository(options)
+    ,siteDiscoveryRuns: new MongoSiteDiscoveryRunRepository(options)
+    ,discoveredUrls: new MongoDiscoveredUrlRepository(options)
+    ,sitemapSources: new MongoSitemapSourceRepository(options)
+    ,robotsSnapshots: new MongoRobotsSnapshotRepository(options)
+    ,siteCrawlRuns: new MongoSiteCrawlRunRepository(options)
     ,contentItems: new MongoContentItemRepository(options)
     ,contentAnalysisSnapshots: new MongoContentAnalysisSnapshotRepository(options)
     ,contentOpportunities: new MongoContentOpportunityRepository(options)
