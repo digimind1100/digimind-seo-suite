@@ -25,7 +25,11 @@ export const JOB_TYPES = [
   'impact_observation_evaluate',
   'learning_evidence_build',
   'learning_pattern_refresh',
-  'optimization_candidate_scan'
+  'optimization_candidate_scan',
+  'ai_intelligence_generate',
+  'ai_strategy_explain',
+  'ai_project_brief_generate',
+  'ai_evidence_gap_analyze'
 ];
 
 export function createJobModel(input = {}, { now = new Date().toISOString() } = {}) {

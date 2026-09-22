@@ -121,3 +121,6 @@ Additive storage only:
 - Do not rewrite existing opportunities, tasks, approvals, executions, learning evidence, or impact observations.
 
 Historical strategy plans are preserved when new versions are generated; previous current plans are marked `superseded` rather than deleted.
+# AI Intelligence Foundation v1
+
+Mongo index definitions now include AI collections for request, result, usage, and review records. The existing migration runner initializes indexes from `MONGO_INDEX_DEFINITIONS`, so AI indexes participate in the same production-index bootstrap path as the rest of the platform.

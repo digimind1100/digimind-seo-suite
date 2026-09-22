@@ -631,3 +631,8 @@ Core services:
 - `StrategyEngineService`
 
 The implementation remains deterministic and provider-free. It has no direct dependency on MongoDB, Clerk, DataForSEO, AI providers, queues, browsers, or UI frameworks.
+# AI Intelligence Foundation v1
+
+The AI Intelligence Foundation adds a provider-neutral advisory reasoning layer above deterministic SEO evidence, unified opportunities, and strategy. The architecture remains layered: API and future UI call application orchestration, orchestration calls AI intelligence services, services depend on contracts, and infrastructure adapters remain outside the core.
+
+Only `MockAiProvider` is registered in v1. AI services do not import real AI SDKs, MongoDB, Clerk, DataForSEO, queues, browsers, or frontend code. AI output is validated, grounded against supplied evidence references, persisted as advisory results, and routed to human review without mutating strategy plans, opportunities, tasks, approvals, executions, impact observations, or learning evidence.

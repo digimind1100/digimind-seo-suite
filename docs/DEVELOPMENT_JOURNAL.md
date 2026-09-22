@@ -648,3 +648,8 @@ Implemented deterministic strategy foundation on top of Unified SEO Opportunitie
 - Added regression coverage for safety invariants, unknown preservation, opportunity portfolio boundary, no automatic tasks/approvals/executions, tenant/project isolation, history, storage parity, and job idempotency.
 
 The engine does not call AI providers, does not invent forecasts, does not claim causation, and does not bypass approval or execution lifecycles.
+# AI Intelligence Foundation v1
+
+Implemented the mock-only AI Intelligence Foundation. The milestone adds provider registry/contract, deterministic `MockAiProvider`, four capability definitions, prompt registry, model policies, bounded context builder, sanitizer, structured output validation, grounding validation, gateway service, budget policy, idempotent reuse, usage records, review records, repositories, job processor, API routes, demos, Mongo index definitions, and documentation.
+
+Strict exclusions remain in force: no real AI SDK, no API key, no network AI calls, no autonomous agent, no free-form chat proxy, no content generation, no task/approval/execution creation, no confidence percentages, and no mutation of deterministic SEO source-of-truth records.

@@ -29,6 +29,12 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.get('/api/v1/organizations/:organizationId/projects', auth, tenant, can('view_project'), controllers.listProjects);
   router.post('/api/v1/organizations/:organizationId/projects', auth, tenant, can('create_project'), controllers.createProject);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId', auth, tenant, can('view_project'), controllers.getProject);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/ai/capabilities', auth, tenant, can('view_ai_insights'), controllers.listAiCapabilities);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/ai/insights', auth, tenant, can('run_ai_analysis'), controllers.createAiInsight);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/ai/insights', auth, tenant, can('view_ai_insights'), controllers.listAiInsights);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/ai/insights/:aiResultId', auth, tenant, can('view_ai_insights'), controllers.getAiInsight);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/ai/insights/:aiResultId/review', auth, tenant, can('review_ai_insights'), controllers.reviewAiInsight);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/ai/usage', auth, tenant, can('view_ai_usage'), controllers.getAiUsage);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/activity', auth, tenant, can('view_project'), controllers.listProjectActivity);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics', auth, tenant, can('view_project'), controllers.projectAnalytics);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/analytics/funnel', auth, tenant, can('view_project'), controllers.projectFunnelAnalytics);

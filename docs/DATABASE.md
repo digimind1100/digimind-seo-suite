@@ -204,3 +204,8 @@ The strategy foundation adds four project-scoped persistence concepts:
 - `strategy_reviews`: human review and override history preserving system recommendation and human decision separately.
 
 All records include application-generated ids, `organizationId`, and `projectId`. Production Mongo indexes cover tenant/project scope, status, strategy type, policy/version, plan/recommendation lookup, and review history.
+# AI Intelligence Foundation v1
+
+AI persistence adds repository-backed records for `ai_intelligence_requests`, `ai_intelligence_results`, `ai_usage_records`, and `ai_review_records`. CSV repositories are available for deterministic local operation, and Mongo index definitions cover organization, project, request, capability, status, generated date, and freshness lookup patterns.
+
+Stored results preserve prompt version, model policy version, provider, model reference, context fingerprint, evidence references, grounding status, freshness, usage, and review provenance. Raw provider payloads are not required for normal persistence.

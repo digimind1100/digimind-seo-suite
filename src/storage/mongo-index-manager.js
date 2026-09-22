@@ -326,6 +326,31 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { id: 1 }, options: { unique: true } },
     { key: { organizationId: 1, projectId: 1, strategyPlanId: 1 }, options: {} },
     { key: { strategyPlanId: 1, action: 1, createdAt: -1 }, options: {} }
+  ],
+  ai_intelligence_requests: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, status: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, capability: 1 }, options: {} },
+    { key: { requestFingerprint: 1 }, options: {} }
+  ],
+  ai_intelligence_results: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, capability: 1 }, options: {} },
+    { key: { requestId: 1 }, options: {} },
+    { key: { projectId: 1, groundingStatus: 1, generatedAt: -1 }, options: {} },
+    { key: { projectId: 1, freshness: 1, generatedAt: -1 }, options: {} }
+  ],
+  ai_usage_records: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, createdAt: -1 }, options: {} },
+    { key: { requestId: 1 }, options: {} },
+    { key: { capability: 1, provider: 1 }, options: {} }
+  ],
+  ai_review_records: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, resultId: 1 }, options: {} },
+    { key: { requestId: 1 }, options: {} },
+    { key: { decision: 1, createdAt: -1 }, options: {} }
   ]
 };
 

@@ -320,3 +320,15 @@ Strategy endpoints follow existing `/api/v1` tenant-scoped conventions:
 - `POST /organizations/:organizationId/projects/:projectId/strategy/recommendations/:recommendationId/convert-to-task`
 
 Controllers validate/sanitize request bodies, use resolved tenant context, call `StrategyEngineService`, and serialize public ids. Strategy generation does not create tasks, approvals, or executions.
+# AI Intelligence Foundation v1
+
+Project AI endpoints are capability-bound and tenant scoped:
+
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/ai/capabilities`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/ai/insights`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/ai/insights`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/ai/insights/:aiResultId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/ai/insights/:aiResultId/review`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/ai/usage`
+
+The API does not expose arbitrary provider prompts or model proxying. Requests must map to approved capabilities and server-side tenant context, permissions, trusted classifications, grounding status, and provenance are not client-controlled.

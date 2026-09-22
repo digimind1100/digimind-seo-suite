@@ -70,6 +70,15 @@ export class AccessControlService {
     if (permission === 'run_workflow' && ['owner', 'admin'].includes(normalizedRole)) {
       return true;
     }
+    if (['view_ai_insights', 'view_ai_usage'].includes(permission) && ['owner', 'admin', 'manager', 'editor', 'viewer', 'premium_user'].includes(normalizedRole)) {
+      return true;
+    }
+    if (['run_ai_analysis', 'review_ai_insights'].includes(permission) && ['owner', 'admin', 'manager', 'editor', 'premium_user'].includes(normalizedRole)) {
+      return true;
+    }
+    if (permission === 'manage_ai_policy' && ['owner', 'admin'].includes(normalizedRole)) {
+      return true;
+    }
     const permissions = this.roles[normalizedRole] || [];
     return permissions.includes(permission);
   }

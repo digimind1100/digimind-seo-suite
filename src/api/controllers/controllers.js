@@ -155,6 +155,41 @@ export function createControllers({ services, storageProvider }) {
       sendJson(res, 200, successResponse({ project: serializeProject(req.tenantContext.project) }, req));
     },
 
+    async listAiCapabilities(req, res) {
+      const capabilities = services.aiIntelligenceService.capabilityRegistry.list();
+      sendJson(res, 200, successResponse(capabilities, req, { count: capabilities.length }));
+    },
+
+    async createAiInsight(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      requireBodyFields(req.body, ['capability']);
+      const result = await services.aiIntelligenceService.requestInsight(safeBody(req.body, ['id', 'capability', 'capabilityVersion', 'targetReferences', 'questionOrInstruction', 'contextPolicy', 'providerPreference']), req.tenantContext, safeBody(req.body, ['evidence', 'goals', 'opportunities', 'strategy', 'constraints', 'knownUnknowns', 'conflicts', 'projectContext']));
+      sendJson(res, 202, successResponse({ request: result.request, result: result.result, reused: result.reused === true, blocked: result.blocked === true }, req));
+    },
+
+    async listAiInsights(req, res) {
+      const items = await services.aiIntelligenceService.listResults(req.tenantContext, aiFilters(req));
+      sendJson(res, 200, successResponse(items, req, { count: items.length }));
+    },
+
+    async getAiInsight(req, res) {
+      const results = await services.aiIntelligenceService.listResults(req.tenantContext, { id: req.params.aiResultId });
+      const result = results[0];
+      if (!result) throw notFound('AI insight not found.');
+      sendJson(res, 200, successResponse({ result }, req));
+    },
+
+    async reviewAiInsight(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const result = await services.aiIntelligenceService.review(req.params.aiResultId, req.tenantContext, safeBody(req.body, ['decision', 'reason']));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
+    async getAiUsage(req, res) {
+      const result = await services.aiIntelligenceService.usage(req.tenantContext, aiFilters(req));
+      sendJson(res, 200, successResponse(result, req));
+    },
+
     async createProject(req, res) {
       rejectSensitiveFields(req.body, 'request body');
       requireBodyFields(req.body, ['projectName', 'domain', 'websiteUrl', 'industry', 'language', 'targetCountry']);
@@ -1023,6 +1058,15 @@ function learningFilters(req) {
   const pagination = parsePagination(req.query);
   const filters = { limit: pagination.limit, offset: pagination.offset };
   for (const field of ['dateFrom', 'dateTo', 'status', 'patternType', 'evidenceStrength', 'candidateType', 'subjectType', 'subjectId']) {
+    if (req.query[field]) filters[field] = String(req.query[field]);
+  }
+  return filters;
+}
+
+function aiFilters(req) {
+  const pagination = parsePagination(req.query);
+  const filters = { limit: pagination.limit, offset: pagination.offset };
+  for (const field of ['id', 'requestId', 'capability', 'status', 'freshness', 'groundingStatus']) {
     if (req.query[field]) filters[field] = String(req.query[field]);
   }
   return filters;
