@@ -69,7 +69,8 @@ export class AiIntelligenceService {
       const completed = await this.repositories.requestRepository.update(existing.id, transitionAiRequest({ ...existing, status: 'running' }, 'completed', { requestFingerprint: fingerprint }));
       return { request: completed, result: reusable, reused: true };
     }
-    const budget = this.budgetPolicy.evaluate({ inputUnits: JSON.stringify(contextPackage).length, outputUnits: modelPolicy.maxOutput, estimatedCost: 0 });
+    const inputUnits = JSON.stringify(contextPackage).length;
+    const budget = this.budgetPolicy.evaluate({ inputUnits, outputUnits: modelPolicy.maxOutput, estimatedCost: estimatedCostForPolicy({ inputUnits, outputUnits: modelPolicy.maxOutput, modelPolicy }) });
     if (!budget.allowed) {
       const blocked = await this.repositories.requestRepository.update(existing.id, transitionAiRequest(existing, 'blocked', { requestFingerprint: fingerprint, metadata: { ...existing.metadata, budget } }));
       await this.audit('ai_budget_blocked', blocked, tenantContext);
@@ -81,23 +82,30 @@ export class AiIntelligenceService {
     const provider = this.providerRegistry.resolve(existing.providerPreference || modelPolicy.preferredProvider, capability.providerCapabilities);
     let providerResponse;
     try {
+      if (provider.providerName !== 'mock') await this.audit('ai_real_provider_call_started', running, tenantContext);
       providerResponse = await provider.generateStructuredResponse({ request: running, contextPackage, prompt, modelPolicy });
+      if (provider.providerName !== 'mock') await this.audit('ai_real_provider_call_completed', running, tenantContext);
     } catch (error) {
       const failed = await this.repositories.requestRepository.update(running.id, transitionAiRequest(running, 'failed', { metadata: { ...running.metadata, error: error.message, retryable: error.retryable === true } }));
-      await this.audit('ai_generation_failed', failed, tenantContext);
+      await this.audit(provider.providerName !== 'mock' ? realProviderAuditAction(error.message) : 'ai_generation_failed', failed, tenantContext);
       throw error;
     }
     if (typeof providerResponse.content === 'string') {
-      try { providerResponse.content = JSON.parse(providerResponse.content); } catch { throw await this.failRequest(running, tenantContext, 'ai_invalid_structured_output'); }
+      try { providerResponse.content = JSON.parse(providerResponse.content); } catch {
+        await this.recordRejectedUsage({ request: running, providerResponse, provider, capability, reason: 'ai_invalid_structured_output' });
+        throw await this.failRequest(running, tenantContext, 'ai_invalid_structured_output');
+      }
     }
     try {
       this.outputValidator.validate(providerResponse.content);
     } catch (error) {
+      await this.recordRejectedUsage({ request: running, providerResponse, provider, capability, reason: error.message });
       throw await this.failRequest(running, tenantContext, error.message);
     }
     const grounding = this.groundingValidator.validate(providerResponse.content, contextPackage);
     if (['invalid_references', 'unsupported'].includes(grounding.status)) {
       await this.audit('ai_grounding_failed', running, tenantContext);
+      await this.recordRejectedUsage({ request: running, providerResponse, provider, capability, reason: grounding.status, invalidReferences: grounding.invalidReferences });
       throw await this.failRequest(running, tenantContext, grounding.status === 'invalid_references' ? 'ai_invalid_evidence_reference' : 'ai_grounding_failed');
     }
     const result = createAiIntelligenceResult({
@@ -122,7 +130,7 @@ export class AiIntelligenceService {
       groundingStatus: grounding.status,
       usage: providerResponse.content.usage,
       freshness: deriveFreshness(contextPackage),
-      metadata: { requestFingerprint: fingerprint, grounding, humanReviewRequired: capability.humanReviewRequired }
+      metadata: { requestFingerprint: fingerprint, grounding, humanReviewRequired: capability.humanReviewRequired, providerTelemetry: providerResponse.metadata || {}, pricingPolicyVersion: providerResponse.content.usage?.metadata?.pricingPolicyVersion || providerResponse.content.usage?.pricingPolicyVersion || null }
     });
     const saved = await this.repositories.resultRepository.create(result);
     const usage = createAiUsageRecord({
@@ -197,6 +205,21 @@ export class AiIntelligenceService {
     return error;
   }
 
+  async recordRejectedUsage({ request, providerResponse, provider, capability, reason, invalidReferences = [] }) {
+    const usage = providerResponse?.content?.usage || providerResponse?.usage || null;
+    if (!usage || usage.providerCallMade !== true) return null;
+    return this.repositories.usageRepository.create(createAiUsageRecord({
+      requestId: request.id,
+      organizationId: request.organizationId,
+      projectId: request.projectId,
+      provider: provider.providerName,
+      modelReference: providerResponse.modelReference || usage.metadata?.actualModel || '',
+      capability: capability.id,
+      ...usage,
+      metadata: { ...(usage.metadata || {}), rejectedOutput: true, rejectionReason: reason, ...(invalidReferences.length > 0 ? { invalidReferences } : {}) }
+    }));
+  }
+
   authorize(tenantContext, permission) {
     if (!tenantContext?.organizationId || !tenantContext?.projectId || !tenantContext?.userId) throw new Error('ai_policy_violation: tenant context required');
     const permissions = tenantContext.permissions || [];
@@ -235,3 +258,18 @@ function deriveFreshness(contextPackage) {
   if (states.has('unknown') || states.size === 0) return 'unknown';
   return 'current';
 }
+
+function estimatedCostForPolicy({ inputUnits = 0, outputUnits = 0, modelPolicy } = {}) {
+  const pricing = modelPolicy?.metadata?.pricingPolicy;
+  if (!pricing) return 0;
+  const input = (Number(inputUnits) / 1_000_000) * Number(pricing.inputRatePerMillion || 0);
+  const output = (Number(outputUnits) / 1_000_000) * Number(pricing.outputRatePerMillion || 0);
+  return Number((input + output).toFixed(8));
+}
+
+function realProviderAuditAction(reason) {
+  if (reason === 'ai_provider_rate_limited') return 'ai_real_provider_rate_limited';
+  if (reason === 'ai_provider_timeout') return 'ai_real_provider_timeout';
+  return 'ai_real_provider_call_failed';
+}
+

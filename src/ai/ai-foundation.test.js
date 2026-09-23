@@ -12,6 +12,8 @@ import { AiGroundingValidationService, AiStructuredOutputValidator } from './gro
 import { AiProviderRegistry, MockAiProvider } from './provider.js';
 import { AiIntelligenceService } from './service.js';
 import { runAiDemo } from './demo.js';
+import { OpenAiProvider, openAiConfig, openAiStrategyExplanationModelPolicy } from './index.js';
+import { runOpenAiAdapterDemo } from './openai-demo.js';
 
 const context = {
   organizationId: 'org-ai',
@@ -298,6 +300,151 @@ test('AI correction demos execute real deterministic validation scenarios instea
   }
 });
 
+test('OpenAiProvider adapter is gated, mockable, and normalizes Responses API output without live calls', async () => {
+  const transport = {
+    calls: 0,
+    async send(request) {
+      this.calls += 1;
+      assert.equal(request.url, 'https://api.openai.com/v1/responses');
+      assert.equal(request.apiKey, 'test-key');
+      assert.equal(request.body.model, openAiConfig.model);
+      assert.equal(request.body.text.format.type, 'json_schema');
+      assert.deepEqual(request.body.tools, []);
+      return {
+        networkCallMade: false,
+        providerCallMade: true,
+        body: {
+          id: 'resp-test',
+          model: openAiConfig.model,
+          output_text: JSON.stringify(validOutput()),
+          usage: { input_tokens: 12, output_tokens: 5, input_tokens_details: { cached_tokens: 2 } }
+        }
+      };
+    }
+  };
+  assert.equal(new OpenAiProvider({ apiKey: 'test-key', enabled: false, transport }).isAvailable(), false);
+  assert.equal(new OpenAiProvider({ apiKey: '', enabled: true, transport }).isAvailable(), false);
+  assert.equal(new OpenAiProvider({ apiKey: 'test-key', enabled: true, allowNetwork: true, liveMode: false }).isAvailable(), false);
+  const provider = new OpenAiProvider({ apiKey: 'test-key', enabled: true, transport, now: (() => { let value = 0; return () => { value += 10; return value; }; })() });
+  const response = await provider.generateStructuredResponse({
+    request: { id: 'req-openai', organizationId: context.organizationId, projectId: context.projectId, capability: 'strategy_explanation' },
+    contextPackage: sampleContextPackage(),
+    prompt: new AiPromptRegistry().resolve('strategy_explanation'),
+    modelPolicy: openAiStrategyExplanationModelPolicy()
+  });
+  assert.equal(provider.isAvailable(), true);
+  assert.equal(transport.calls, 1);
+  assert.equal(provider.externalNetworkCalls, 0);
+  assert.equal(provider.paidAiCalls, 1);
+  assert.equal(response.provider, 'openai');
+  assert.equal(response.content.usage.actualCost, null);
+  assert.equal(response.content.usage.cachedInputUnits, 2);
+  assert.equal(response.content.usage.metadata.providerRequestId, 'resp-test');
+  assert.equal(JSON.stringify(provider.lastRequest).includes('test-key'), false);
+  assert.throws(() => provider.validateRequest({ capability: 'project_seo_brief' }), /strategy_explanation_only/);
+});
+
+test('OpenAI request constrains evidence references to the supplied context IDs', async () => {
+  let capturedRequest;
+  const transport = {
+    async send(request) {
+      capturedRequest = request;
+      return {
+        networkCallMade: false,
+        providerCallMade: true,
+        body: {
+          id: 'resp-valid-evidence',
+          model: openAiConfig.model,
+          output_text: JSON.stringify(validOutput()),
+          usage: { input_tokens: 10, output_tokens: 5, input_tokens_details: { cached_tokens: 0 } }
+        }
+      };
+    }
+  };
+  const provider = new OpenAiProvider({ apiKey: 'test-key', enabled: true, transport });
+  const response = await provider.generateStructuredResponse({
+    request: { id: 'req-openai-valid', organizationId: context.organizationId, projectId: context.projectId, capability: 'strategy_explanation' },
+    contextPackage: sampleContextPackage(),
+    prompt: new AiPromptRegistry().resolve('strategy_explanation'),
+    modelPolicy: openAiStrategyExplanationModelPolicy()
+  });
+  const userPayload = JSON.parse(capturedRequest.body.input[1].content[0].text);
+  const evidenceItemSchema = capturedRequest.body.text.format.schema.properties.observations.items.properties.evidenceReferenceIds.items;
+  assert.equal(response.content.observations[0].evidenceReferenceIds[0], 'ev-current');
+  assert.deepEqual(userPayload.outputRules.validEvidenceReferenceIds, ['ev-current', 'ev-second']);
+  assert.deepEqual(evidenceItemSchema.enum, ['ev-current', 'ev-second']);
+  assert.deepEqual(capturedRequest.body.text.format.schema.properties.evidenceReferences.items.enum, ['ev-current', 'ev-second']);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Use supplied evidence IDs exactly/);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Never invent an evidence ID/);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Never rename an evidence ID/);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Never abbreviate an evidence ID/);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Never transform an evidence ID/);
+  assert.match(userPayload.outputRules.evidenceReferenceIdRules.join(' '), /Never infer an evidence ID/);
+  assert.equal(JSON.stringify(provider.lastRequest).includes('test-key'), false);
+  assert.equal(provider.externalNetworkCalls, 0);
+});
+
+test('OpenAI invalid evidence references remain untrusted and persist safe diagnostics only', async () => {
+  const invented = await requestOpenAiWithOutput(invalidReferenceOutput('fabricated-evidence-id'));
+  await assert.rejects(() => invented.service.requestInsight({ capability: 'strategy_explanation', id: 'openai-invalid-invented', providerPreference: 'openai' }, context, { evidence: [evidence('ev-current')] }), /ai_invalid_evidence_reference/);
+  const inventedUsage = (await invented.repositories.usageRepository.list())[0];
+  assert.deepEqual(inventedUsage.metadata.invalidReferences, ['fabricated-evidence-id']);
+  assert.equal(inventedUsage.metadata.rejectedOutput, true);
+  assert.equal(inventedUsage.metadata.rejectionReason, 'invalid_references');
+  assert.equal((await invented.repositories.resultRepository.list()).length, 0);
+  const inventedPersistedState = JSON.stringify({ requests: await invented.repositories.requestRepository.list(), results: await invented.repositories.resultRepository.list(), usage: await invented.repositories.usageRepository.list() });
+  assert.equal(inventedPersistedState.includes('output_text'), false);
+  assert.equal(inventedPersistedState.includes('test-key'), false);
+  assert.equal(inventedPersistedState.includes('Authorization'), false);
+  assert.equal(invented.provider.externalNetworkCalls, 0);
+
+  const transformed = await requestOpenAiWithOutput(invalidReferenceOutput('EV-CURRENT'));
+  await assert.rejects(() => transformed.service.requestInsight({ capability: 'strategy_explanation', id: 'openai-invalid-transformed', providerPreference: 'openai' }, context, { evidence: [evidence('ev-current')] }), /ai_invalid_evidence_reference/);
+  const transformedUsage = (await transformed.repositories.usageRepository.list())[0];
+  assert.deepEqual(transformedUsage.metadata.invalidReferences, ['EV-CURRENT']);
+  assert.equal((await transformed.repositories.resultRepository.list()).length, 0);
+
+  const strictGrounding = new AiGroundingValidationService().validate(invalidReferenceOutput('EV-CURRENT'), { ...sampleContextPackage(), evidenceReferences: [evidence('ev-current')] });
+  assert.equal(strictGrounding.status, 'invalid_references');
+  assert.deepEqual(strictGrounding.invalidReferences, ['EV-CURRENT']);
+});
+test('OpenAI adapter demo derives required deterministic safety checks from mocked transport', async () => {
+  const result = await runOpenAiAdapterDemo();
+  assert.deepEqual(result, {
+    providerRegistered: true,
+    disabledByDefault: true,
+    missingKeyHandled: true,
+    explicitEnablementRequired: true,
+    strategyExplanationSupported: true,
+    otherRealCapabilitiesEnabled: 0,
+    modelPolicyApplied: true,
+    userModelOverrideBlocked: true,
+    structuredOutputRequested: true,
+    structuredOutputNormalized: true,
+    schemaValidationActive: true,
+    groundingValidationActive: true,
+    usageNormalized: true,
+    unknownActualCostMappedToZero: 0,
+    costEstimated: true,
+    pricingPolicyVersionPreserved: true,
+    budgetCheckedBeforeTransport: true,
+    budgetBlockedTransportCalls: 0,
+    timeoutNormalized: true,
+    rateLimitNormalized: true,
+    authenticationFailureNormalized: true,
+    apiKeyLeaks: 0,
+    authorizationHeaderLeaks: 0,
+    rawResponsesPersisted: 0,
+    toolCallsEnabled: 0,
+    externalKnowledgeEnabled: 0,
+    automaticTasks: 0,
+    automaticApprovals: 0,
+    automaticExecutions: 0,
+    networkCalls: 0,
+    paidAiCalls: 0
+  });
+});
+
 async function makeService({ fixture = 'success', budgetPolicy } = {}) {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'digimind-ai-'));
   const repositories = {
@@ -344,6 +491,49 @@ function sampleContextPackage() {
   };
 }
 
+async function requestOpenAiWithOutput(output) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'digimind-openai-test-'));
+  const repositories = {
+    requestRepository: new AiIntelligenceRequestRepository({ filePath: path.join(dir, 'requests.csv') }),
+    resultRepository: new AiIntelligenceResultRepository({ filePath: path.join(dir, 'results.csv') }),
+    usageRepository: new AiUsageRecordRepository({ filePath: path.join(dir, 'usage.csv') }),
+    reviewRepository: new AiReviewRecordRepository({ filePath: path.join(dir, 'reviews.csv') })
+  };
+  const transport = {
+    calls: 0,
+    async send() {
+      this.calls += 1;
+      return {
+        networkCallMade: false,
+        providerCallMade: true,
+        body: {
+          id: 'resp-invalid-reference',
+          model: openAiConfig.model,
+          output_text: JSON.stringify(output),
+          usage: { input_tokens: 20, output_tokens: 8, input_tokens_details: { cached_tokens: 0 } }
+        }
+      };
+    }
+  };
+  const provider = new OpenAiProvider({ apiKey: 'test-key', enabled: true, transport });
+  const service = new AiIntelligenceService({
+    repositories,
+    providerRegistry: new AiProviderRegistry({ providers: [provider] }),
+    modelPolicyRegistry: new AiModelPolicyRegistry({ policies: [openAiStrategyExplanationModelPolicy()] }),
+    budgetPolicy: new AiBudgetPolicy()
+  });
+  return { service, provider, repositories, transport };
+}
+
+function invalidReferenceOutput(referenceId) {
+  return {
+    ...validOutput(),
+    observations: [{ type: 'observation', text: 'Observed from invalid evidence.', evidenceReferenceIds: [referenceId] }],
+    inferences: [{ type: 'inference', text: 'Derived advisory reasoning.', evidenceReferenceIds: ['ev-current'] }],
+    recommendations: [{ type: 'recommendation', text: 'Human should review this advice.', evidenceReferenceIds: ['ev-current'] }],
+    evidenceReferences: [referenceId]
+  };
+}
 function validOutput() {
   return {
     summary: 'Grounded structured output.',
@@ -355,3 +545,6 @@ function validOutput() {
     evidenceReferences: ['ev-current', 'ev-second']
   };
 }
+
+
+

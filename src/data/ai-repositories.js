@@ -30,7 +30,7 @@ export class AiIntelligenceResultRepository {
 
 export class AiUsageRecordRepository {
   constructor({ filePath } = {}) {
-    this.repository = new CsvRepository({ filePath: filePath || path.join(__dirname, '../../data/ai-usage-records.csv'), headers: ['id', 'requestId', 'organizationId', 'projectId', 'provider', 'modelReference', 'capability', 'inputUnits', 'outputUnits', 'estimatedCost', 'actualCost', 'currency', 'providerCallMade', 'createdAt', 'metadata'] });
+    this.repository = new CsvRepository({ filePath: filePath || path.join(__dirname, '../../data/ai-usage-records.csv'), headers: ['id', 'requestId', 'organizationId', 'projectId', 'provider', 'modelReference', 'capability', 'inputUnits', 'outputUnits', 'cachedInputUnits', 'estimatedCost', 'actualCost', 'currency', 'providerCallMade', 'createdAt', 'metadata'] });
   }
   async create(input) { return createUnique(this.repository, createAiUsageRecord(input), parseUsage); }
   async list(filters = {}) { return list(this.repository, filters, parseUsage); }
@@ -50,8 +50,8 @@ async function list(repository, filters, parse) { return (await repository.readR
 async function patchRecord(repository, id, entity, parse) { const rows = await repository.readRecords(); const index = rows.findIndex((row) => row.id === id); if (index < 0) return null; rows[index] = serialize(entity); await repository.writeRecords(rows); return parse(rows[index]); }
 
 const parseJson = (value, fallback) => { try { return typeof value === 'string' && value ? JSON.parse(value) : fallback; } catch { return fallback; } };
-const serialize = (entity) => Object.fromEntries(Object.entries(entity).map(([key, value]) => [key, typeof value === 'object' ? JSON.stringify(value ?? {}) : String(value ?? '')]));
+const serialize = (entity) => Object.fromEntries(Object.entries(entity).map(([key, value]) => [key, value === null || value === undefined ? '' : (typeof value === 'object' ? JSON.stringify(value) : String(value))]));
 const parseRequest = (row) => createAiIntelligenceRequest({ ...row, targetReferences: parseJson(row.targetReferences, []), contextPolicy: parseJson(row.contextPolicy, {}), metadata: parseJson(row.metadata, {}) }, { now: row.createdAt || new Date().toISOString() });
 const parseResult = (row) => createAiIntelligenceResult({ ...row, observations: parseJson(row.observations, []), inferences: parseJson(row.inferences, []), recommendations: parseJson(row.recommendations, []), unknowns: parseJson(row.unknowns, []), conflicts: parseJson(row.conflicts, []), evidenceReferences: parseJson(row.evidenceReferences, []), usage: parseJson(row.usage, {}), metadata: parseJson(row.metadata, {}) }, { now: row.generatedAt || new Date().toISOString() });
-const parseUsage = (row) => createAiUsageRecord({ ...row, inputUnits: Number(row.inputUnits || 0), outputUnits: Number(row.outputUnits || 0), estimatedCost: row.estimatedCost === '' ? null : Number(row.estimatedCost), actualCost: row.actualCost === '' ? null : Number(row.actualCost), providerCallMade: row.providerCallMade === 'true', metadata: parseJson(row.metadata, {}) }, { now: row.createdAt || new Date().toISOString() });
+const parseUsage = (row) => createAiUsageRecord({ ...row, inputUnits: Number(row.inputUnits || 0), outputUnits: Number(row.outputUnits || 0), cachedInputUnits: Number(row.cachedInputUnits || 0), estimatedCost: row.estimatedCost === '' ? null : Number(row.estimatedCost), actualCost: row.actualCost === '' ? null : Number(row.actualCost), providerCallMade: row.providerCallMade === 'true', metadata: parseJson(row.metadata, {}) }, { now: row.createdAt || new Date().toISOString() });
 const parseReview = (row) => createAiReviewRecord({ ...row, originalAiResult: parseJson(row.originalAiResult, {}), metadata: parseJson(row.metadata, {}) }, { now: row.createdAt || new Date().toISOString() });

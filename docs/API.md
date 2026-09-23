@@ -332,3 +332,5 @@ Project AI endpoints are capability-bound and tenant scoped:
 - `GET /api/v1/organizations/:organizationId/projects/:projectId/ai/usage`
 
 The API does not expose arbitrary provider prompts or model proxying. Requests must map to approved capabilities and server-side tenant context, permissions, trusted classifications, grounding status, and provenance are not client-controlled.
+
+OpenAI integration does not add a provider proxy API. Users continue to request approved capabilities such as strategy explanation; API clients cannot submit OpenAI model identifiers, API keys, tool choices, or arbitrary prompts.

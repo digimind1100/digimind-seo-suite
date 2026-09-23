@@ -183,6 +183,8 @@
     "demo:ai-tenant-security": "node src/ai/demo.js tenant-security",
     "demo:ai-storage-parity": "node src/ai/demo.js storage-parity",
     "demo:ai-job": "node src/ai/demo.js job",
+    "demo:ai-openai-adapter": "node src/ai/openai-demo.js adapter",
+    "demo:ai-openai-live": "node src/ai/openai-demo.js live",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

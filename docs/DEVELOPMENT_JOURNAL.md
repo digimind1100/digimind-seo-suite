@@ -653,3 +653,7 @@ The engine does not call AI providers, does not invent forecasts, does not claim
 Implemented the mock-only AI Intelligence Foundation. The milestone adds provider registry/contract, deterministic `MockAiProvider`, four capability definitions, prompt registry, model policies, bounded context builder, sanitizer, structured output validation, grounding validation, gateway service, budget policy, idempotent reuse, usage records, review records, repositories, job processor, API routes, demos, Mongo index definitions, and documentation.
 
 Strict exclusions remain in force: no real AI SDK, no API key, no network AI calls, no autonomous agent, no free-form chat proxy, no content generation, no task/approval/execution creation, no confidence percentages, and no mutation of deterministic SEO source-of-truth records.
+
+# OpenAI Provider Integration v1
+
+Added the OpenAI Responses API adapter foundation behind `AiProviderRegistry`. The implementation uses injected transport for deterministic tests, requires `OPENAI_API_KEY` plus `AI_REAL_PROVIDER_ENABLED=true` plus explicit live-demo wiring before a real call is possible, limits real-provider eligibility to `strategy_explanation`, normalizes usage/errors/telemetry, estimates cost from versioned pricing policy, and keeps raw responses/prompts/secrets out of persistence.

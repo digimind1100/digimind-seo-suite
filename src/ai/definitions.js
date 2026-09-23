@@ -25,6 +25,22 @@ export const aiConfig = {
   reuse: {
     enabled: true
   },
+  openAi: {
+    realProviderEnabled: process.env.AI_REAL_PROVIDER_ENABLED === 'true',
+    timeoutMs: Number(process.env.OPENAI_TIMEOUT_MS || 15000),
+    strategyExplanationModelClass: 'cost_controlled_openai',
+    strategyExplanationModel: process.env.OPENAI_STRATEGY_EXPLANATION_MODEL || 'gpt-4.1-mini',
+    pricingPolicy: {
+      provider: 'openai',
+      model: process.env.OPENAI_STRATEGY_EXPLANATION_MODEL || 'gpt-4.1-mini',
+      inputRatePerMillion: 0.4,
+      cachedInputRatePerMillion: 0.1,
+      outputRatePerMillion: 1.6,
+      currency: 'USD',
+      effectiveFrom: '2026-09-22',
+      version: 'openai-pricing-v1'
+    }
+  },
   version: 'v1'
 };
 
@@ -172,4 +188,24 @@ export function defaultModelPolicies() {
     version: 'v1',
     metadata: { realProvidersAllowed: false }
   }));
+}
+
+export function openAiStrategyExplanationModelPolicy({ version = 'v1', model = aiConfig.openAi.strategyExplanationModel, pricingPolicy = aiConfig.openAi.pricingPolicy } = {}) {
+  return {
+    capability: 'strategy_explanation',
+    preferredProvider: 'openai',
+    preferredModelClass: aiConfig.openAi.strategyExplanationModelClass,
+    fallbackPolicy: { mode: 'none', reason: 'No silent fallback from OpenAI to Mock provider.' },
+    maxContext: aiConfig.contextLimits.maxTotalContextSize,
+    maxOutput: aiConfig.budget.maxOutputUnitsPerRequest,
+    structuredOutputRequired: true,
+    version,
+    metadata: {
+      realProvidersAllowed: true,
+      openAiModel: model,
+      timeoutMs: aiConfig.openAi.timeoutMs,
+      pricingPolicy,
+      allowedCapabilities: ['strategy_explanation']
+    }
+  };
 }

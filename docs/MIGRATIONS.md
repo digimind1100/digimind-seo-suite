@@ -124,3 +124,5 @@ Historical strategy plans are preserved when new versions are generated; previou
 # AI Intelligence Foundation v1
 
 Mongo index definitions now include AI collections for request, result, usage, and review records. The existing migration runner initializes indexes from `MONGO_INDEX_DEFINITIONS`, so AI indexes participate in the same production-index bootstrap path as the rest of the platform.
+
+The OpenAI adapter foundation does not add a new collection. AI usage records gained provider-neutral cached input unit support and preserve unknown actual cost semantics.

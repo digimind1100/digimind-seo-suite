@@ -636,3 +636,7 @@ The implementation remains deterministic and provider-free. It has no direct dep
 The AI Intelligence Foundation adds a provider-neutral advisory reasoning layer above deterministic SEO evidence, unified opportunities, and strategy. The architecture remains layered: API and future UI call application orchestration, orchestration calls AI intelligence services, services depend on contracts, and infrastructure adapters remain outside the core.
 
 Only `MockAiProvider` is registered in v1. AI services do not import real AI SDKs, MongoDB, Clerk, DataForSEO, queues, browsers, or frontend code. AI output is validated, grounded against supplied evidence references, persisted as advisory results, and routed to human review without mutating strategy plans, opportunities, tasks, approvals, executions, impact observations, or learning evidence.
+
+# OpenAI Adapter Foundation
+
+`OpenAiProvider` extends the provider-neutral contract as an infrastructure adapter for the OpenAI Responses API. The adapter is transport-injected for tests, disabled by default, gated by `AI_REAL_PROVIDER_ENABLED`, and limited to `strategy_explanation` policy. OpenAI-specific request, response, error, usage, and model details do not cross into domain services.
