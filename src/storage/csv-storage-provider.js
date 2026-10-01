@@ -13,6 +13,7 @@ import { ExternalIdentityRepository } from '../data/external-identity-repository
 import { AuditEventRepository } from '../data/audit-event-repository.js';
 import { JobRepository } from '../data/job-repository.js';
 import { ProjectInternalLinkRepository, TechnicalCrawlRunRepository, TechnicalPageSnapshotRepository, TechnicalSeoIssueRepository } from '../data/technical-seo-repositories.js';
+import { ActionCandidateRepository, ActionConflictRepository, ActionDependencyRepository, ActionProgressionAssessmentRepository, ActionVerificationRepository, SeoDecisionRepository, VerificationPlanRepository } from '../data/seo-decision-orchestration-repositories.js';
 
 export class CsvStorageProvider extends StorageProvider {
   constructor({ dataDirectory = path.resolve('data') } = {}) {
@@ -47,6 +48,13 @@ export class CsvStorageProvider extends StorageProvider {
         ,technicalSeoIssues: () => new TechnicalSeoIssueRepository({ filePath: file('technical-seo-issues.csv') })
         ,technicalCrawlRuns: () => new TechnicalCrawlRunRepository({ filePath: file('technical-crawl-runs.csv') })
         ,projectInternalLinks: () => new ProjectInternalLinkRepository({ filePath: file('project-internal-links.csv') })
+        ,seoDecisions: () => new SeoDecisionRepository({ filePath: file('seo-decisions.csv') })
+        ,actionCandidates: () => new ActionCandidateRepository({ filePath: file('action-candidates.csv') })
+        ,actionDependencies: () => new ActionDependencyRepository({ filePath: file('action-dependencies.csv') })
+        ,actionConflicts: () => new ActionConflictRepository({ filePath: file('action-conflicts.csv') })
+        ,actionVerificationPlans: () => new VerificationPlanRepository({ filePath: file('action-verification-plans.csv') })
+        ,actionVerifications: () => new ActionVerificationRepository({ filePath: file('action-verifications.csv') })
+        ,actionProgressionAssessments: () => new ActionProgressionAssessmentRepository({ filePath: file('action-progression-assessments.csv') })
       };
       if (!repositories[name]) throw new Error(`CSV repository not found: ${name}.`);
       this.repositories.set(name, repositories[name]());

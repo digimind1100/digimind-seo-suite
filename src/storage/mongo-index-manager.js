@@ -351,6 +351,42 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { organizationId: 1, projectId: 1, resultId: 1 }, options: {} },
     { key: { requestId: 1 }, options: {} },
     { key: { decision: 1, createdAt: -1 }, options: {} }
+  ],
+  seo_decisions: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, status: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, decisionType: 1 }, options: {} },
+    { key: { 'metadata.proposalFingerprint': 1 }, options: {} }
+  ],
+  action_candidates: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, lifecycleState: 1 }, options: {} },
+    { key: { decisionId: 1 }, options: {} },
+    { key: { 'metadata.actionFingerprint': 1 }, options: {} }
+  ],
+  action_dependencies: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, actionCandidateId: 1 }, options: {} },
+    { key: { projectId: 1, dependsOnActionCandidateId: 1 }, options: {} }
+  ],
+  action_conflicts: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, status: 1 }, options: {} },
+    { key: { projectId: 1, conflictType: 1 }, options: {} }
+  ],
+  action_verification_plans: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, actionCandidateId: 1 }, options: {} }
+  ],
+  action_verifications: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, dedupeKey: 1 }, options: { unique: true } },
+    { key: { projectId: 1, actionCandidateId: 1 }, options: {} },
+    { key: { executionRecordId: 1 }, options: {} }
+  ],
+  action_progression_assessments: [
+    { key: { id: 1 }, options: { unique: true } },
+    { key: { projectId: 1, actionCandidateId: 1, evaluatedAt: -1 }, options: {} }
   ]
 };
 

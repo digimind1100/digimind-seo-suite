@@ -50,6 +50,7 @@ import { ContentAnalysisSnapshotRepository, ContentBriefRepository, ContentItemR
 import { PerformanceSyncRunRepository, SearchPerformanceRecordRepository, SearchPerformanceSignalRepository, SearchPerformanceSourceRepository } from '../data/search-performance-repositories.js';
 import { SeoChangeRepository, SeoChangeSetRepository, SeoImpactObservationRepository } from '../data/seo-impact-repositories.js';
 import { SeoLearningEvidenceRepository, SeoLearningPatternRepository, SeoOptimizationCandidateRepository } from '../data/learning-repositories.js';
+import { ActionCandidateRepository, ActionConflictRepository, ActionDependencyRepository, ActionProgressionAssessmentRepository, ActionVerificationRepository, SeoDecisionRepository, VerificationPlanRepository } from '../data/seo-decision-orchestration-repositories.js';
 import { DomainEventService } from '../services/domain-event-service.js';
 import { NotificationService } from '../services/notification-service.js';
 import { RecipientResolutionService } from '../services/recipient-resolution-service.js';
@@ -63,6 +64,7 @@ import { ContentInventoryService } from '../services/content-seo-service.js';
 import { SearchPerformanceIngestionService } from '../services/search-performance-service.js';
 import { SeoImpactTrackingService } from '../services/seo-impact-service.js';
 import { ContinuousLearningService } from '../services/learning-service.js';
+import { SeoDecisionActionOrchestrationService } from '../services/seo-decision-orchestration-service.js';
 import { MockSearchPerformanceProvider } from '../search-performance/mock-search-performance-provider.js';
 import { SearchPerformanceProviderRegistry } from '../search-performance/search-performance-provider-registry.js';
 import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
@@ -125,6 +127,13 @@ export function createApiServices({ repositories = {} } = {}) {
   const aiResultRepository = repositories.aiResultRepository || new AiIntelligenceResultRepository();
   const aiUsageRepository = repositories.aiUsageRepository || new AiUsageRecordRepository();
   const aiReviewRepository = repositories.aiReviewRepository || new AiReviewRecordRepository();
+  const seoDecisionRepository = repositories.seoDecisionRepository || new SeoDecisionRepository();
+  const actionCandidateRepository = repositories.actionCandidateRepository || new ActionCandidateRepository();
+  const actionDependencyRepository = repositories.actionDependencyRepository || new ActionDependencyRepository();
+  const actionConflictRepository = repositories.actionConflictRepository || new ActionConflictRepository();
+  const actionVerificationPlanRepository = repositories.actionVerificationPlanRepository || new VerificationPlanRepository();
+  const actionVerificationRepository = repositories.actionVerificationRepository || new ActionVerificationRepository();
+  const actionProgressionAssessmentRepository = repositories.actionProgressionAssessmentRepository || new ActionProgressionAssessmentRepository();
 
   const accessControlService = new AccessControlService();
   const organizationService = new OrganizationService({ repository: organizationRepository });
@@ -338,6 +347,22 @@ export function createApiServices({ repositories = {} } = {}) {
     },
     auditService
   });
+  const seoDecisionActionOrchestrationService = new SeoDecisionActionOrchestrationService({
+    repositories: {
+      decisionRepository: seoDecisionRepository,
+      actionRepository: actionCandidateRepository,
+      dependencyRepository: actionDependencyRepository,
+      conflictRepository: actionConflictRepository,
+      verificationPlanRepository: actionVerificationPlanRepository,
+      verificationRepository: actionVerificationRepository,
+      assessmentRepository: actionProgressionAssessmentRepository
+    },
+    taskService,
+    accessControlService,
+    auditService,
+    domainEventService,
+    impactService: seoImpactService
+  });
 
   return {
     repositories: {
@@ -395,7 +420,14 @@ export function createApiServices({ repositories = {} } = {}) {
       aiRequestRepository,
       aiResultRepository,
       aiUsageRepository,
-      aiReviewRepository
+      aiReviewRepository,
+      seoDecisionRepository,
+      actionCandidateRepository,
+      actionDependencyRepository,
+      actionConflictRepository,
+      actionVerificationPlanRepository,
+      actionVerificationRepository,
+      actionProgressionAssessmentRepository
     },
     auditService,
     activityHistoryService,
@@ -429,6 +461,7 @@ export function createApiServices({ repositories = {} } = {}) {
     reportingService,
     orchestratorService,
     tenantContextService,
-    aiIntelligenceService
+    aiIntelligenceService,
+    seoDecisionActionOrchestrationService
   };
 }

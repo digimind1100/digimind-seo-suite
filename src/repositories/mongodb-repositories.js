@@ -6,6 +6,7 @@ import { createContentAnalysisSnapshot, createContentBrief, createContentItem, c
 import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPerformanceSignal, createSearchPerformanceSource } from '../models/search-performance.js';
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
 import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
+import { createActionCandidate, createActionConflict, createActionDependency, createActionVerification, createProgressionAssessment, createSeoDecision, createVerificationPlan } from '../models/seo-decision-orchestration.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -59,6 +60,13 @@ const COLLECTIONS = {
   ,strategyRecommendations: 'strategy_recommendations'
   ,strategyConstraints: 'strategy_constraints'
   ,strategyReviews: 'strategy_reviews'
+  ,seoDecisions: 'seo_decisions'
+  ,actionCandidates: 'action_candidates'
+  ,actionDependencies: 'action_dependencies'
+  ,actionConflicts: 'action_conflicts'
+  ,actionVerificationPlans: 'action_verification_plans'
+  ,actionVerifications: 'action_verifications'
+  ,actionProgressionAssessments: 'action_progression_assessments'
 };
 
 function sanitizeMongoError(error) {
@@ -78,7 +86,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId', 'fingerprint', 'scope', 'primaryEntityType', 'primaryEntityId', 'fromOpportunityId', 'toOpportunityId', 'relationshipType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId', 'fingerprint', 'scope', 'primaryEntityType', 'primaryEntityId', 'fromOpportunityId', 'toOpportunityId', 'relationshipType', 'decisionId', 'actionCandidateId', 'dependencyId', 'conflictId', 'verificationPlanId', 'verificationId', 'assessmentId', 'decisionType', 'lifecycleState', 'actionType', 'dependsOnActionCandidateId', 'dependencyClass', 'conflictType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -678,6 +686,73 @@ export class MongoStrategyReviewRepository extends MongoRepository {
   async count(filters = {}) { return (await this.list(filters)).length; }
 }
 
+export class MongoSeoDecisionRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.seoDecisions }); }
+  async create(input) { return super.create(createSeoDecision(input)); }
+  async findByProposalFingerprint({ organizationId, projectId, proposalFingerprint }) {
+    const decisions = await this.list({ organizationId, projectId });
+    return decisions.find((decision) => decision.metadata?.proposalFingerprint === proposalFingerprint && !['rejected', 'cancelled', 'superseded'].includes(decision.status)) || null;
+  }
+  async update(id, patch = {}, { expectedRecordVersion } = {}) {
+    const current = await this.findById(id);
+    if (!current) throw new Error('orchestration_record_not_found');
+    if (expectedRecordVersion !== undefined && Number(current.recordVersion || 0) !== Number(expectedRecordVersion)) throw new Error('concurrency_conflict');
+    return super.update(id, createSeoDecision({ ...current, ...patch, id: current.id, recordVersion: patch.recordVersion ?? Number(current.recordVersion || 0) + 1 }));
+  }
+}
+
+export class MongoActionCandidateRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionCandidates }); }
+  async create(input) { return super.create(createActionCandidate(input)); }
+  async findEquivalent({ organizationId, projectId, actionFingerprint }) {
+    const actions = await this.list({ organizationId, projectId });
+    return actions.find((action) => action.metadata?.actionFingerprint === actionFingerprint && !['cancelled', 'superseded'].includes(action.lifecycleState)) || null;
+  }
+  async listByDecision(decisionId, filters = {}) { return this.list({ ...filters, decisionId }); }
+  async update(id, patch = {}, { expectedRecordVersion } = {}) {
+    const current = await this.findById(id);
+    if (!current) throw new Error('orchestration_record_not_found');
+    if (expectedRecordVersion !== undefined && Number(current.recordVersion || 0) !== Number(expectedRecordVersion)) throw new Error('concurrency_conflict');
+    return super.update(id, createActionCandidate({ ...current, ...patch, id: current.id, recordVersion: patch.recordVersion ?? Number(current.recordVersion || 0) + 1 }));
+  }
+}
+
+export class MongoActionDependencyRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionDependencies }); }
+  async create(input) { return super.create(createActionDependency(input)); }
+}
+
+export class MongoActionConflictRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionConflicts }); }
+  async create(input) { return super.create(createActionConflict(input)); }
+  async update(id, patch = {}) {
+    const current = await this.findById(id);
+    if (!current) throw new Error('orchestration_record_not_found');
+    return super.update(id, createActionConflict({ ...current, ...patch, id: current.id }));
+  }
+}
+
+export class MongoVerificationPlanRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionVerificationPlans }); }
+  async create(input) { return super.create(createVerificationPlan(input)); }
+}
+
+export class MongoActionVerificationRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionVerifications }); }
+  async create(input) {
+    const verification = createActionVerification(input);
+    const existing = await this.findByDedupeKey(verification);
+    if (existing) return existing;
+    return super.create(verification);
+  }
+  async findByDedupeKey({ organizationId, projectId, dedupeKey }) { return clean(await this.collection.findOne({ organizationId, projectId, dedupeKey })); }
+}
+
+export class MongoActionProgressionAssessmentRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionProgressionAssessments }); }
+  async create(input) { return super.create(createProgressionAssessment(input)); }
+}
+
 function mergeRefs(existing = [], incoming = []) {
   const byKey = new Map();
   for (const ref of [...(existing || []), ...(incoming || [])]) byKey.set(`${ref.entityType}:${ref.entityId}:${ref.relationship || ''}:${ref.sourceDomain || ref.sourceType || ''}`, ref);
@@ -738,6 +813,13 @@ export function createMongoRepositories(database) {
     ,strategyRecommendations: new MongoStrategicRecommendationRepository(options)
     ,strategyConstraints: new MongoStrategyConstraintRepository(options)
     ,strategyReviews: new MongoStrategyReviewRepository(options)
+    ,seoDecisions: new MongoSeoDecisionRepository(options)
+    ,actionCandidates: new MongoActionCandidateRepository(options)
+    ,actionDependencies: new MongoActionDependencyRepository(options)
+    ,actionConflicts: new MongoActionConflictRepository(options)
+    ,actionVerificationPlans: new MongoVerificationPlanRepository(options)
+    ,actionVerifications: new MongoActionVerificationRepository(options)
+    ,actionProgressionAssessments: new MongoActionProgressionAssessmentRepository(options)
   };
 }
 

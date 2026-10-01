@@ -185,6 +185,7 @@
     "demo:ai-job": "node src/ai/demo.js job",
     "demo:ai-openai-adapter": "node src/ai/openai-demo.js adapter",
     "demo:ai-openai-live": "node src/ai/openai-demo.js live",
+    "demo:seo-decision-action-orchestration": "node src/services/seo-decision-action-orchestration-demo.js",
     "start:api": "node src/api/server.js"
   },
   "keywords": [

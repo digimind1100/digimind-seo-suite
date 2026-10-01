@@ -25,7 +25,10 @@ export const DOMAIN_EVENT_TYPES = [
   'impact_observation_failed',
   'learning_pattern_established',
   'learning_pattern_conflicted',
-  'optimization_candidate_created'
+  'optimization_candidate_created',
+  'seo_decision_proposed',
+  'seo_decision_accepted',
+  'action_task_linked'
 ];
 
 export function createDomainEvent(input = {}, { now = new Date().toISOString() } = {}) {
