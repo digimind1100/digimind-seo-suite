@@ -26,6 +26,7 @@ export const JOB_TYPES = [
   'learning_evidence_build',
   'learning_pattern_refresh',
   'optimization_candidate_scan',
+  'seo_operations_evaluation',
   'ai_intelligence_generate',
   'ai_strategy_explain',
   'ai_project_brief_generate',

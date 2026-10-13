@@ -44,9 +44,16 @@ class FakeCollection {
   }
 
   async findOneAndUpdate(query, update) {
+    if (this.failNextFindOneAndUpdate) {
+      const error = this.failNextFindOneAndUpdate;
+      this.failNextFindOneAndUpdate = null;
+      throw error;
+    }
     const index = this.records.findIndex((candidate) => matches(candidate, query));
     if (index < 0) return null;
-    this.records[index] = { ...this.records[index], ...(update.$set || {}) };
+    const updated = { ...this.records[index], ...(update.$set || {}) };
+    this.assertUnique(updated, index);
+    this.records[index] = updated;
     return structuredClone(this.records[index]);
   }
 
@@ -56,14 +63,21 @@ class FakeCollection {
     return { deletedCount: before - this.records.length };
   }
 
-  assertUnique(document) {
+  assertUnique(document, ignoreIndex = null) {
     for (const definition of this.indexDefinitions) {
       if (!definition.options?.unique) continue;
+      if (definition.options.partialFilterExpression && !matches(document, definition.options.partialFilterExpression)) continue;
       const keys = Object.keys(definition.key);
-      const conflict = this.records.some((record) => keys.every((key) => valueAt(record, key) === valueAt(document, key)));
+      const conflict = this.records.some((record, index) => {
+        if (index === ignoreIndex) return false;
+        if (definition.options.partialFilterExpression && !matches(record, definition.options.partialFilterExpression)) return false;
+        return keys.every((key) => valueAt(record, key) === valueAt(document, key));
+      });
       if (conflict) {
         const error = new Error('duplicate key error collection: mongodb://user:password@example');
         error.code = 11000;
+        error.keyPattern = { ...definition.key };
+        error.keyValue = Object.fromEntries(keys.map((key) => [key, valueAt(document, key)]));
         throw error;
       }
     }
@@ -90,6 +104,7 @@ function matches(record, query) {
   return Object.entries(query).every(([key, expected]) => {
     const actual = valueAt(record, key);
     if (expected && typeof expected === 'object' && '$ne' in expected) return actual !== expected.$ne;
+    if (expected && typeof expected === 'object' && '$in' in expected) return expected.$in.includes(actual);
     return actual === expected;
   });
 }
@@ -192,6 +207,18 @@ test('Mongo index manager defines production indexes for tenant and identity col
   ]);
   assert.ok(database.collection('external_identities').indexDefinitions.some((index) => index.options.unique && index.key.provider === 1 && index.key.providerUserId === 1));
   assert.ok(database.collection('organizations').indexDefinitions.some((index) => index.options.unique && index.key.slug === 1));
+  assert.ok(database.collection('operational_runs').indexDefinitions.some((index) => index.key.organizationId === 1 && index.key.projectId === 1 && index.key.runType === 1 && index.key.scopeKey === 1 && index.key.status === 1));
+  assert.ok(database.collection('operational_runs').indexDefinitions.some((index) => (
+    index.options.unique
+    && index.key.organizationId === 1
+    && index.key.projectId === 1
+    && index.key.runType === 1
+    && index.key.scopeKey === 1
+    && index.options.partialFilterExpression?.runType === 'seo_operations_control'
+    && index.options.partialFilterExpression?.status?.$in?.includes('pending')
+    && index.options.partialFilterExpression?.status?.$in?.includes('running')
+  )));
+  assert.ok(database.collection('operational_runs').indexDefinitions.some((index) => index.key.id === 1 && index.key.recordVersion === 1));
 });
 
 test('Mongo repositories preserve application IDs, unique identities, and scoped filtering', async () => {
@@ -239,6 +266,120 @@ test('Mongo repositories preserve application IDs, unique identities, and scoped
   assert.equal((await repositories.serpSnapshots.getLatestForKeyword('mongo-keyword-a'))._id, undefined);
   assert.equal((await repositories.keywordMetrics.getLatestForKeyword('mongo-keyword-a')).id, 'mongo-metrics-a');
   assert.equal((await repositories.projects.listProjects({ organizationId: 'mongo-org-a' })).filter((project) => project.organizationId !== 'mongo-org-a').length, 0);
+});
+
+test('Mongo operational run repository supports scoped lookup, active equivalence, and optimistic concurrency', async () => {
+  const database = new FakeDatabase();
+  await new MongoIndexManager().initialize(database);
+  const { operationalRuns } = createMongoRepositories(database);
+
+  const created = await operationalRuns.create({ id: 'mongo-control-run', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'project:default' });
+  assert.equal(created.recordVersion, 1);
+  assert.deepEqual(Object.keys(created.stages), ['observe', 'assess', 'coordinate', 'revalidate', 'surface_attention', 'schedule_followup', 'summarize']);
+  assert.equal((await operationalRuns.findById({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runId: created.id })).id, created.id);
+  assert.equal(await operationalRuns.findById({ organizationId: 'mongo-org-b', projectId: 'mongo-project-a', runId: created.id }), null);
+  assert.equal(await operationalRuns.findById({ organizationId: 'mongo-org-a', projectId: 'mongo-project-b', runId: created.id }), null);
+
+  const updated = await operationalRuns.update({
+    organizationId: 'mongo-org-a',
+    projectId: 'mongo-project-a',
+    runId: created.id,
+    expectedRecordVersion: 1,
+    changes: { status: 'running' }
+  });
+  assert.equal(updated.recordVersion, 2);
+  await assert.rejects(() => operationalRuns.update({
+    organizationId: 'mongo-org-a',
+    projectId: 'mongo-project-a',
+    runId: created.id,
+    expectedRecordVersion: 1,
+    changes: { status: 'completed' }
+  }), /concurrency_conflict/);
+  assert.equal(await operationalRuns.update({
+    organizationId: 'mongo-org-b',
+    projectId: 'mongo-project-a',
+    runId: created.id,
+    expectedRecordVersion: 2,
+    changes: { status: 'completed' }
+  }), null);
+
+  assert.equal((await operationalRuns.findActiveEquivalent({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'project:default' })).id, created.id);
+  assert.equal(await operationalRuns.findActiveEquivalent({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'project:other' }), null);
+  const coalesced = await operationalRuns.createOrFindActiveEquivalent({ id: 'mongo-control-run-duplicate', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'project:default', status: 'pending' });
+  assert.equal(coalesced.created, false);
+  assert.equal(coalesced.coalesced, true);
+  assert.equal(coalesced.atomic, true);
+  assert.equal(coalesced.run.id, created.id);
+
+  await operationalRuns.create({ id: 'mongo-completed-run', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'done', status: 'completed' });
+  await operationalRuns.create({ id: 'mongo-legacy-waiting-run', organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'full_seo_cycle', scopeKey: 'legacy', status: 'waiting_approval' });
+  assert.equal(await operationalRuns.findActiveEquivalent({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'seo_operations_control', scopeKey: 'done' }), null);
+  assert.equal((await operationalRuns.findActiveEquivalent({ organizationId: 'mongo-org-a', projectId: 'mongo-project-a', runType: 'full_seo_cycle', scopeKey: 'legacy' })).id, 'mongo-legacy-waiting-run');
+});
+
+test('Mongo operational run scoped updates translate active-run duplicate keys without hiding unrelated failures', async () => {
+  const database = new FakeDatabase();
+  await new MongoIndexManager().initialize(database);
+  const { operationalRuns } = createMongoRepositories(database);
+
+  const active = await operationalRuns.create({
+    id: 'mongo-active-run',
+    organizationId: 'mongo-org-a',
+    projectId: 'mongo-project-a',
+    runType: 'seo_operations_control',
+    scopeKey: 'project:default',
+    status: 'running'
+  });
+  const terminal = await operationalRuns.create({
+    id: 'mongo-terminal-run',
+    organizationId: 'mongo-org-a',
+    projectId: 'mongo-project-a',
+    runType: 'seo_operations_control',
+    scopeKey: 'project:default',
+    status: 'completed'
+  });
+
+  await assert.rejects(() => operationalRuns.update({
+    organizationId: terminal.organizationId,
+    projectId: terminal.projectId,
+    runId: terminal.id,
+    expectedRecordVersion: terminal.recordVersion,
+    changes: { status: 'running' }
+  }), /concurrency_conflict/);
+  assert.equal((await operationalRuns.findById({ organizationId: terminal.organizationId, projectId: terminal.projectId, runId: terminal.id })).status, 'completed');
+  assert.equal((await operationalRuns.findActiveEquivalent({ organizationId: active.organizationId, projectId: active.projectId, runType: active.runType, scopeKey: active.scopeKey })).id, active.id);
+
+  const unrelated = new Error('MongoDB write failed at mongodb://user:password@example');
+  database.collection('operational_runs').failNextFindOneAndUpdate = unrelated;
+  await assert.rejects(() => operationalRuns.update({
+    organizationId: terminal.organizationId,
+    projectId: terminal.projectId,
+    runId: terminal.id,
+    expectedRecordVersion: terminal.recordVersion,
+    changes: { warnings: ['safe-warning'] }
+  }), (error) => {
+    assert.notEqual(error.message, 'concurrency_conflict');
+    assert.equal(error.message.includes('password'), false);
+    assert.equal(error.message.includes('[redacted connection]'), true);
+    return true;
+  });
+
+  const unrelatedDuplicate = new Error('duplicate key error collection: mongodb://user:password@example');
+  unrelatedDuplicate.code = 11000;
+  unrelatedDuplicate.keyPattern = { id: 1 };
+  database.collection('operational_runs').failNextFindOneAndUpdate = unrelatedDuplicate;
+  await assert.rejects(() => operationalRuns.update({
+    organizationId: terminal.organizationId,
+    projectId: terminal.projectId,
+    runId: terminal.id,
+    expectedRecordVersion: terminal.recordVersion,
+    changes: { warnings: ['duplicate-id-warning'] }
+  }), (error) => {
+    assert.notEqual(error.message, 'concurrency_conflict');
+    assert.equal(error.message, 'Duplicate key conflict.');
+    assert.equal(error.message.includes('password'), false);
+    return true;
+  });
 });
 
 test('Mongo execution repository preserves audit append semantics', async () => {

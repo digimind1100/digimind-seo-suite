@@ -67,7 +67,7 @@ Core indexes are defined in `src/storage/mongo-index-manager.js`.
 - `tasks`: unique `id`, `projectId + status`, `projectId + category`, `projectId + createdAt`
 - `approvals`: unique `id`, `projectId + status`, `payload.taskId`, `projectId + createdAt`
 - `execution_records`: unique `id`, `projectId + taskId`, `taskId + attemptNumber`, `projectId + executionStatus`, `projectId + createdAt`
-- `operational_runs`: unique `id`, `projectId + status`, `projectId + createdAt`
+- `operational_runs`: unique `id`, unique `organizationId + projectId + id`, `projectId + status`, `projectId + createdAt`, `organizationId + projectId + runType + scopeKey + status`, unique partial active Control Plane guard on `organizationId + projectId + runType + scopeKey` where `runType = seo_operations_control` and `status in [pending, running]`, `id + recordVersion`
 - `audit_events`: unique `id`, `organizationId + createdAt`, `projectId + createdAt`, `actorUserId + createdAt`, `action + createdAt`, `category + createdAt`, `targetType + targetId`, `requestId`, `workflowId`, `runId`
 - `jobs`: unique `id`, `organizationId + createdAt`, `projectId + status + createdAt`, `status + availableAt`, `scheduledFor + status`, `organizationId + projectId + jobType + idempotencyKey`, `workflowId`, `runId`, `taskId`
 - `domain_events`: unique `id`, `organizationId + occurredAt`, `projectId + occurredAt`, `eventType + occurredAt`, `sourceType + sourceId`, `workflowId`, `runId`, `taskId`

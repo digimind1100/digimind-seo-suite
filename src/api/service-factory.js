@@ -70,6 +70,15 @@ import { SearchPerformanceProviderRegistry } from '../search-performance/search-
 import { MockPageFetchProvider, PageFetchProviderRegistry } from '../technical-seo/page-fetch-provider.js';
 import { AiIntelligenceService } from '../ai/service.js';
 import { AiIntelligenceRequestRepository, AiIntelligenceResultRepository, AiReviewRecordRepository, AiUsageRecordRepository } from '../data/ai-repositories.js';
+import { OperationalRunService } from '../services/operational-run-service.js';
+import { ProjectOperationalStateBuilder } from '../services/project-operational-state-builder.js';
+import { OperationalAssessmentService } from '../services/operational-assessment-service.js';
+import { ControlPlaneCoordinator } from '../services/control-plane-coordinator.js';
+import { OperationalFollowUpService } from '../services/operational-follow-up-service.js';
+import { SeoOperationsReadModelService } from '../services/seo-operations-read-model-service.js';
+import { SeoOperationsControlPlaneService } from '../services/seo-operations-control-plane-service.js';
+import { createDefaultOperationalCapabilityRegistry } from '../services/operational-capability-registry.js';
+import { OperationalCapabilityAdapterRegistry } from '../services/operational-capability-adapter-registry.js';
 
 export function createApiServices({ repositories = {} } = {}) {
   const organizationRepository = repositories.organizationRepository || new OrganizationRepository();
@@ -363,6 +372,56 @@ export function createApiServices({ repositories = {} } = {}) {
     domainEventService,
     impactService: seoImpactService
   });
+  const operationalRunService = new OperationalRunService({ repository: operationalRunRepository });
+  const projectOperationalStateBuilder = new ProjectOperationalStateBuilder({
+    services: {
+      projectService,
+      opportunityService,
+      strategyService,
+      aiIntelligenceService,
+      seoIntelligenceService,
+      technicalSeoService,
+      contentInventoryService,
+      searchPerformanceService,
+      seoDecisionActionOrchestrationService,
+      taskService,
+      approvalService,
+      executionTrackingService: trackingService,
+      seoImpactTrackingService: seoImpactService,
+      learningService: continuousLearningService
+    }
+  });
+  const operationalAssessmentService = new OperationalAssessmentService();
+  const operationalFollowUpService = new OperationalFollowUpService({ jobService });
+  const controlPlaneCapabilityRegistry = createDefaultOperationalCapabilityRegistry();
+  const productionControlPlaneAdapterRegistry = new OperationalCapabilityAdapterRegistry({ capabilityRegistry: controlPlaneCapabilityRegistry, adapters: [] });
+  const seoOperationsControlPlaneService = new SeoOperationsControlPlaneService({
+    operationalRunService,
+    stateBuilder: projectOperationalStateBuilder,
+    assessmentService: operationalAssessmentService,
+    projectService,
+    accessControlService,
+    coordinator: new ControlPlaneCoordinator({
+      operationalRunService,
+      stateBuilder: projectOperationalStateBuilder,
+      assessmentService: operationalAssessmentService,
+      projectService,
+      capabilityRegistry: controlPlaneCapabilityRegistry,
+      adapterRegistry: productionControlPlaneAdapterRegistry,
+      followUpService: operationalFollowUpService
+    })
+  });
+  const seoOperationsReadModelService = new SeoOperationsReadModelService({
+    projectService,
+    accessControlService,
+    stateBuilder: projectOperationalStateBuilder,
+    assessmentService: operationalAssessmentService,
+    operationalRunService,
+    jobService,
+    approvalService,
+    decisionActionService: seoDecisionActionOrchestrationService,
+    impactService: seoImpactService
+  });
 
   return {
     repositories: {
@@ -462,6 +521,9 @@ export function createApiServices({ repositories = {} } = {}) {
     orchestratorService,
     tenantContextService,
     aiIntelligenceService,
-    seoDecisionActionOrchestrationService
+    seoDecisionActionOrchestrationService,
+    operationalRunService,
+    seoOperationsControlPlaneService,
+    seoOperationsReadModelService
   };
 }

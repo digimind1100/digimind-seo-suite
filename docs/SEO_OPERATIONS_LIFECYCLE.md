@@ -59,6 +59,74 @@ Optimization
 
 OperationalOrchestratorService coordinates this traversal, records the OperationalRun, pauses resumably at approval, and delegates recovery evaluation without automatic retry.
 
+## 12. SEO Operations Control Plane v1
+
+The SEO Operations Control Plane is a tenant-scoped coordination layer that observes existing SEO state, classifies operational needs, plans safe coordination steps, surfaces human attention, schedules bounded follow-up, and records auditable `seo_operations_control` runs. It is an operations control surface, not an autonomous SEO execution engine.
+
+Implemented components:
+
+- `OperationalRun` now supports Control Plane stages, scoped active-run coalescing, record-version concurrency, and run metadata summaries.
+- `ProjectOperationalStateBuilder` composes bounded read-only project state from existing SEO domains.
+- `OperationalAssessmentService` and need detectors classify work-now, human-attention, blocked, deferred, follow-up, already-in-progress, and no-action states without inventing evidence.
+- `CoordinationPlanner` creates deterministic metadata-only plans from assessment needs.
+- `OperationalCapabilityRegistry` is closed and controlled; the production adapter registry is intentionally empty.
+- `ControlPlaneCoordinator` runs observe, assess, coordinate, revalidate, surface-attention, schedule-follow-up, and summarize stages with explicit bounds.
+- `HumanAttentionProjectionService`, `OperationalFollowUpService`, and `OperationalReconciliationService` project review needs, request future evaluation, and reconcile uncertain dispatch without blind retry.
+- `SeoOperationsControlPlaneService` provides the tenant-safe entry boundary for manual, scheduled, and event-driven triggers.
+- `SeoOperationsReadModelService` exposes read-only Control Center queues for decisions, actions, approvals, verifications, impact observations, health, and overview.
+
+API surface:
+
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs/:runId`
+- `POST /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs/:runId/cancel`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/overview`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/health`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/attention`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/decisions`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/actions`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/approvals`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/verifications`
+- `GET /api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/impact-observations`
+
+Authority boundaries:
+
+- The Control Plane does not accept decisions.
+- The Control Plane does not convert actions or recommendations to tasks.
+- The Control Plane does not grant approvals.
+- The Control Plane does not execute tasks or dispatch workers for protected work.
+- The Control Plane does not perform blind retry after uncertain dispatch.
+- AI output remains advisory and never becomes decision authority.
+- Production capability adapters remain disabled until explicitly implemented and reviewed.
+
+Operational triggers:
+
+- Manual API entry requires `seo_operations.run`.
+- Scheduled entry uses the existing job envelope and common entry boundary.
+- Event-driven entry accepts only supported business events and rejects authority-bearing payload fields.
+- Active run coalescing is scoped by organization, project, run type, and `scopeKey`.
+
+MongoDB requirement:
+
+- Production MongoDB deployments must keep the unique partial active-run index on `operational_runs` for `organizationId`, `projectId`, `runType`, and `scopeKey` where `runType` is `seo_operations_control` and `status` is `pending` or `running`.
+- Scoped update conflicts from that active-run index are translated to the existing `concurrency_conflict` contract; unrelated database failures remain visible through existing sanitization.
+
+Production readiness classification:
+
+- Implemented and tested: Control Plane models, state building, assessment, planning, coordination, read models, API entry, trigger handlers, run persistence, Mongo index definitions, and deterministic demos.
+- Ready with limitations: tenant-safe coordination and owner review workflows over existing authoritative services.
+- Not verified: live multi-instance MongoDB concurrency and crash/restart integration.
+- Not enabled: production capability adapters and autonomous SEO execution.
+
+Known limitations:
+
+- CSV storage does not provide cross-process atomic active-run guarantees.
+- Live multi-instance MongoDB concurrency has not been experimentally verified in this milestone.
+- Crash/restart behavior has not been experimentally verified.
+- Production capability adapters are intentionally empty and closed.
+- The milestone does not claim production-ready autonomous SEO execution.
+
 ### Planning
 
 - Purpose: Convert business goals into an initial SEO operating plan.

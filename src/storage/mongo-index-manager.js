@@ -51,8 +51,12 @@ export const MONGO_INDEX_DEFINITIONS = {
   ],
   operational_runs: [
     { key: { id: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, id: 1 }, options: { unique: true } },
     { key: { projectId: 1, status: 1 }, options: {} },
-    { key: { projectId: 1, createdAt: -1 }, options: {} }
+    { key: { projectId: 1, createdAt: -1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, runType: 1, scopeKey: 1, status: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, runType: 1, scopeKey: 1 }, options: { unique: true, partialFilterExpression: { runType: 'seo_operations_control', status: { $in: ['pending', 'running'] } } } },
+    { key: { id: 1, recordVersion: 1 }, options: {} }
   ],
   audit_events: [
     { key: { id: 1 }, options: { unique: true } },

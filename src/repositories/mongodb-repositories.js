@@ -7,6 +7,7 @@ import { createPerformanceSyncRun, createSearchPerformanceRecord, createSearchPe
 import { canTransitionChange, canTransitionImpactObservation, createSeoChange, createSeoChangeSet, createSeoImpactObservation } from '../models/seo-impact.js';
 import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
 import { createActionCandidate, createActionConflict, createActionDependency, createActionVerification, createProgressionAssessment, createSeoDecision, createVerificationPlan } from '../models/seo-decision-orchestration.js';
+import { createOperationalRun } from '../models/operational-run.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -86,7 +87,7 @@ function clean(document) {
 }
 
 function scopedFilter(filters = {}) {
-  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId', 'fingerprint', 'scope', 'primaryEntityType', 'primaryEntityId', 'fromOpportunityId', 'toOpportunityId', 'relationshipType', 'decisionId', 'actionCandidateId', 'dependencyId', 'conflictId', 'verificationPlanId', 'verificationId', 'assessmentId', 'decisionType', 'lifecycleState', 'actionType', 'dependsOnActionCandidateId', 'dependencyClass', 'conflictType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
+  const mapped = Object.fromEntries(['organizationId', 'projectId', 'status', 'runType', 'workflowId', 'scopeKey', 'executionStatus', 'userId', 'provider', 'providerUserId', 'jobType', 'priority', 'idempotencyKey', 'runId', 'taskId', 'eventType', 'category', 'sourceType', 'sourceId', 'recipientUserId', 'channel', 'deliveryStatus', 'readStatus', 'deduplicationKey', 'eventId', 'reportType', 'generatedByUserId', 'marketId', 'keywordId', 'targetPageId', 'normalizedKeyword', 'normalizedUrl', 'normalizedDomain', 'projectPageId', 'snapshotId', 'crawlRunId', 'issueCode', 'severity', 'sourcePageId', 'contentItemId', 'opportunityType', 'competitorId', 'syncRunId', 'normalizedQuery', 'normalizedPageUrl', 'observationKey', 'signalType', 'changeSetId', 'changeType', 'changeId', 'affectedEntityType', 'affectedEntityId', 'dedupeKey', 'subjectType', 'subjectId', 'evidenceType', 'impactObservationId', 'patternType', 'patternKey', 'evidenceStrength', 'candidateType', 'learningPatternId', 'performanceSignalId', 'technicalIssueId', 'contentOpportunityId', 'url', 'host', 'scopeStatus', 'type', 'fetchStatus', 'discoveryRunId', 'fingerprint', 'scope', 'primaryEntityType', 'primaryEntityId', 'fromOpportunityId', 'toOpportunityId', 'relationshipType', 'decisionId', 'actionCandidateId', 'dependencyId', 'conflictId', 'verificationPlanId', 'verificationId', 'assessmentId', 'decisionType', 'lifecycleState', 'actionType', 'dependsOnActionCandidateId', 'dependencyClass', 'conflictType'].filter((key) => filters[key] !== undefined && filters[key] !== null && filters[key] !== '').map((key) => [key, filters[key]]));
   if (filters.taskId) mapped.taskId = filters.taskId;
   return mapped;
 }
@@ -144,7 +145,63 @@ export class MongoExecutionRepository extends MongoRepository {
 
 export class MongoOperationalRunRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.operationalRuns }); }
+  async create(input) { return super.create(createOperationalRun(input)); }
+  async createOrFindActiveEquivalent(input = {}) {
+    const normalized = createOperationalRun(input);
+    const activeStatuses = activeStatusesForRunType(normalized.runType);
+    if (!activeStatuses.includes(normalized.status)) return { run: await this.create(normalized), created: true, coalesced: false, atomic: true };
+    try {
+      await this.collection.insertOne({ ...normalized });
+      return { run: normalized, created: true, coalesced: false, atomic: true };
+    } catch (error) {
+      if (error?.code === 11000) {
+        const existing = await this.findActiveEquivalent({
+          organizationId: normalized.organizationId,
+          projectId: normalized.projectId,
+          runType: normalized.runType,
+          scopeKey: normalized.scopeKey
+        });
+        if (existing) return { run: existing, created: false, coalesced: true, atomic: true };
+        throw new Error('concurrency_conflict');
+      }
+      throw sanitizeMongoError(error);
+    }
+  }
+  async findById(idOrScope) {
+    const scope = normalizeRunScope(idOrScope);
+    if (!scope) return super.findById(idOrScope);
+    return clean(await this.collection.findOne(runScopeQuery(scope)));
+  }
+  async update(idOrScope, changes = {}, options = {}) {
+    const scope = normalizeRunScope(idOrScope);
+    if (!scope) {
+      const current = await this.findById(idOrScope);
+      if (!current) return null;
+      if (options.expectedRecordVersion !== undefined && Number(current.recordVersion || 0) !== Number(options.expectedRecordVersion)) throw new Error('concurrency_conflict');
+      return super.update(idOrScope, createOperationalRun({ ...current, ...changes, recordVersion: changes.recordVersion ?? Number(current.recordVersion || 1) + 1 }));
+    }
+    const query = runScopeQuery(scope);
+    if (scope.expectedRecordVersion !== undefined) query.recordVersion = Number(scope.expectedRecordVersion);
+    const current = await this.findById(scope);
+    if (!current) return null;
+    const patch = scope.changes || changes || {};
+    const updated = createOperationalRun({ ...current, ...patch, recordVersion: patch.recordVersion ?? Number(current.recordVersion || 1) + 1, updatedAt: patch.updatedAt || new Date().toISOString() });
+    let result;
+    try {
+      result = await this.collection.findOneAndUpdate(query, { $set: updated }, { returnDocument: 'after' });
+    } catch (error) {
+      if (isOperationalActiveRunDuplicateKey(error, updated)) throw new Error('concurrency_conflict');
+      throw sanitizeMongoError(error);
+    }
+    if (!result && scope.expectedRecordVersion !== undefined) throw new Error('concurrency_conflict');
+    return clean(result?.value || result);
+  }
   async findLatestByProject(projectId) { const records = await this.list({ projectId }); return records.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0] || null; }
+  async findActiveEquivalent({ organizationId, projectId, runType, scopeKey = '' } = {}) {
+    const activeStatuses = activeStatusesForRunType(runType);
+    const runs = await this.list({ organizationId, projectId, runType });
+    return runs.find((run) => run.scopeKey === scopeKey && activeStatuses.includes(run.status)) || null;
+  }
 }
 
 export class MongoOrganizationRepository extends MongoRepository {
@@ -751,6 +808,38 @@ export class MongoActionVerificationRepository extends MongoRepository {
 export class MongoActionProgressionAssessmentRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.actionProgressionAssessments }); }
   async create(input) { return super.create(createProgressionAssessment(input)); }
+}
+
+function normalizeRunScope(value) {
+  if (!value || typeof value !== 'object') return null;
+  return {
+    organizationId: value.organizationId || '',
+    projectId: value.projectId || '',
+    runId: value.runId || value.id || '',
+    expectedRecordVersion: value.expectedRecordVersion,
+    changes: value.changes
+  };
+}
+
+function runScopeQuery(scope) {
+  return {
+    id: scope.runId,
+    organizationId: scope.organizationId,
+    projectId: scope.projectId
+  };
+}
+
+function activeStatusesForRunType(runType) {
+  return runType === 'seo_operations_control' ? ['pending', 'running'] : ['pending', 'running', 'waiting_approval'];
+}
+
+function isOperationalActiveRunDuplicateKey(error, attemptedRun) {
+  if (error?.code !== 11000) return false;
+  if (attemptedRun?.runType !== 'seo_operations_control') return false;
+  if (!activeStatusesForRunType(attemptedRun.runType).includes(attemptedRun.status)) return false;
+  const keyPattern = error.keyPattern || {};
+  const expectedKeys = ['organizationId', 'projectId', 'runType', 'scopeKey'];
+  return Object.keys(keyPattern).length === expectedKeys.length && expectedKeys.every((key) => keyPattern[key] === 1);
 }
 
 function mergeRefs(existing = [], incoming = []) {

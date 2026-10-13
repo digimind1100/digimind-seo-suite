@@ -28,6 +28,7 @@ import {
   serializeDiscoveredUrl,
   serializeRobotsSnapshot,
   serializeRun,
+  serializeSeoOperationsRun,
   serializeTask,
   serializeSitemapSource,
   serializeSiteCrawlRun,
@@ -305,6 +306,98 @@ export function createControllers({ services, storageProvider }) {
       });
       const patched = await services.orchestratorService.repository.update(result.id, { organizationId: req.params.organizationId });
       sendJson(res, 202, successResponse({ run: serializeRun({ ...result, ...patched }) }, req));
+    },
+
+    async createSeoOperationsRun(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const allowed = new Set(['requestedScope', 'reason', 'correlationId']);
+      const unexpected = Object.keys(req.body || {}).filter((field) => !allowed.has(field));
+      if (unexpected.length > 0) throw validationError('Unsupported SEO operations evaluation fields.', { fields: unexpected });
+      let result;
+      try {
+        result = await services.seoOperationsControlPlaneService.requestEvaluation({
+          context: req.tenantContext,
+          triggerType: 'manual',
+          source: 'api',
+          input: safeBody(req.body, ['requestedScope', 'reason', 'correlationId'])
+        });
+      } catch (error) {
+        if (error.message === 'operational_trigger_scope_limit_exceeded') throw validationError(error.message);
+        throw error;
+      }
+      sendJson(res, result.coalesced ? 200 : 202, successResponse(result, req));
+    },
+
+    async listSeoOperationsRuns(req, res) {
+      const runs = await services.seoOperationsControlPlaneService.listRuns(req.tenantContext);
+      const page = listWithPagination(req, runs, (item) => item);
+      sendJson(res, 200, successResponse(page.data, req, page.meta));
+    },
+
+    async getSeoOperationsRun(req, res) {
+      const run = await services.seoOperationsControlPlaneService.getRun(req.tenantContext, req.params.runId);
+      if (!run) throw notFound('SEO operations run not found.');
+      sendJson(res, 200, successResponse({ run }, req));
+    },
+
+    async getSeoOperationsOverview(req, res) {
+      const overview = services.seoOperationsReadModelService
+        ? await services.seoOperationsReadModelService.operationsOverview(req.tenantContext, parsePagination(req.query))
+        : await services.seoOperationsControlPlaneService.overview(req.tenantContext);
+      sendJson(res, 200, successResponse(overview, req));
+    },
+
+    async listSeoOperationsAttention(req, res) {
+      if (services.seoOperationsReadModelService) {
+        const queue = await services.seoOperationsReadModelService.attentionQueue(req.tenantContext, parsePagination(req.query));
+        sendJson(res, 200, successResponse(queue.items, req, queue.page));
+        return;
+      }
+      const attention = await services.seoOperationsControlPlaneService.attention(req.tenantContext);
+      sendJson(res, 200, successResponse(attention, req, { count: attention.length }));
+    },
+
+    async getSeoOperationsHealth(req, res) {
+      const health = await services.seoOperationsReadModelService.operationalHealthView(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(health, req));
+    },
+
+    async listSeoOperationsDecisionQueue(req, res) {
+      const queue = await services.seoOperationsReadModelService.decisionReviewQueue(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(queue.items, req, queue.page));
+    },
+
+    async listSeoOperationsActionQueue(req, res) {
+      const queue = await services.seoOperationsReadModelService.actionReviewQueue(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(queue.items, req, queue.page));
+    },
+
+    async listSeoOperationsApprovalQueue(req, res) {
+      const queue = await services.seoOperationsReadModelService.approvalAttentionQueue(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(queue.items, req, queue.page));
+    },
+
+    async listSeoOperationsVerificationQueue(req, res) {
+      const queue = await services.seoOperationsReadModelService.verificationQueue(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(queue.items, req, queue.page));
+    },
+
+    async listSeoOperationsImpactQueue(req, res) {
+      const queue = await services.seoOperationsReadModelService.impactObservationQueue(req.tenantContext, parsePagination(req.query));
+      sendJson(res, 200, successResponse(queue.items, req, queue.page));
+    },
+
+    async cancelSeoOperationsRun(req, res) {
+      rejectSensitiveFields(req.body, 'request body');
+      const expectedRecordVersion = req.body?.expectedRecordVersion === undefined ? undefined : Number(req.body.expectedRecordVersion);
+      try {
+        const run = await services.seoOperationsControlPlaneService.cancelRun(req.tenantContext, req.params.runId, { expectedRecordVersion });
+        if (!run) throw notFound('SEO operations run not found.');
+        sendJson(res, 200, successResponse({ run }, req));
+      } catch (error) {
+        if (error.message === 'concurrency_conflict') throw conflict('concurrency_conflict');
+        throw error;
+      }
     },
 
     async listRuns(req, res) {

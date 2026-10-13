@@ -9,6 +9,8 @@ const ROLE_PERMISSIONS = {
     'import_prospects',
     'score_prospects',
     'approve_outreach',
+    'seo_operations.run',
+    'seo_operations.read',
     'manage_team',
     'manage_billing',
     'export_reports'
@@ -23,6 +25,8 @@ const ROLE_PERMISSIONS = {
     'import_prospects',
     'score_prospects',
     'approve_outreach',
+    'seo_operations.run',
+    'seo_operations.read',
     'manage_team',
     'export_reports'
   ],
@@ -34,6 +38,8 @@ const ROLE_PERMISSIONS = {
     'import_prospects',
     'score_prospects',
     'approve_outreach',
+    'seo_operations.run',
+    'seo_operations.read',
     'export_reports'
   ],
   editor: [
@@ -41,10 +47,13 @@ const ROLE_PERMISSIONS = {
     'update_project',
     'import_prospects',
     'score_prospects',
+    'seo_operations.run',
+    'seo_operations.read',
     'export_reports'
   ],
   viewer: [
-    'view_project'
+    'view_project',
+    'seo_operations.read'
   ],
   premium_user: [
     'view_project',
@@ -52,6 +61,8 @@ const ROLE_PERMISSIONS = {
     'run_discovery_engine',
     'import_prospects',
     'score_prospects',
+    'seo_operations.run',
+    'seo_operations.read',
     'export_reports'
   ]
 };

@@ -144,6 +144,18 @@ export function registerV1Routes(router, { services, authenticationProvider, sto
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/approvals/:approvalId/:decision', auth, tenant, can('approve_outreach'), controllers.decideApproval);
 
   router.post('/api/v1/organizations/:organizationId/projects/:projectId/workflows/run', auth, tenant, can('run_workflow'), controllers.runWorkflow);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs', auth, tenant, can('seo_operations.run'), controllers.createSeoOperationsRun);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsRuns);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs/:runId', auth, tenant, can('seo_operations.read'), controllers.getSeoOperationsRun);
+  router.post('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/runs/:runId/cancel', auth, tenant, can('seo_operations.run'), controllers.cancelSeoOperationsRun);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/overview', auth, tenant, can('seo_operations.read'), controllers.getSeoOperationsOverview);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/health', auth, tenant, can('seo_operations.read'), controllers.getSeoOperationsHealth);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/attention', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsAttention);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/decisions', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsDecisionQueue);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/actions', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsActionQueue);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/approvals', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsApprovalQueue);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/verifications', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsVerificationQueue);
+  router.get('/api/v1/organizations/:organizationId/projects/:projectId/seo-operations/queues/impact-observations', auth, tenant, can('seo_operations.read'), controllers.listSeoOperationsImpactQueue);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs', auth, tenant, can('view_project'), controllers.listRuns);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/runs/:runId', auth, tenant, can('view_project'), controllers.getRun);
   router.get('/api/v1/organizations/:organizationId/projects/:projectId/monitoring', auth, tenant, can('view_project'), controllers.monitoring);

@@ -27,6 +27,8 @@ test('requirePermission throws for denied access and listPermissions is determin
     'run_discovery_engine',
     'run_planner_agent',
     'score_prospects',
+    'seo_operations.read',
+    'seo_operations.run',
     'update_project',
     'view_project'
   ]);

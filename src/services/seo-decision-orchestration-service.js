@@ -333,6 +333,31 @@ export class SeoDecisionActionOrchestrationService {
     return { decision, actions, assessments, aiAdvisoryOnly: true, downstreamAuthoritativeRecordsDuplicated: false };
   }
 
+  async listDecisions(context = {}, filters = {}) {
+    const decisions = await this.decisionRepository.list({ ...filters, organizationId: context.organizationId, projectId: context.projectId });
+    return { success: true, decisions };
+  }
+
+  async listActionCandidates(context = {}, filters = {}) {
+    const actionCandidates = await this.actionRepository.list({ ...filters, organizationId: context.organizationId, projectId: context.projectId });
+    return { success: true, actionCandidates };
+  }
+
+  async listVerificationPlans(context = {}, filters = {}) {
+    const verificationPlans = await this.verificationPlanRepository.list({ ...filters, organizationId: context.organizationId, projectId: context.projectId });
+    return { success: true, verificationPlans };
+  }
+
+  async listVerifications(context = {}, filters = {}) {
+    const verifications = await this.verificationRepository.list({ ...filters, organizationId: context.organizationId, projectId: context.projectId });
+    return { success: true, verifications };
+  }
+
+  async listProgressionAssessments(context = {}, filters = {}) {
+    const assessments = await this.assessmentRepository.list({ ...filters, organizationId: context.organizationId, projectId: context.projectId });
+    return { success: true, assessments };
+  }
+
   async transitionDecision(decisionId, status, context = {}, patch = {}) {
     const decision = await this.requireDecision(decisionId, context);
     if (!canTransitionDecision(decision.status, status)) throw new OrchestrationDomainError('invalid_decision_transition', `Invalid decision transition: ${decision.status} -> ${status}`);

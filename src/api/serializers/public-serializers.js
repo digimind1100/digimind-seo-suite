@@ -139,6 +139,74 @@ export function serializeRun(run) {
   };
 }
 
+export function serializeSeoOperationsRun(run) {
+  if (!run) return null;
+  const control = run.metadata?.controlPlane || {};
+  return {
+    id: run.id,
+    organizationId: run.organizationId,
+    projectId: run.projectId,
+    runType: run.runType,
+    scopeKey: run.scopeKey,
+    status: run.status,
+    currentStage: run.currentStage,
+    startedAt: run.startedAt,
+    completedAt: run.completedAt,
+    durationMs: run.durationMs,
+    recordVersion: run.recordVersion,
+    metrics: {
+      controlPlanePasses: run.metrics?.controlPlanePasses || 0,
+      coordinationResults: run.metrics?.coordinationResults || 0,
+      attentionItemsProjected: run.metrics?.attentionItemsProjected || 0,
+      followUpsRequested: run.metrics?.followUpsRequested || 0,
+      reconciliationsPerformed: run.metrics?.reconciliationsPerformed || 0,
+      jobsScheduled: run.metrics?.jobsScheduled || 0,
+      jobsReused: run.metrics?.jobsReused || 0,
+      humanGatedCount: run.metrics?.humanGatedCount || 0,
+      blockedCount: run.metrics?.blockedCount || 0,
+      deferredCount: run.metrics?.deferredCount || 0
+    },
+    warnings: (run.warnings || []).slice(0, 10),
+    errors: (run.errors || []).slice(0, 5),
+    controlPlane: {
+      stateVersion: control.stateVersion || null,
+      assessmentId: control.assessmentId || null,
+      planId: control.planId || null,
+      passCount: control.passCount || 0,
+      revalidationCount: control.revalidationCount || 0,
+      attentionItemCount: control.attentionItemCount || 0,
+      followUpCount: control.followUpCount || 0,
+      reconciliationCount: control.reconciliationCount || 0,
+      resultSummaries: control.resultSummaries || [],
+      attentionSummaries: control.attentionSummaries || [],
+      followUpSummaries: control.followUpSummaries || [],
+      reconciliationSummaries: control.reconciliationSummaries || []
+    },
+    createdAt: run.createdAt,
+    updatedAt: run.updatedAt
+  };
+}
+
+export function serializeSeoOperationsAttentionItem(item) {
+  if (!item) return null;
+  return {
+    attentionId: item.attentionId,
+    organizationId: item.organizationId,
+    projectId: item.projectId,
+    attentionType: item.attentionType,
+    sourceDomain: item.sourceDomain,
+    sourceRefs: item.sourceRefs || [],
+    reasonCodes: item.reasonCodes || [],
+    urgency: item.urgency,
+    authoritativeWorkflow: item.authoritativeWorkflow,
+    requiredPermission: item.requiredPermission,
+    firstObservedAt: item.firstObservedAt,
+    lastObservedAt: item.lastObservedAt,
+    sourceStateVersion: item.sourceStateVersion,
+    idempotencyKey: item.idempotencyKey
+  };
+}
+
 export function serializeAuditEvent(event) {
   if (!event) return null;
   return {
