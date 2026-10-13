@@ -1,34 +1,17 @@
-import http from 'node:http';
-import { createApiApp, parseAllowedOrigins } from './app.js';
-import { createAuthenticationProvider } from './auth/authentication-provider-factory.js';
-import { createApiServices } from './service-factory.js';
-import { createStorageBootstrap } from '../storage/storage-bootstrap.js';
+import { startApiServer, stopApiServer } from './bootstrap.js';
 
-const port = Number(process.env.DIGIMIND_API_PORT || process.env.PORT || 3000);
-const storage = createStorageBootstrap();
-const services = createApiServices();
-const app = createApiApp({
-  services,
-  authenticationProvider: createAuthenticationProvider({ services, environment: process.env }),
-  storageProvider: storage.provider,
-  allowedOrigins: parseAllowedOrigins(process.env.DIGIMIND_ALLOWED_ORIGINS),
-  enableRequestLogging: true
-});
-
-const server = http.createServer((req, res) => app.handle(req, res));
-
-server.listen(port, () => {
-  console.log(JSON.stringify({ service: 'digimind-seo-suite', api: 'v1', port, storage: storage.provider?.name || null }));
-});
+let runtime;
+try {
+  runtime = await startApiServer({ environment: process.env, enableRequestLogging: true });
+} catch (error) {
+  console.error(JSON.stringify({ service: 'digimind-seo-suite', api: 'v1', startup: 'failed', code: error.code || 'API_STARTUP_FAILED', message: error.message }));
+  process.exit(1);
+}
 
 async function shutdown(signal) {
   console.log(JSON.stringify({ signal, message: 'Stopping DigiMind API server.' }));
-  server.close(async () => {
-    if (typeof storage.provider?.disconnect === 'function') {
-      await storage.provider.disconnect();
-    }
-    process.exit(0);
-  });
+  await stopApiServer(runtime);
+  process.exit(0);
 }
 
 process.on('SIGINT', () => shutdown('SIGINT'));
