@@ -1,4 +1,4 @@
-export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences', 'reportSnapshots', 'searchMarkets', 'seoKeywords', 'projectPages', 'seoCompetitors', 'serpSnapshots', 'keywordMetrics'];
+export const REPOSITORY_NAMES = ['projects', 'prospects', 'tasks', 'approvals', 'executions', 'executionAttempts', 'operationalRuns', 'auditEvents', 'jobs', 'domainEvents', 'notifications', 'notificationPreferences', 'reportSnapshots', 'searchMarkets', 'seoKeywords', 'projectPages', 'seoCompetitors', 'serpSnapshots', 'keywordMetrics'];
 
 export const repositoryContract = {
   create: 'create(entity)',
@@ -24,6 +24,18 @@ export const jobRepositoryContract = {
   findReadyJobs: 'findReadyJobs(filters)',
   findDueScheduledJobs: 'findDueScheduledJobs(filters)',
   count: 'count(filters)'
+};
+
+export const executionAttemptRepositoryContract = {
+  create: 'create(attempt)',
+  findById: 'findById(scope)',
+  listByLogicalOperation: 'listByLogicalOperation(scope)',
+  findActiveAttempt: 'findActiveAttempt(scope)',
+  updateState: 'updateState(scope, changes)',
+  updateEvidence: 'updateEvidence(scope, evidenceRefs)',
+  acquireClaim: 'acquireClaim(scope, claim)',
+  heartbeat: 'heartbeat(scope, claim)',
+  releaseClaim: 'releaseClaim(scope, claim)'
 };
 
 export const domainEventRepositoryContract = {

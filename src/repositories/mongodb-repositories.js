@@ -8,6 +8,15 @@ import { canTransitionChange, canTransitionImpactObservation, createSeoChange, c
 import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
 import { createActionCandidate, createActionConflict, createActionDependency, createActionVerification, createProgressionAssessment, createSeoDecision, createVerificationPlan } from '../models/seo-decision-orchestration.js';
 import { createOperationalRun } from '../models/operational-run.js';
+import {
+  ACTIVE_EXECUTION_ATTEMPT_STATES,
+  TERMINAL_EXECUTION_ATTEMPT_STATES,
+  assertExecutionAttemptIdentityStable,
+  canTransitionExecutionAttempt,
+  createExecutionAttempt,
+  normalizeEvidenceRefs,
+  validateTerminalExecutionAttemptEvidence
+} from '../models/execution-attempt.js';
 
 const COLLECTIONS = {
   projects: 'projects',
@@ -15,6 +24,7 @@ const COLLECTIONS = {
   tasks: 'tasks',
   approvals: 'approvals',
   executions: 'execution_records',
+  executionAttempts: 'execution_attempts',
   operationalRuns: 'operational_runs'
   ,organizations: 'organizations'
   ,users: 'users'
@@ -70,6 +80,9 @@ const COLLECTIONS = {
   ,actionProgressionAssessments: 'action_progression_assessments'
 };
 
+const DEFAULT_EXECUTION_ATTEMPT_LEASE_MS = 60000;
+const MAX_EXECUTION_ATTEMPT_LEASE_MS = 5 * 60 * 1000;
+
 function sanitizeMongoError(error) {
   if (error?.code === 11000) {
     return new Error('Duplicate key conflict.');
@@ -93,7 +106,7 @@ function scopedFilter(filters = {}) {
 }
 
 export class MongoRepository {
-  constructor({ database, collectionName }) { this.collection = database.collection(collectionName); }
+  constructor({ database, collectionName }) { this.database = database; this.collection = database.collection(collectionName); }
   async create(entity) { try { await this.collection.insertOne({ ...entity }); return clean(entity); } catch (error) { throw sanitizeMongoError(error); } }
   async findById(id) { try { return clean(await this.collection.findOne({ id })); } catch (error) { throw sanitizeMongoError(error); } }
   async list(filters = {}) { try { return (await this.collection.find(scopedFilter(filters)).toArray()).map(clean); } catch (error) { throw sanitizeMongoError(error); } }
@@ -141,6 +154,158 @@ export class MongoExecutionRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.executions }); }
   async findByTaskId(taskId) { return this.list({ taskId }); }
   async list(filters = {}) { return super.list(filters); }
+}
+
+export class MongoExecutionAttemptRepository extends MongoRepository {
+  constructor(options) { super({ ...options, collectionName: COLLECTIONS.executionAttempts }); }
+  async update() { throw new Error('execution_attempt_scoped_mutation_required'); }
+  async delete() { throw new Error('execution_attempt_scoped_mutation_required'); }
+  async create(input) { return super.create(createExecutionAttempt(input)); }
+  async findById(scope = {}) { return clean(await this.collection.findOne(scopedAttemptQuery(scope))); }
+  async listByLogicalOperation(scope = {}) {
+    try {
+      return (await this.collection.find(scopedAttemptLogicalQuery(scope)).toArray())
+        .map(clean)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt) || a.attemptId.localeCompare(b.attemptId));
+    } catch (error) { throw sanitizeMongoError(error); }
+  }
+  async findActiveAttempt(scope = {}) {
+    return clean(await this.collection.findOne({ ...scopedAttemptLogicalQuery(scope), state: { $in: ACTIVE_EXECUTION_ATTEMPT_STATES } }));
+  }
+  async updateState(scope = {}, { state, evidenceRefs = undefined, patch = {} } = {}) {
+    const current = await this.findById(scope);
+    if (!current) return null;
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(current.state)) throw new Error('terminal_execution_attempt_immutable');
+    if (!canTransitionExecutionAttempt(current.state, state)) throw new Error(`invalid_execution_attempt_transition: ${current.state} -> ${state}`);
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(state) && evidenceRefs === undefined) throw new Error(`terminal_execution_attempt_evidence_required: ${state}`);
+    const candidate = {
+      ...current,
+      ...patch,
+      state,
+      evidenceRefs: evidenceRefs === undefined ? current.evidenceRefs : normalizeEvidenceRefs(evidenceRefs),
+      attemptVersion: Number(current.attemptVersion || 1) + 1,
+      updatedAt: patch.updatedAt || new Date().toISOString()
+    };
+    assertExecutionAttemptIdentityStable(current, candidate);
+    const updated = createExecutionAttempt(candidate);
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(state)) validateTerminalExecutionAttemptEvidence(updated, state, updated.evidenceRefs);
+    return this.updateScoped(scope, updated);
+  }
+  async updateEvidence(scope = {}, evidenceRefs = []) {
+    const current = await this.findById(scope);
+    if (!current) return null;
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(current.state)) throw new Error('terminal_execution_attempt_immutable');
+    const updated = createExecutionAttempt({
+      ...current,
+      evidenceRefs: mergeExecutionAttemptEvidenceRefs(current.evidenceRefs, evidenceRefs),
+      attemptVersion: Number(current.attemptVersion || 1) + 1,
+      updatedAt: new Date().toISOString()
+    });
+    return this.updateScoped(scope, updated);
+  }
+  async acquireClaim(scope = {}, claim = {}) {
+    assertValidClaimRequest(claim);
+    const leaseDurationMs = deriveLeaseDurationMs(claim);
+    const query = {
+      ...scopedAttemptLogicalQuery(scope),
+      state: { $in: ACTIVE_EXECUTION_ATTEMPT_STATES },
+      $or: [
+        { claimId: null },
+        { claimId: '' },
+        { leaseExpiresAt: null },
+        { $expr: serverLeaseExpiredExpression() }
+      ]
+    };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, [{
+        $set: {
+          claimId: claim.claimId,
+          claimedBy: claim.claimedBy,
+          leaseExpiresAt: serverLeaseExpiresAtExpression(leaseDurationMs),
+          updatedAt: serverNowIsoExpression(),
+          fencingToken: { $add: ['$fencingToken', 1] },
+          attemptVersion: { $add: ['$attemptVersion', 1] }
+        }
+      }], { returnDocument: 'after' });
+      return clean(result?.value || result);
+    } catch (error) { throw sanitizeExecutionAttemptAtomicError(error); }
+  }
+  async heartbeat(scope = {}, claim = {}) {
+    assertValidClaimRequest(claim);
+    if (!Number.isFinite(Number(claim.fencingToken))) throw new Error('execution_attempt_fencing_token_required');
+    const leaseDurationMs = deriveLeaseDurationMs(claim);
+    const query = {
+      ...scopedAttemptQuery(scope),
+      state: { $in: ACTIVE_EXECUTION_ATTEMPT_STATES },
+      claimId: claim.claimId,
+      claimedBy: claim.claimedBy,
+      fencingToken: Number(claim.fencingToken),
+      $expr: serverLeaseActiveExpression()
+    };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, [{
+        $set: {
+          leaseExpiresAt: serverLeaseExpiresAtExpression(leaseDurationMs),
+          updatedAt: serverNowIsoExpression(),
+          attemptVersion: { $add: ['$attemptVersion', 1] }
+        }
+      }], { returnDocument: 'after' });
+      return clean(result?.value || result);
+    } catch (error) { throw sanitizeExecutionAttemptAtomicError(error); }
+  }
+  async releaseClaim(scope = {}, claim = {}) {
+    if (!claim.claimId || !claim.claimedBy || !Number.isFinite(Number(claim.fencingToken))) throw new Error('execution_attempt_claim_credentials_required');
+    const query = {
+      ...scopedAttemptQuery(scope),
+      state: { $in: ACTIVE_EXECUTION_ATTEMPT_STATES },
+      claimId: claim.claimId,
+      claimedBy: claim.claimedBy,
+      fencingToken: Number(claim.fencingToken),
+      $expr: serverLeaseActiveExpression()
+    };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, [{
+        $set: {
+          claimId: null,
+          claimedBy: null,
+          leaseExpiresAt: null,
+          updatedAt: serverNowIsoExpression(),
+          attemptVersion: { $add: ['$attemptVersion', 1] }
+        }
+      }], { returnDocument: 'after' });
+      return clean(result?.value || result);
+    } catch (error) { throw sanitizeExecutionAttemptAtomicError(error); }
+  }
+  async updateScoped(scope = {}, attempt) {
+    const current = await this.findById(scope);
+    if (!current) return null;
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(current.state)) throw new Error('terminal_execution_attempt_immutable');
+    const updated = createExecutionAttempt({ ...current, ...attempt, updatedAt: attempt.updatedAt || new Date().toISOString() });
+    assertExecutionAttemptIdentityStable(current, updated);
+    if (!canTransitionExecutionAttempt(current.state, updated.state)) throw new Error(`invalid_execution_attempt_transition: ${current.state} -> ${updated.state}`);
+    const query = scopedAttemptQuery(scope);
+    if (scope.expectedAttemptVersion !== undefined) query.attemptVersion = Number(scope.expectedAttemptVersion);
+    if (TERMINAL_EXECUTION_ATTEMPT_STATES.includes(updated.state)) {
+      validateTerminalExecutionAttemptEvidence(updated, updated.state, updated.evidenceRefs);
+      if (!scope.claimId || !scope.claimedBy || !Number.isFinite(Number(scope.fencingToken))) throw new Error('execution_attempt_claim_credentials_required');
+      query.state = current.state;
+      query.claimId = scope.claimId;
+      query.claimedBy = scope.claimedBy;
+      query.fencingToken = Number(scope.fencingToken);
+      query.$expr = serverLeaseActiveExpression();
+    }
+    try {
+      const update = TERMINAL_EXECUTION_ATTEMPT_STATES.includes(updated.state)
+        ? [{ $set: { ...updated, updatedAt: serverNowIsoExpression() } }]
+        : { $set: updated };
+      const result = await this.collection.findOneAndUpdate(query, update, { returnDocument: 'after' });
+      if (!result && scope.expectedAttemptVersion !== undefined) throw new Error('concurrency_conflict');
+      return clean(result?.value || result);
+    } catch (error) {
+      if (error.message === 'concurrency_conflict') throw error;
+      throw sanitizeExecutionAttemptAtomicError(error);
+    }
+  }
 }
 
 export class MongoOperationalRunRepository extends MongoRepository {
@@ -833,6 +998,81 @@ function activeStatusesForRunType(runType) {
   return runType === 'seo_operations_control' ? ['pending', 'running'] : ['pending', 'running', 'waiting_approval'];
 }
 
+function scopedAttemptQuery(scope = {}) {
+  if (!scope.attemptId || !scope.organizationId || !scope.projectId) throw new Error('execution_attempt_scope_required');
+  return {
+    attemptId: scope.attemptId,
+    organizationId: scope.organizationId,
+    projectId: scope.projectId
+  };
+}
+
+function scopedAttemptLogicalQuery(scope = {}) {
+  if (!scope.logicalOperationId || !scope.organizationId || !scope.projectId) throw new Error('execution_attempt_logical_scope_required');
+  return {
+    logicalOperationId: scope.logicalOperationId,
+    organizationId: scope.organizationId,
+    projectId: scope.projectId
+  };
+}
+
+function assertValidClaimRequest(claim = {}) {
+  if (!claim.claimId || !claim.claimedBy) throw new Error('execution_attempt_claim_credentials_required');
+  deriveLeaseDurationMs(claim);
+}
+
+function mergeExecutionAttemptEvidenceRefs(existing = [], incoming = []) {
+  const byKey = new Map();
+  for (const ref of [...normalizeEvidenceRefs(existing), ...normalizeEvidenceRefs(incoming)]) byKey.set(`${ref.evidenceType}:${ref.evidenceId}:${ref.providerId || ''}`, ref);
+  return [...byKey.values()];
+}
+
+function deriveLeaseDurationMs(claim = {}) {
+  let duration = Number(claim.leaseDurationMs);
+  if (!Number.isFinite(duration) && claim.leaseExpiresAt && claim.claimedAt) {
+    duration = new Date(claim.leaseExpiresAt).getTime() - new Date(claim.claimedAt).getTime();
+  }
+  if (!Number.isFinite(duration)) duration = DEFAULT_EXECUTION_ATTEMPT_LEASE_MS;
+  if (duration <= 0) throw new Error('execution_attempt_lease_must_be_future');
+  return Math.min(Math.ceil(duration), MAX_EXECUTION_ATTEMPT_LEASE_MS);
+}
+
+function serverLeaseDateExpression() {
+  return { $dateFromString: { dateString: '$leaseExpiresAt' } };
+}
+
+function serverLeaseActiveExpression() {
+  return { $gt: [serverLeaseDateExpression(), '$$NOW'] };
+}
+
+function serverLeaseExpiredExpression() {
+  return { $lte: [serverLeaseDateExpression(), '$$NOW'] };
+}
+
+function serverNowIsoExpression() {
+  return { $dateToString: { date: '$$NOW', format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC' } };
+}
+
+function serverLeaseExpiresAtExpression(durationMs) {
+  return {
+    $dateToString: {
+      date: { $dateAdd: { startDate: '$$NOW', unit: 'millisecond', amount: durationMs } },
+      format: '%Y-%m-%dT%H:%M:%S.%LZ',
+      timezone: 'UTC'
+    }
+  };
+}
+
+function sanitizeExecutionAttemptAtomicError(error) {
+  if (isMongoServerTimeCapabilityError(error)) throw new Error('execution_attempt_atomic_server_time_unavailable');
+  throw sanitizeMongoError(error);
+}
+
+function isMongoServerTimeCapabilityError(error) {
+  const message = String(error?.message || '');
+  return /\$expr|\$\$NOW|\$dateAdd|\$dateFromString|\$dateToString|aggregation pipeline|Unrecognized expression|InvalidPipelineOperator|Use of undefined variable/i.test(message);
+}
+
 function isOperationalActiveRunDuplicateKey(error, attemptedRun) {
   if (error?.code !== 11000) return false;
   if (attemptedRun?.runType !== 'seo_operations_control') return false;
@@ -856,6 +1096,7 @@ export function createMongoRepositories(database) {
     tasks: new MongoTaskRepository(options),
     approvals: new MongoApprovalRepository(options),
     executions: new MongoExecutionRepository(options),
+    executionAttempts: new MongoExecutionAttemptRepository(options),
     operationalRuns: new MongoOperationalRunRepository(options)
     ,organizations: new MongoOrganizationRepository(options)
     ,users: new MongoUserRepository(options)

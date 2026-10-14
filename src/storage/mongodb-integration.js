@@ -24,11 +24,13 @@ const childScript = path.join(currentDir, 'mongodb-integration-child.js');
 test('PH-01B live MongoDB harness validates operational run production contracts', { timeout: 90000 }, async () => {
   const context = await createHarness();
   try {
+    await verifyMongoServerTimeCapabilities(context.database);
     await verifyActiveRunIndex(context.database);
     await verifyLifecycleAndTerminalConflict(context);
     await verifyMultiProcessActiveRunConcurrency(context);
     await verifyTenantProjectAndScopeIsolation(context);
     await verifyOptimisticConcurrency(context);
+    await verifyExecutionAttemptFoundation(context);
     await verifyRestartPersistence(context);
     await verifyFailureInjection(context);
     await verifySafeApiBootstrap(context);
@@ -100,6 +102,38 @@ async function verifyActiveRunIndex(database) {
   });
 }
 
+async function verifyMongoServerTimeCapabilities(database) {
+  const build = await database.admin().command({ buildInfo: 1 });
+  assert.match(build.version, /^\d+\.\d+\.\d+/);
+  const collection = database.collection('server_time_capability_probe');
+  await collection.insertOne({
+    id: 'probe',
+    leaseExpiresAt: new Date(Date.now() + 60000).toISOString(),
+    n: 0
+  });
+  const exprResult = await collection.findOneAndUpdate({
+    id: 'probe',
+    $expr: { $gt: [{ $dateFromString: { dateString: '$leaseExpiresAt' } }, '$$NOW'] }
+  }, { $inc: { n: 1 } }, { returnDocument: 'after' });
+  assert.equal((exprResult.value || exprResult).n, 1);
+  const pipelineResult = await collection.findOneAndUpdate({ id: 'probe' }, [{
+    $set: {
+      updatedAt: { $dateToString: { date: '$$NOW', format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC' } },
+      leaseExpiresAt: {
+        $dateToString: {
+          date: { $dateAdd: { startDate: '$$NOW', unit: 'millisecond', amount: 60000 } },
+          format: '%Y-%m-%dT%H:%M:%S.%LZ',
+          timezone: 'UTC'
+        }
+      },
+      n: { $add: ['$n', 1] }
+    }
+  }], { returnDocument: 'after' });
+  const updated = pipelineResult.value || pipelineResult;
+  assert.equal(updated.n, 2);
+  assert.equal(new Date(updated.leaseExpiresAt) > new Date(updated.updatedAt), true);
+}
+
 async function verifyLifecycleAndTerminalConflict({ repositories, database, instanceId }) {
   const active = await repositories.operationalRuns.create(baseRun({ instanceId }, { id: 'active-run', status: 'pending' }));
   const running = await repositories.operationalRuns.update(scoped(active, { changes: { status: 'running' } }));
@@ -164,6 +198,191 @@ async function verifyOptimisticConcurrency(context) {
   assert.equal(results.filter((result) => result.error === 'concurrency_conflict').length, 1);
   const persisted = await context.repositories.operationalRuns.findById(scoped(run));
   assert.equal(persisted.recordVersion, 2);
+}
+
+async function verifyExecutionAttemptFoundation(context) {
+  const logicalOperationId = `task:ph02-${context.instanceId}:external_api_action`;
+  const base = {
+    logicalOperationId,
+    organizationId: `org-${context.instanceId}`,
+    projectId: `project-${context.instanceId}`,
+    taskId: `task-${context.instanceId}`,
+    operationType: 'external_api_action',
+    idempotencyKey: `idem-${context.instanceId}`
+  };
+  const first = await context.repositories.executionAttempts.create({ ...base, attemptId: 'ph02-attempt-active-a' });
+  assert.equal(first.state, 'intent_recorded');
+  await assert.rejects(() => context.repositories.executionAttempts.create({ ...base, attemptId: 'ph02-attempt-active-b', idempotencyKey: `idem-${context.instanceId}-b` }), /Duplicate key conflict/);
+
+  const dispatching = await context.repositories.executionAttempts.updateState({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId,
+    expectedAttemptVersion: first.attemptVersion
+  }, {
+    state: 'dispatch_in_progress',
+    patch: { dispatchStartedAt: new Date().toISOString() }
+  });
+  const accepted = await context.repositories.executionAttempts.updateState({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId,
+    expectedAttemptVersion: dispatching.attemptVersion
+  }, {
+    state: 'provider_accepted',
+    patch: { providerId: 'fake-provider', providerRequestId: `provider-${context.instanceId}`, providerAcceptedAt: new Date().toISOString() }
+  });
+  await assert.rejects(() => context.repositories.executionAttempts.updateState({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId,
+    expectedAttemptVersion: accepted.attemptVersion
+  }, {
+    state: 'provider_completed',
+    evidenceRefs: [attemptEvidence(context, base, first.attemptId, 'provider_completed')]
+  }), /execution_attempt_claim_credentials_required/);
+  const claim = await captureAtomicServerTimeMutation(context.repositories.executionAttempts, () => context.repositories.executionAttempts.acquireClaim({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    logicalOperationId
+  }, {
+    claimId: `claim-${context.instanceId}-a`,
+    claimedBy: 'integration-worker-a',
+    leaseDurationMs: 60000,
+    leaseExpiresAt: '2999-01-01T00:00:00.000Z',
+    claimedAt: '2000-01-01T00:00:00.000Z'
+  }));
+  assert.equal(claim.fencingToken, 1);
+  assert.notEqual(claim.leaseExpiresAt, '2999-01-01T00:00:00.000Z');
+  const duplicateClaimBase = { ...base, logicalOperationId: `${logicalOperationId}:duplicate-claim`, taskId: `${base.taskId}-duplicate`, idempotencyKey: `${base.idempotencyKey}-duplicate` };
+  await context.repositories.executionAttempts.create({ ...duplicateClaimBase, attemptId: 'ph02-attempt-duplicate-claim' });
+  await assert.rejects(() => context.repositories.executionAttempts.acquireClaim({
+    organizationId: duplicateClaimBase.organizationId,
+    projectId: duplicateClaimBase.projectId,
+    logicalOperationId: duplicateClaimBase.logicalOperationId
+  }, {
+    claimId: claim.claimId,
+    claimedBy: 'integration-worker-duplicate',
+    leaseDurationMs: 60000
+  }), /Duplicate key conflict/);
+  const originalAdmin = context.database.admin;
+  context.database.admin = () => { throw new Error('process_time_fallback_forbidden'); };
+  let trustedHeartbeat;
+  try {
+    trustedHeartbeat = await captureAtomicServerTimeMutation(context.repositories.executionAttempts, () => context.repositories.executionAttempts.heartbeat({
+      organizationId: base.organizationId,
+      projectId: base.projectId,
+      attemptId: first.attemptId
+    }, {
+      claimId: claim.claimId,
+      claimedBy: claim.claimedBy,
+      fencingToken: claim.fencingToken,
+      leaseDurationMs: 60000,
+      heartbeatAt: '2999-01-01T00:00:00.000Z'
+    }));
+  } finally {
+    context.database.admin = originalAdmin;
+  }
+  assert.notEqual(trustedHeartbeat.leaseExpiresAt, '2999-01-01T00:00:00.000Z');
+  await context.database.collection('execution_attempts').findOneAndUpdate({
+    attemptId: first.attemptId,
+    organizationId: base.organizationId,
+    projectId: base.projectId
+  }, { $set: { leaseExpiresAt: new Date(Date.now() - 1000).toISOString() } });
+  assert.equal(await context.repositories.executionAttempts.heartbeat({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId
+  }, {
+    claimId: claim.claimId,
+    claimedBy: claim.claimedBy,
+    fencingToken: claim.fencingToken,
+    leaseDurationMs: 60000,
+    heartbeatAt: '2000-01-01T00:00:00.000Z'
+  }), null);
+  await assert.rejects(() => context.repositories.executionAttempts.updateState({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId,
+    expectedAttemptVersion: trustedHeartbeat.attemptVersion,
+    claimId: claim.claimId,
+    claimedBy: claim.claimedBy,
+    fencingToken: claim.fencingToken,
+    finalizedAt: '2000-01-01T00:00:00.000Z'
+  }, {
+    state: 'provider_completed',
+    evidenceRefs: [attemptEvidence(context, base, first.attemptId, 'provider_completed')]
+  }), /concurrency_conflict/);
+  assert.equal(await context.repositories.executionAttempts.releaseClaim({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId
+  }, {
+    claimId: claim.claimId,
+    claimedBy: claim.claimedBy,
+    fencingToken: trustedHeartbeat.fencingToken
+  }), null);
+  const reclaimed = await captureAtomicServerTimeMutation(context.repositories.executionAttempts, () => context.repositories.executionAttempts.acquireClaim({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    logicalOperationId
+  }, {
+    claimId: `claim-${context.instanceId}-b`,
+    claimedBy: 'integration-worker-b',
+    leaseDurationMs: 60000
+  }));
+  assert.equal(reclaimed.fencingToken, 2);
+  assert.equal(await context.repositories.executionAttempts.heartbeat({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId
+  }, {
+    claimId: claim.claimId,
+    claimedBy: claim.claimedBy,
+    fencingToken: trustedHeartbeat.fencingToken,
+    leaseDurationMs: 60000
+  }), null);
+  const completed = await captureAtomicServerTimeMutation(context.repositories.executionAttempts, () => context.repositories.executionAttempts.updateState({
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    attemptId: first.attemptId,
+    expectedAttemptVersion: reclaimed.attemptVersion,
+    claimId: reclaimed.claimId,
+    claimedBy: reclaimed.claimedBy,
+    fencingToken: reclaimed.fencingToken,
+    finalizedAt: '2000-01-01T00:01:00.000Z'
+  }, {
+    state: 'provider_completed',
+    evidenceRefs: [attemptEvidence(context, base, first.attemptId, 'provider_completed')],
+    patch: { providerId: 'fake-provider', providerRequestId: `provider-${context.instanceId}`, providerCompletedAt: new Date().toISOString() }
+  }), { requireDateAdd: false });
+  assert.equal(completed.state, 'provider_completed');
+
+  const second = await context.repositories.executionAttempts.create({ ...base, attemptId: 'ph02-attempt-active-c', idempotencyKey: `idem-${context.instanceId}-c` });
+  assert.equal(second.attemptId, 'ph02-attempt-active-c');
+  assert.equal((await context.repositories.executionAttempts.listByLogicalOperation({ organizationId: base.organizationId, projectId: base.projectId, logicalOperationId })).length, 2);
+  assert.equal(await context.repositories.executionAttempts.findById({ organizationId: `${base.organizationId}-other`, projectId: base.projectId, attemptId: second.attemptId }), null);
+
+  const indexes = await context.database.collection('execution_attempts').indexes();
+  assert.ok(indexes.some((index) => index.unique && index.key.organizationId === 1 && index.key.projectId === 1 && index.key.logicalOperationId === 1 && index.partialFilterExpression?.state?.$in?.includes('provider_accepted')));
+}
+
+async function captureAtomicServerTimeMutation(repository, action, { requireDateAdd = true } = {}) {
+  const original = repository.collection.findOneAndUpdate;
+  const calls = [];
+  repository.collection.findOneAndUpdate = async function patchedFindOneAndUpdate(query, update, options) {
+    calls.push({ query, update });
+    return original.call(this, query, update, options);
+  };
+  try {
+    const result = await action();
+    assert.ok(calls.some((call) => JSON.stringify(call.query).includes('"$expr"')));
+    assert.ok(calls.some((call) => JSON.stringify(call).includes('$$NOW')));
+    if (requireDateAdd) assert.ok(calls.some((call) => JSON.stringify(call.update).includes('"$dateAdd"')));
+    return result;
+  } finally {
+    repository.collection.findOneAndUpdate = original;
+  }
 }
 
 async function verifyRestartPersistence(context) {
@@ -444,6 +663,22 @@ function baseRun(context, overrides = {}) {
     scopeKey: 'project:default',
     status: 'pending',
     ...overrides
+  };
+}
+
+function attemptEvidence(context, base, attemptId, outcome, overrides = {}) {
+  return {
+    evidenceSource: 'trusted_integration_adapter',
+    evidenceType: overrides.evidenceType || 'provider_readback',
+    evidenceId: overrides.evidenceId || `evidence-${context.instanceId}-${attemptId}-${outcome}`,
+    attemptId,
+    logicalOperationId: base.logicalOperationId,
+    organizationId: base.organizationId,
+    projectId: base.projectId,
+    outcome,
+    providerId: 'fake-provider',
+    recordedAt: '2026-10-14T00:00:00.000Z',
+    metadata: {}
   };
 }
 

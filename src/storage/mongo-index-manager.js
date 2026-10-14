@@ -49,6 +49,15 @@ export const MONGO_INDEX_DEFINITIONS = {
     { key: { projectId: 1, executionStatus: 1 }, options: {} },
     { key: { projectId: 1, createdAt: 1 }, options: {} }
   ],
+  execution_attempts: [
+    { key: { attemptId: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, attemptId: 1 }, options: { unique: true } },
+    { key: { organizationId: 1, projectId: 1, logicalOperationId: 1, createdAt: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, logicalOperationId: 1 }, options: { unique: true, partialFilterExpression: { state: { $in: ['intent_recorded', 'dispatch_in_progress', 'provider_accepted'] } } } },
+    { key: { organizationId: 1, projectId: 1, claimId: 1, leaseExpiresAt: 1 }, options: {} },
+    { key: { organizationId: 1, projectId: 1, claimId: 1 }, options: { unique: true, partialFilterExpression: { claimId: { $type: 'string' } } } },
+    { key: { providerId: 1, providerRequestId: 1 }, options: { unique: true, partialFilterExpression: { providerRequestId: { $type: 'string' } } } }
+  ],
   operational_runs: [
     { key: { id: 1 }, options: { unique: true } },
     { key: { organizationId: 1, projectId: 1, id: 1 }, options: { unique: true } },

@@ -5,6 +5,7 @@ import { ProspectRepository } from '../data/prospect-repository.js';
 import { TaskRepository } from '../data/task-repository.js';
 import { ApprovalRequestRepository } from '../data/approval-request-repository.js';
 import { ExecutionRepository } from '../data/execution-repository.js';
+import { ExecutionAttemptRepository } from '../data/execution-attempt-repository.js';
 import { OperationalRunRepository } from '../data/operational-run-repository.js';
 import { OrganizationRepository } from '../data/organization-repository.js';
 import { UserRepository } from '../data/user-repository.js';
@@ -37,6 +38,7 @@ export class CsvStorageProvider extends StorageProvider {
         tasks: () => new TaskRepository({ filePath: file('tasks.csv') }),
         approvals: () => new ApprovalRequestRepository({ filePath: file('approvals.csv') }),
         executions: () => new ExecutionRepository({ filePath: file('execution-records.csv') }),
+        executionAttempts: () => new ExecutionAttemptRepository({ filePath: file('execution-attempts.csv') }),
         operationalRuns: () => new OperationalRunRepository({ filePath: file('operational-runs.csv') })
         ,organizations: () => new OrganizationRepository({ filePath: file('organizations.csv') })
         ,users: () => new UserRepository({ filePath: file('users.csv') })
