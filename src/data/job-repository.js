@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CsvRepository } from './csv-repository.js';
-import { createJobModel, isTerminalJob, validateJob } from '../models/job.js';
+import { createJobModel, inspectJobClaim, isTerminalJob, validateJob } from '../models/job.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,7 +35,9 @@ const JOB_HEADERS = [
   'claim',
   'metadata',
   'createdAt',
-  'updatedAt'
+  'updatedAt',
+  // Append-only column: old CSV rows have no value and retain legacy scope semantics.
+  'scopeType'
 ];
 
 export class JobRepository {
@@ -77,6 +79,8 @@ export class JobRepository {
     const index = rows.findIndex((row) => row.id === id);
     if (index < 0) return null;
     const current = this.parse(rows[index]);
+    assertLegacyClaimMutation(current.claim);
+    if (patch.claim !== undefined) assertLegacyClaimMutation(patch.claim);
     if (expectedCurrentStatus && current.status !== expectedCurrentStatus) return null;
     const updated = createJobModel({ ...current, ...patch, status: newStatus, updatedAt: patch.updatedAt || new Date().toISOString() });
     validateJob(updated);
@@ -86,11 +90,13 @@ export class JobRepository {
   }
 
   async claimJob(id, claim) {
+    assertLegacyClaimMutation(claim);
     const rows = await this.repository.readRecords();
     const index = rows.findIndex((row) => row.id === id);
     if (index < 0) return null;
     const current = this.parse(rows[index]);
     const now = claim.claimedAt || new Date().toISOString();
+    assertLegacyClaimMutation(current.claim);
     if (isTerminalJob(current) || !['ready', 'running'].includes(current.status)) return null;
     if (current.claim?.claimedBy && new Date(current.claim.claimExpiresAt) > new Date(now) && current.claim.claimedBy !== claim.claimedBy) return null;
     const updated = createJobModel({
@@ -111,6 +117,7 @@ export class JobRepository {
     const index = rows.findIndex((row) => row.id === id);
     if (index < 0) return null;
     const current = this.parse(rows[index]);
+    assertLegacyClaimMutation(current.claim);
     if (claim.claimedBy && current.claim?.claimedBy && current.claim.claimedBy !== claim.claimedBy) return null;
     const updated = createJobModel({ ...current, claim: null, updatedAt: claim.releasedAt || new Date().toISOString() });
     rows[index] = this.serialize(updated);
@@ -172,7 +179,7 @@ export class JobRepository {
       retryPolicy: parseJson(row.retryPolicy, {}),
       ownership: parseJson(row.ownership, {}),
       lastError: parseJson(row.lastError, {}),
-      claim: parseJson(row.claim, null),
+      claim: parseClaim(row.claim),
       metadata: parseJson(row.metadata, {}),
       scheduledFor: row.scheduledFor || null,
       availableAt: row.availableAt || null,
@@ -182,6 +189,16 @@ export class JobRepository {
       cancelledAt: row.cancelledAt || null
     }, { now: row.createdAt || new Date().toISOString() });
   }
+}
+
+// C2-A can round-trip the future schema, but must not run it through legacy writes.
+function assertLegacyClaimMutation(claim) {
+  if (['fenced', 'released'].includes(inspectJobClaim(claim).kind)) throw new Error('job_fenced_runtime_not_implemented');
+}
+
+function parseClaim(value) {
+  if (value === undefined || value === null || value === '') return null;
+  try { return JSON.parse(value); } catch { throw new Error('job_claim_credentials_invalid'); }
 }
 
 export function matchesFilters(job, filters = {}) {
