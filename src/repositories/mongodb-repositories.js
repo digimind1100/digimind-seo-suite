@@ -8,6 +8,8 @@ import { canTransitionChange, canTransitionImpactObservation, createSeoChange, c
 import { canTransitionCandidate, createSeoLearningEvidence, createSeoLearningPattern, createSeoOptimizationCandidate } from '../models/learning.js';
 import { createActionCandidate, createActionConflict, createActionDependency, createActionVerification, createProgressionAssessment, createSeoDecision, createVerificationPlan } from '../models/seo-decision-orchestration.js';
 import { createOperationalRun } from '../models/operational-run.js';
+import { inspectJobClaim, validateJobScope } from '../models/job.js';
+import { ObjectId } from 'mongodb';
 import {
   ACTIVE_EXECUTION_ATTEMPT_STATES,
   TERMINAL_EXECUTION_ATTEMPT_STATES,
@@ -410,28 +412,64 @@ export class MongoAuditEventRepository extends MongoRepository {
 
 export class MongoJobRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.jobs }); }
+  async create(entity) {
+    const input = copyLegacyJobPatch(entity);
+    assertLegacyMongoJob(input);
+    return super.create(input);
+  }
+  async update(id, changes) {
+    const patch = copyLegacyJobPatch(changes);
+    const current = await this.#readLegacyJob(id);
+    if (!current) return null;
+    assertLegacyJobIdentityPatch(current, patch);
+    return this.#writeLegacyJob(current, patch);
+  }
   async updateStatus(id, expectedCurrentStatus, newStatus, patch = {}) {
-    const query = expectedCurrentStatus ? { id, status: expectedCurrentStatus } : { id };
-    try {
-      const result = await this.collection.findOneAndUpdate(query, { $set: { ...patch, status: newStatus, updatedAt: patch.updatedAt || new Date().toISOString() } }, { returnDocument: 'after' });
-      return clean(result.value || result);
-    } catch (error) { throw sanitizeMongoError(error); }
+    const changes = copyLegacyJobPatch(patch);
+    const current = await this.#readLegacyJob(id);
+    if (!current) return null;
+    assertLegacyJobIdentityPatch(current, changes);
+    return this.#writeLegacyJob(current, { ...changes, status: newStatus }, expectedCurrentStatus ? { status: expectedCurrentStatus } : {});
   }
   async claimJob(id, claim) {
-    const now = claim.claimedAt || new Date().toISOString();
-    const query = { id, status: { $ne: 'completed' } };
-    const current = await this.findById(id);
+    const legacyClaim = copyLegacyJobPatch({ claim }).claim;
+    if (inspectJobClaim(legacyClaim).kind !== 'legacy') throw new Error('job_legacy_patch_invalid: complete_legacy_claim_required');
+    const current = await this.#readLegacyJob(id);
     if (!current || ['completed', 'failed', 'cancelled'].includes(current.status)) return null;
-    if (current.claim?.claimedBy && new Date(current.claim.claimExpiresAt) > new Date(now) && current.claim.claimedBy !== claim.claimedBy) return null;
-    try {
-      const result = await this.collection.findOneAndUpdate(query, { $set: { status: 'running', startedAt: current.startedAt || now, attemptNumber: Number(current.attemptNumber || 0) + 1, claim, updatedAt: now } }, { returnDocument: 'after' });
-      return clean(result.value || result);
-    } catch (error) { throw sanitizeMongoError(error); }
+    const now = legacyClaim.claimedAt;
+    if (current.claim?.claimedBy && new Date(current.claim.claimExpiresAt) > new Date(now) && current.claim.claimedBy !== legacyClaim.claimedBy) return null;
+    return this.#writeLegacyJob(current, { status: 'running', startedAt: current.startedAt || now, attemptNumber: Number(current.attemptNumber || 0) + 1, claim: legacyClaim, updatedAt: now }, { status: { $ne: 'completed' } });
   }
   async releaseClaim(id, claim = {}) {
-    const current = await this.findById(id);
-    if (!current || (claim.claimedBy && current.claim?.claimedBy && current.claim.claimedBy !== claim.claimedBy)) return null;
-    return this.update(id, { claim: null });
+    if (!isJobRecord(claim) || Object.keys(claim).some((key) => !['claimedBy', 'releasedAt'].includes(key))) throw new Error('job_legacy_patch_invalid: release_credentials');
+    const request = { ...claim };
+    const current = await this.#readLegacyJob(id);
+    if (!current || (request.claimedBy && current.claim?.claimedBy && current.claim.claimedBy !== request.claimedBy)) return null;
+    return this.#writeLegacyJob(current, { claim: null });
+  }
+  async #readLegacyJob(id) {
+    if (typeof id !== 'string' || !id.trim() || id !== id.trim()) throw new Error('job_legacy_patch_invalid: job_id');
+    let current;
+    try { current = await this.collection.findOne({ id }, { collation: { locale: 'simple' } }); } catch (error) { throw sanitizeMongoError(error); }
+    if (current) assertLegacyMongoJob(current);
+    return current;
+  }
+  async #writeLegacyJob(current, patch, condition = {}) {
+    // B0 barrier: compare the entire validated snapshot using binary string collation.
+    // Equality still follows BSON comparison semantics (including numeric equivalence).
+    // Conflicting writes return no match; never retry against a newly read record.
+    const query = {
+      id: current.id,
+      ...condition,
+      $and: [
+        ...JOB_MANAGED_FIELDS.map((field) => ({ [field]: { $exists: false } })),
+        { $expr: { $eq: ['$$ROOT', { $literal: current }] } }
+      ]
+    };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, { $set: { ...patch, updatedAt: patch.updatedAt || new Date().toISOString() } }, { returnDocument: 'after', includeResultMetadata: false, collation: { locale: 'simple' } });
+      return clean(result);
+    } catch (error) { throw sanitizeMongoError(error); }
   }
   async findReadyJobs(filters = {}) {
     const now = new Date(filters.now || new Date());
@@ -447,6 +485,65 @@ export class MongoJobRepository extends MongoRepository {
     });
   }
   async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+// Presence, including null/zero/false, protects malformed or partially cleared ownership.
+// Legacy ownership is exclusively null/missing claim or the complete three-field shape.
+const JOB_MANAGED_FIELDS = ['jobOwnershipVersion', 'claimId', 'fencingToken', 'claimedBy', 'leaseExpiresAt', 'claimedAt', 'claimExpiresAt', 'scope'];
+const JOB_LEGACY_CLAIM_FIELDS = ['claimedBy', 'claimedAt', 'claimExpiresAt'];
+const JOB_IDENTITY_FIELDS = ['id', '_id', 'organizationId', 'projectId', 'scopeType'];
+
+function isJobRecord(value) {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
+    && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+}
+
+function assertLegacyJobClaim(claim) {
+  if (claim === null) return;
+  if (!isJobRecord(claim) || Object.keys(claim).some((key) => !JOB_LEGACY_CLAIM_FIELDS.includes(key)) || inspectJobClaim(claim).kind !== 'legacy') {
+    throw new Error('job_legacy_mutation_blocked: fenced_or_malformed_claim');
+  }
+}
+
+function assertLegacyMongoJob(job) {
+  for (const key of Object.keys(job)) {
+    const root = key.split('.')[0];
+    if (JOB_MANAGED_FIELDS.includes(root)) throw new Error(`job_legacy_mutation_blocked: ${root}`);
+    if (root === 'claim' && key !== 'claim') throw new Error('job_legacy_mutation_blocked: ambiguous_claim_path');
+  }
+  if (Object.hasOwn(job, 'claim')) assertLegacyJobClaim(job.claim);
+  if (typeof job.id !== 'string' || !job.id.trim() || job.id !== job.id.trim()) throw new Error('job_legacy_mutation_blocked: malformed_identity');
+  try {
+    // Preserve C2-A legacy projectless compatibility, without inventing explicit scope.
+    const scopeType = job.scopeType === '' ? undefined : job.scopeType;
+    validateJobScope({ ...job, scopeType: scopeType ?? (job.projectId ? 'project' : 'organization') });
+  } catch { throw new Error('job_legacy_mutation_blocked: ambiguous_scope'); }
+}
+
+function copyLegacyJobPatch(input) {
+  if (!isJobRecord(input)) throw new Error('job_legacy_patch_invalid: object_required');
+  const patch = { ...input };
+  for (const key of Object.keys(patch)) {
+    const root = key.split('.')[0];
+    if (key.startsWith('$') || JOB_MANAGED_FIELDS.includes(root)
+      || (key.includes('.') && (root === 'claim' || JOB_IDENTITY_FIELDS.includes(root)))) {
+      throw new Error('job_legacy_patch_invalid: protected_field');
+    }
+  }
+  if (Object.hasOwn(patch, 'claim')) {
+    patch.claim = isJobRecord(patch.claim) ? { ...patch.claim } : patch.claim;
+    assertLegacyJobClaim(patch.claim);
+  }
+  return patch;
+}
+
+function assertLegacyJobIdentityPatch(current, patch) {
+  for (const field of JOB_IDENTITY_FIELDS) {
+    if (!Object.hasOwn(patch, field)) continue;
+    const sameObjectId = field === '_id' && current[field] instanceof ObjectId && patch[field] instanceof ObjectId
+      && ObjectId.prototype.equals.call(current[field], patch[field]);
+    if (!Object.hasOwn(current, field) || (patch[field] !== current[field] && !sameObjectId)) throw new Error('job_legacy_patch_invalid: identity_change');
+  }
 }
 
 export class MongoDomainEventRepository extends MongoRepository {
