@@ -58,6 +58,202 @@ function job(overrides = {}) {
   };
 }
 
+const managedScope = { scopeType: 'project', organizationId: 'org-a', projectId: 'project-a' };
+const acquireRequest = (scope = managedScope, claim = {}) => [
+  { jobId: 'job-a', ...scope },
+  { claimId: 'fresh-claim-0001', claimedBy: 'worker-a', leaseDurationMs: 30000, expectedStatus: 'ready', expectedVersion: 0, ...claim }
+];
+function managedJob(overrides = {}) {
+  return job({ ...managedScope, jobOwnershipVersion: 0, claim: null, ...overrides });
+}
+function ownedJob(overrides = {}) {
+  const scope = overrides.scope || managedScope;
+  const version = overrides.jobOwnershipVersion ?? 1;
+  const claim = Object.hasOwn(overrides, 'claim') ? overrides.claim : {
+    claimId: 'old-claim', claimedBy: 'old-worker', fencingToken: version,
+    leaseExpiresAt: '2000-01-01T00:00:00.000Z', scope
+  };
+  return managedJob({ ...overrides, jobOwnershipVersion: version, claim });
+}
+
+test('B1-B acquires an explicitly prepared managed job atomically with server-time fencing', async () => {
+  await jobs.collection.insertOne(managedJob({ attemptNumber: 7, startedAt: 'earlier', executionMetadata: { keep: true } }));
+  const [scope, claim] = acquireRequest();
+  const result = await jobs.acquireClaim(scope, claim);
+  assert.equal(result.status, 'running');
+  assert.equal(result.jobOwnershipVersion, 1);
+  assert.equal(result.claim.fencingToken, 1);
+  assert.equal(result.claim.claimId, claim.claimId);
+  assert.equal(result.claim.claimedBy, claim.claimedBy);
+  assert.deepEqual(result.claim.scope, managedScope);
+  assert.equal(result.attemptNumber, 7);
+  assert.equal(result.startedAt, 'earlier');
+  assert.deepEqual(result.executionMetadata, { keep: true });
+  assert.equal(Object.hasOwn(result, '_id'), false);
+  assert.match(result.updatedAt, /^\d{4}-\d\d-\d\dT.*\.\d{3}Z$/);
+  assert.match(result.claim.leaseExpiresAt, /^\d{4}-\d\d-\d\dT.*\.\d{3}Z$/);
+  assert.ok(Date.parse(result.claim.leaseExpiresAt) - Date.parse(result.updatedAt) >= 29990);
+  const stored = await jobs.collection.findOne({ id: 'job-a' });
+  assert.deepEqual(stored, { ...result, _id: stored._id });
+});
+
+test('B1-B allows exactly one concurrent acquisition and isolates tenant and project scope', async () => {
+  await jobs.collection.insertOne(managedJob());
+  const [scope, request] = acquireRequest();
+  const [first, second] = await Promise.all([
+    jobs.acquireClaim(scope, request),
+    jobs.acquireClaim(scope, { ...request, claimId: 'fresh-claim-0002', claimedBy: 'worker-b' })
+  ]);
+  assert.equal([first, second].filter(Boolean).length, 1);
+  assert.equal(await jobs.acquireClaim({ ...scope, organizationId: 'org-b' }, request), null);
+  assert.equal(await jobs.acquireClaim({ ...scope, projectId: 'project-b' }, request), null);
+});
+
+test('B1-B enforces case-only identity matching under the jobs collection default collation', async () => {
+  await jobs.collection.insertOne(managedJob({ id: 'Job-A' }));
+  const [scope, request] = acquireRequest(undefined, { claimId: 'case-check-claim' });
+  const original = jobs.collection.findOneAndUpdate;
+  let optionsSeen;
+  jobs.collection.findOneAndUpdate = function (filter, update, options) {
+    optionsSeen = options;
+    return original.call(this, filter, update, options);
+  };
+  try { assert.equal(await jobs.acquireClaim(scope, request), null); }
+  finally { jobs.collection.findOneAndUpdate = original; }
+  assert.deepEqual(optionsSeen.collation, { locale: 'simple' });
+  assert.equal((await jobs.collection.findOne({ id: 'Job-A' })).jobOwnershipVersion, 0);
+});
+
+test('B1-B requires the expected ownership version for an otherwise eligible job', async () => {
+  await jobs.collection.insertOne(managedJob());
+  const [scope, request] = acquireRequest(undefined, { expectedVersion: 1 });
+  assert.equal(await jobs.acquireClaim(scope, request), null);
+  assert.equal((await jobs.collection.findOne({ id: 'job-a' })).jobOwnershipVersion, 0);
+});
+
+test('B1-B treats missing and null scheduling fields as unrestricted', async () => {
+  for (const scheduling of [{}, { availableAt: null, scheduledFor: null }]) {
+    await jobs.collection.deleteMany({});
+    await jobs.collection.insertOne(managedJob(scheduling));
+    const [scope, request] = acquireRequest(undefined, { claimId: `schedule-${Object.keys(scheduling).length}` });
+    const acquired = await jobs.acquireClaim(scope, request);
+    assert.equal(acquired.status, 'running');
+    assert.equal(acquired.jobOwnershipVersion, 1);
+  }
+});
+
+test('B1-B supports organization scope and literal dollar-prefixed identities', async () => {
+  const scope = { jobId: '$job-a', organizationId: '$org-a', projectId: '', scopeType: 'organization' };
+  await jobs.collection.insertOne(managedJob({ id: scope.jobId, organizationId: scope.organizationId, projectId: '', scopeType: 'organization' }));
+  const claim = { claimId: '$claim-a', claimedBy: '$worker-a', leaseDurationMs: 1000, expectedStatus: 'ready', expectedVersion: 0 };
+  const acquired = await jobs.acquireClaim(scope, claim);
+  assert.equal(acquired.id, '$job-a');
+  assert.equal(acquired.organizationId, '$org-a');
+  assert.equal(acquired.claim.claimId, '$claim-a');
+  assert.deepEqual(acquired.claim.scope, { scopeType: 'organization', organizationId: '$org-a', projectId: '' });
+  assert.equal(await jobs.acquireClaim({ jobId: 'JOB-A', organizationId: '$org-a', projectId: '', scopeType: 'organization' }, claim), null);
+});
+
+test('B1-B checks managed eligibility, retained fencing, status and schedule against MongoDB server time', async () => {
+  const denied = [
+    managedJob({ status: 'scheduled' }), managedJob({ status: 'waiting_retry' }),
+    managedJob({ availableAt: '2999-01-01T00:00:00.000Z' }), managedJob({ scheduledFor: '' }),
+    managedJob({ availableAt: 'next week' }),
+    job(), job({ ...managedScope, claim: null }), managedJob({ jobOwnershipVersion: 2 }),
+    managedJob({ jobOwnershipVersion: 0, claim: { ...fencedClaim } }),
+    managedJob({ jobOwnershipVersion: Number.MAX_SAFE_INTEGER }),
+    managedJob({ jobOwnershipVersion: 1, claim: { ...ownedJob().claim, leaseExpiresAt: '2999-01-01T00:00:00.000Z' } }),
+    managedJob({ jobOwnershipVersion: 1, claim: { ...ownedJob().claim, leaseExpiresAt: '2999-01-01T00:00:00.000Z', claimedBy: 'worker-a' } }),
+    managedJob({ status: 'running', jobOwnershipVersion: 1, claim: ownedJob().claim }),
+    managedJob({ jobOwnershipVersion: 1, claim: { ...ownedJob().claim, extra: true } }),
+    managedJob({ jobOwnershipVersion: 1, claim: { ...ownedJob().claim, scope: { ...managedScope, projectId: 'elsewhere' } } }),
+    managedJob({ organizationId: 'ORG-A' }), managedJob({ projectId: 'PROJECT-A' })
+  ];
+  for (const fixture of denied) {
+    await jobs.collection.deleteMany({});
+    await jobs.collection.insertOne(fixture);
+    const [scope, request] = acquireRequest(undefined, { expectedVersion: fixture.jobOwnershipVersion ?? 0 });
+    assert.equal(await jobs.acquireClaim(scope, request), null, JSON.stringify(fixture));
+  }
+  await jobs.collection.deleteMany({});
+  await jobs.collection.insertOne(ownedJob({ jobOwnershipVersion: 4 }));
+  const [scope, request] = acquireRequest(undefined, { expectedVersion: 4 });
+  const reclaimed = await jobs.acquireClaim(scope, request);
+  assert.equal(reclaimed.jobOwnershipVersion, 5);
+  assert.equal(reclaimed.claim.fencingToken, 5);
+  await jobs.collection.deleteMany({});
+  await jobs.collection.insertOne(ownedJob({ jobOwnershipVersion: 4, status: 'running' }));
+  assert.equal(await jobs.acquireClaim(scope, request), null);
+  await jobs.collection.deleteMany({});
+  const releasedFixture = ownedJob({
+    jobOwnershipVersion: 4, status: 'ready', attemptNumber: 9, startedAt: 'preserve-started-at',
+    executionMetadata: { preserve: true },
+    claim: { claimId: null, claimedBy: null, fencingToken: 4, leaseExpiresAt: null, scope: managedScope }
+  });
+  await jobs.collection.insertOne(releasedFixture);
+  const persistedReleased = await jobs.collection.findOne({ id: 'job-a' });
+  assert.equal(persistedReleased.claim.leaseExpiresAt, null);
+  assert.equal(persistedReleased.claim.claimId, null);
+  assert.equal(persistedReleased.claim.claimedBy, null);
+  const released = await jobs.acquireClaim(scope, request);
+  assert.equal(released.jobOwnershipVersion, 5);
+  assert.equal(released.claim.fencingToken, 5);
+  assert.equal(released.attemptNumber, 9);
+  assert.equal(released.startedAt, 'preserve-started-at');
+  assert.deepEqual(released.executionMetadata, { preserve: true });
+  await jobs.collection.deleteMany({});
+  await jobs.collection.insertOne(ownedJob({
+    jobOwnershipVersion: 4, status: 'running',
+    claim: { claimId: null, claimedBy: null, fencingToken: 4, leaseExpiresAt: null, scope: managedScope }
+  }));
+  assert.equal(await jobs.acquireClaim(scope, request), null);
+});
+
+test('B1-B validates every request field before mutation', async () => {
+  await jobs.collection.insertOne(managedJob());
+  const [scope, claim] = acquireRequest();
+  for (const [badScope, badClaim] of [
+    [{ ...scope, projectId: undefined }, claim], [{ ...scope, scopeType: 'organization' }, claim],
+    [{ ...scope, extra: true }, claim], [scope, { ...claim, extra: true }],
+    [scope, { ...claim, expectedVersion: -1 }], [scope, { ...claim, expectedVersion: 1.5 }],
+    [scope, { ...claim, expectedStatus: 'running' }], [scope, { ...claim, leaseDurationMs: 0 }],
+    [scope, { ...claim, leaseDurationMs: 300001 }], [scope, { ...claim, claimId: 7 }],
+    [scope, { ...claim, claimedBy: '' }], [scope, { ...claim, leaseExpiresAt: '2999-01-01T00:00:00.000Z' }]
+  ]) await assert.rejects(() => jobs.acquireClaim(badScope, badClaim), /job_acquire_claim_invalid_request/);
+  assert.equal((await jobs.collection.findOne({ id: 'job-a' })).jobOwnershipVersion, 0);
+});
+
+test('B1-B propagates database failures and never retries with a legacy fallback', async () => {
+  await jobs.collection.insertOne(managedJob());
+  const original = jobs.collection.findOneAndUpdate;
+  let calls = 0;
+  jobs.collection.findOneAndUpdate = async () => { calls++; throw new Error('database unavailable'); };
+  const [scope, claim] = acquireRequest();
+  try { await assert.rejects(() => jobs.acquireClaim(scope, claim), /database unavailable/); }
+  finally { jobs.collection.findOneAndUpdate = original; }
+  assert.equal(calls, 1);
+  assert.equal((await jobs.collection.findOne({ id: 'job-a' })).jobOwnershipVersion, 0);
+});
+
+test('B1-B reports unsupported server expressions without fallback and preserves the B0 barrier', async () => {
+  await jobs.create(job());
+  const [scope, request] = acquireRequest();
+  assert.equal(await jobs.acquireClaim(scope, request), null);
+  await jobs.collection.deleteMany({});
+  await jobs.collection.insertOne(managedJob());
+  const original = jobs.collection.findOneAndUpdate;
+  let calls = 0;
+  jobs.collection.findOneAndUpdate = async () => { calls++; throw new Error('Unrecognized expression $dateAdd'); };
+  try { await assert.rejects(() => jobs.acquireClaim(scope, request), /job_atomic_server_time_unavailable/); }
+  finally { jobs.collection.findOneAndUpdate = original; }
+  assert.equal(calls, 1);
+  assert.equal((await jobs.collection.findOne({ id: 'job-a' })).jobOwnershipVersion, 0);
+  const acquired = await jobs.acquireClaim(scope, request);
+  assert.ok(acquired);
+  await assert.rejects(() => jobs.update('job-a', { metadata: { legacyWrite: true } }), /job_legacy_mutation_blocked/);
+  assert.equal((await jobs.collection.findOne({ id: 'job-a' })).claim.claimId, request.claimId);
+});
+
 function mutations(repository, id = 'job-a') {
   return [
     () => repository.update(id, { metadata: { changed: true } }),
@@ -211,12 +407,12 @@ test('B0 rejects concurrent scope changes and benign snapshot changes rather tha
   }
 });
 
-test('B0 preserves literal metadata and unchanged identities and exposes no replacement/acquisition surface', async () => {
+test('B0 preserves literal metadata and unchanged identities and exposes no replacement or heartbeat surface', async () => {
   await jobs.create(job());
   const updated = await jobs.update('job-a', { id: 'job-a', organizationId: 'org-a', projectId: 'project-a', 'metadata.note': '$literal-data' });
   assert.equal(updated.metadata.note, '$literal-data');
   assert.equal(updated.metadata.original, true);
-  for (const method of ['replace', 'replaceOne', 'delete', 'acquireClaim', 'heartbeat']) assert.equal(typeof jobs[method], 'undefined');
+  for (const method of ['replace', 'replaceOne', 'delete', 'heartbeat']) assert.equal(typeof jobs[method], 'undefined');
   for (const entity of [job({ jobOwnershipVersion: 0 }), job({ claim: fencedClaim }), job({ claim: releasedClaim })]) {
     await assert.rejects(() => jobs.create(entity), /job_legacy_patch_invalid|job_legacy_mutation_blocked/);
   }

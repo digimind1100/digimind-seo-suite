@@ -412,6 +412,57 @@ export class MongoAuditEventRepository extends MongoRepository {
 
 export class MongoJobRepository extends MongoRepository {
   constructor(options) { super({ ...options, collectionName: COLLECTIONS.jobs }); }
+  async acquireClaim(scope = {}, claim = {}) {
+    assertAcquireClaimRequest(scope, claim);
+    const managedScope = { scopeType: scope.scopeType, organizationId: scope.organizationId, projectId: scope.projectId };
+    const expiry = { $dateToString: { date: { $dateAdd: { startDate: '$$NOW', unit: 'millisecond', amount: { $literal: claim.leaseDurationMs } } }, format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC' } };
+    const serverIso = { $dateToString: { date: '$$NOW', format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC' } };
+    const safeDate = (path) => ({ $cond: [{ $eq: [{ $type: path }, 'string'] }, { $dateFromString: { dateString: path, onError: null, onNull: null } }, null] });
+    const canonical = (path) => ({ $cond: [{ $eq: [{ $type: path }, 'string'] }, { $and: [{ $ne: [safeDate(path), null] }, { $eq: [{ $dateToString: { date: safeDate(path), format: '%Y-%m-%dT%H:%M:%S.%LZ', timezone: 'UTC', onNull: '' } }, path] }] }, false] });
+    const due = (path) => ({ $cond: [
+      { $eq: [{ $type: path }, 'missing'] }, true,
+      { $cond: [{ $eq: [path, null] }, true, { $cond: [canonical(path), { $lte: [safeDate(path), '$$NOW'] }, false] }] }
+    ] });
+    const priorClaim = { $cond: [
+      { $and: [{ $gt: ['$jobOwnershipVersion', 0] }, { $eq: [{ $type: '$claim' }, 'object'] }, { $setEquals: [{ $map: { input: { $objectToArray: { $cond: [{ $eq: [{ $type: '$claim' }, 'object'] }, '$claim', {}] } }, as: 'entry', in: '$$entry.k' } }, ['claimId', 'claimedBy', 'fencingToken', 'leaseExpiresAt', 'scope']] }] },
+      { $and: [
+        { $in: [{ $type: '$claim.claimId' }, ['string', 'null']] },
+        { $in: [{ $type: '$claim.claimedBy' }, ['string', 'null']] },
+        { $in: [{ $type: '$claim.fencingToken' }, ['int', 'long']] },
+        { $in: [{ $type: '$claim.leaseExpiresAt' }, ['string', 'null']] },
+        { $and: [{ $eq: [{ $type: '$claim.scope' }, 'object'] }, { $setEquals: [{ $map: { input: { $objectToArray: { $cond: [{ $eq: [{ $type: '$claim.scope' }, 'object'] }, '$claim.scope', {}] } }, as: 'entry', in: '$$entry.k' } }, ['scopeType', 'organizationId', 'projectId']] }] },
+        { $eq: ['$claim.scope.scopeType', { $literal: scope.scopeType }] },
+        { $eq: ['$claim.scope.organizationId', { $literal: scope.organizationId }] },
+        { $eq: ['$claim.scope.projectId', { $literal: scope.projectId }] },
+        { $gte: ['$claim.fencingToken', 1] },
+        { $lt: ['$claim.fencingToken', Number.MAX_SAFE_INTEGER] },
+        { $or: [
+          { $and: [{ $eq: ['$claim.claimId', null] }, { $eq: ['$claim.claimedBy', null] }, { $eq: ['$claim.leaseExpiresAt', null] }] },
+          { $and: [{ $eq: [{ $type: '$claim.claimId' }, 'string'] }, { $ne: ['$claim.claimId', ''] }, { $eq: [{ $type: '$claim.claimedBy' }, 'string'] }, { $ne: ['$claim.claimedBy', ''] }, canonical('$claim.leaseExpiresAt'), { $lte: [safeDate('$claim.leaseExpiresAt'), '$$NOW'] }] }
+        ] }
+      ] },
+      { $and: [{ $eq: ['$jobOwnershipVersion', 0] }, { $eq: [{ $type: '$claim' }, 'null'] }] }
+    ] };
+    const expr = { $and: [
+      { $eq: [{ $type: '$id' }, 'string'] }, { $eq: ['$id', { $literal: scope.jobId }] },
+      { $eq: [{ $type: '$organizationId' }, 'string'] }, { $eq: ['$organizationId', { $literal: scope.organizationId }] },
+      { $eq: [{ $type: '$projectId' }, 'string'] }, { $eq: ['$projectId', { $literal: scope.projectId }] },
+      { $eq: ['$scopeType', { $literal: scope.scopeType }] }, { $eq: ['$status', 'ready'] },
+      { $in: [{ $type: '$jobOwnershipVersion' }, ['int', 'long']] }, { $eq: ['$jobOwnershipVersion', { $literal: claim.expectedVersion }] },
+      { $lte: ['$jobOwnershipVersion', Number.MAX_SAFE_INTEGER - 1] },
+      ...['claimId', 'fencingToken', 'claimedBy', 'leaseExpiresAt', 'claimedAt', 'claimExpiresAt', 'scope'].map((field) => ({ $eq: [{ $type: `$${field}` }, 'missing'] })),
+      priorClaim, due('$availableAt'), due('$scheduledFor')
+    ] };
+    const query = { id: scope.jobId, organizationId: scope.organizationId, projectId: scope.projectId, scopeType: scope.scopeType, status: 'ready', $expr: expr };
+    try {
+      const result = await this.collection.findOneAndUpdate(query, [{ $set: {
+        status: { $literal: 'running' }, jobOwnershipVersion: { $add: ['$jobOwnershipVersion', 1] },
+        claim: { claimId: { $literal: claim.claimId }, claimedBy: { $literal: claim.claimedBy }, fencingToken: { $add: [{ $cond: [{ $eq: ['$jobOwnershipVersion', 0] }, 0, '$claim.fencingToken'] }, 1] }, leaseExpiresAt: expiry, scope: { scopeType: { $literal: scope.scopeType }, organizationId: { $literal: scope.organizationId }, projectId: { $literal: scope.projectId } } },
+        updatedAt: serverIso
+      } }], { returnDocument: 'after', includeResultMetadata: false, collation: { locale: 'simple' } });
+      return clean(result);
+    } catch (error) { throw sanitizeJobAcquireError(error); }
+  }
   async create(entity) {
     const input = copyLegacyJobPatch(entity);
     assertLegacyMongoJob(input);
@@ -485,6 +536,26 @@ export class MongoJobRepository extends MongoRepository {
     });
   }
   async count(filters = {}) { return (await this.list(filters)).length; }
+}
+
+function assertAcquireClaimRequest(scope, claim) {
+  const invalid = () => { throw new Error('job_acquire_claim_invalid_request'); };
+  if (!isJobRecord(scope) || !isJobRecord(claim)) invalid();
+  const exactKeys = (value, keys) => Object.keys(value).every((key) => keys.includes(key)) && keys.every((key) => Object.hasOwn(value, key));
+  if (!exactKeys(scope, ['jobId', 'organizationId', 'projectId', 'scopeType']) || !exactKeys(claim, ['claimId', 'claimedBy', 'leaseDurationMs', 'expectedStatus', 'expectedVersion'])) invalid();
+  if (![scope.jobId, scope.organizationId, claim.claimId, claim.claimedBy].every((value) => typeof value === 'string' && value.trim() && value === value.trim())) invalid();
+  if (scope.scopeType === 'project') {
+    if (typeof scope.projectId !== 'string' || !scope.projectId.trim() || scope.projectId !== scope.projectId.trim()) invalid();
+  } else if (scope.scopeType === 'organization') {
+    if (scope.projectId !== '') invalid();
+  } else invalid();
+  if (claim.expectedStatus !== 'ready' || !Number.isSafeInteger(claim.expectedVersion) || claim.expectedVersion < 0
+    || !Number.isInteger(claim.leaseDurationMs) || claim.leaseDurationMs < 1 || claim.leaseDurationMs > 300000) invalid();
+}
+
+function sanitizeJobAcquireError(error) {
+  if (isMongoServerTimeCapabilityError(error)) throw new Error('job_atomic_server_time_unavailable');
+  throw sanitizeMongoError(error);
 }
 
 // Presence, including null/zero/false, protects malformed or partially cleared ownership.
