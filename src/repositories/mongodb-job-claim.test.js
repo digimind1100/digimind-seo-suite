@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { Decimal128, Double, Int32, Long, MongoClient, ObjectId } from 'mongodb';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { MongoJobRepository, MongoProjectRepository, MongoRepository } from './mongodb-repositories.js';
@@ -11,6 +14,7 @@ let contender;
 let database;
 let jobs;
 const databaseName = `digimind_b0_${randomUUID().replaceAll('-', '')}`;
+const childScript = fileURLToPath(new URL('./mongodb-job-claim-child.js', import.meta.url));
 const legacyClaim = { claimedBy: 'worker-a', claimedAt: '2026-10-15T10:00:00Z', claimExpiresAt: '2026-10-15T10:01:00Z' };
 const fencedClaim = {
   claimId: 'fixture-acquisition', claimedBy: 'worker-a', fencingToken: 3,
@@ -21,13 +25,15 @@ const releasedClaim = { ...fencedClaim, claimId: null, claimedBy: null, leaseExp
 
 before(async () => {
   // Test-only server and random database; never read a configured production URI.
-  server = await MongoMemoryServer.create({ instance: { ip: '127.0.0.1', dbName: databaseName } });
+  server = await MongoMemoryServer.create({ binary: { version: '8.2.6' }, instance: { ip: '127.0.0.1', dbName: databaseName } });
   const uri = server.getUri(databaseName);
   assert.match(uri, /^mongodb:\/\/(127\.0\.0\.1|localhost):/);
   client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   contender = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   await Promise.all([client.connect(), contender.connect()]);
   database = client.db(databaseName);
+  const buildInfo = await database.command({ buildInfo: 1 });
+  assert.equal(buildInfo.version, '8.2.6', 'focused job claim tests require MongoDB 8.2.6');
   // Every test must work despite a collection default that equates case variants.
   await database.createCollection('jobs', { collation: { locale: 'en', strength: 2 } });
   jobs = new MongoJobRepository({ database });
@@ -76,6 +82,202 @@ function ownedJob(overrides = {}) {
   return managedJob({ ...overrides, jobOwnershipVersion: version, claim });
 }
 
+async function runProcessRound(requests) {
+  const children = [];
+  return withAcquisitionChildCleanup(children, async () => {
+    for (const request of requests) children.push(startAcquisitionChild(request));
+    await Promise.all(children.map((child) => withTimeout(child.ready, 20000, 'child READY')));
+    for (const child of children) child.release();
+    return await Promise.all(children.map(async (child) => {
+      const result = await withTimeout(child.result, 30000, 'child acquisition result');
+      const exit = await withTimeout(child.closed, 10000, 'child exit');
+      assert.equal(exit.code, 0, `child ${result.claim.claimId} exited abnormally: ${JSON.stringify(exit)}`);
+      assert.equal(result.type, 'result');
+      return { result, exitCode: exit.code, pid: result.pid };
+    }));
+  });
+}
+
+function startAcquisitionChild({ scope, claim }) {
+  const osEnvironment = Object.fromEntries(['PATH', 'SystemRoot', 'WINDIR', 'TEMP', 'TMP']
+    .filter((name) => process.env[name] !== undefined)
+    .map((name) => [name, process.env[name]]));
+  const childProcess = spawn(process.execPath, [childScript], {
+    cwd: path.dirname(childScript),
+    env: {
+      ...osEnvironment,
+      PH02_MONGO_URI: server.getUri(databaseName),
+      PH02_DB_NAME: databaseName,
+      PH02_SCOPE: JSON.stringify(scope),
+      PH02_CLAIM: JSON.stringify(claim)
+    },
+    stdio: ['pipe', 'pipe', 'pipe']
+  });
+  let buffered = '';
+  let stderr = '';
+  let readySettled = false;
+  let resultSettled = false;
+  let readyResolve;
+  let readyReject;
+  let resultResolve;
+  let resultReject;
+  let closeResolve;
+  let closedSettled = false;
+  let exitInfo = null;
+  const ready = new Promise((resolve, reject) => { readyResolve = resolve; readyReject = reject; });
+  const result = new Promise((resolve, reject) => { resultResolve = resolve; resultReject = reject; });
+  const closed = new Promise((resolve) => { closeResolve = resolve; });
+  // Install rejection handlers immediately; cleanup owns all subsequent outcomes.
+  ready.catch(() => {});
+  result.catch(() => {});
+  const handle = {
+    process: childProcess, ready, result, closed, resultMessage: null,
+    get closedSettled() { return closedSettled; },
+    get exitInfo() { return exitInfo; },
+    release() {
+      if (childProcess.exitCode !== null || childProcess.signalCode !== null) throw new Error('child_not_running_at_release');
+      childProcess.stdin.write('{"type":"release"}\n');
+    }
+  };
+  function fail(error) {
+    if (!readySettled) { readySettled = true; readyReject(error); }
+    if (!resultSettled) { resultSettled = true; resultReject(error); }
+  }
+  function receiveLine(line) {
+    let message;
+    try { message = JSON.parse(line); }
+    catch { fail(new Error(`child emitted invalid JSON: ${line}`)); return; }
+    if (message.type === 'ready') {
+      if (readySettled) { fail(new Error('child emitted duplicate READY')); return; }
+      if (!Number.isInteger(message.pid) || message.pid === process.pid) { fail(new Error('child is not an independent OS process')); return; }
+      readySettled = true;
+      readyResolve(message);
+      return;
+    }
+    if (message.type === 'result') {
+      if (!readySettled || resultSettled) { fail(new Error('child emitted result outside protocol')); return; }
+      resultSettled = true;
+      handle.resultMessage = message;
+      resultResolve(message);
+      return;
+    }
+    fail(new Error(`child reported failure: ${message.error || 'unknown child message'}`));
+  }
+  childProcess.stdout.setEncoding('utf8');
+  childProcess.stderr.setEncoding('utf8');
+  childProcess.stdout.on('data', (chunk) => {
+    buffered += chunk;
+    let newline;
+    while ((newline = buffered.indexOf('\n')) >= 0) {
+      const line = buffered.slice(0, newline).trim();
+      buffered = buffered.slice(newline + 1);
+      if (line) receiveLine(line);
+    }
+  });
+  childProcess.stderr.on('data', (chunk) => { stderr += chunk; });
+  childProcess.on('error', (error) => fail(error));
+  childProcess.on('exit', (code, signal) => { exitInfo = { code, signal }; });
+  childProcess.on('close', (code, signal) => {
+    closedSettled = true;
+    closeResolve({ code, signal, stderr });
+    const observedExit = exitInfo || { code, signal };
+    if (!readySettled) fail(new Error(`child exited before READY: ${JSON.stringify(observedExit)}, stderr=${stderr}`));
+    else if (!resultSettled) fail(new Error(`child exited without a result: ${JSON.stringify(observedExit)}, stderr=${stderr}`));
+  });
+  return handle;
+}
+
+async function cleanupAcquisitionChildren(children) {
+  const failures = [];
+  const live = children.filter((handle) => !handle.closedSettled
+    && handle.process.exitCode === null && handle.process.signalCode === null);
+  for (const handle of live) {
+    try { handle.process.kill(); }
+    catch (error) { handle.terminationError = error; }
+  }
+  await Promise.all(children.map(async (handle) => {
+    const { process: child, closed } = handle;
+    if (handle.closedSettled) return;
+    try {
+      await withTimeout(closed, 5000, 'child close confirmation');
+      return;
+    } catch (initialError) {
+      let forceError;
+      if (!handle.closedSettled && child.exitCode === null && child.signalCode === null) {
+        try { child.kill('SIGKILL'); }
+        catch (error) { forceError = error; }
+      }
+      if (handle.closedSettled) return;
+      try {
+        await withTimeout(closed, 5000, 'forced child close confirmation');
+      } catch (reapError) {
+        const details = [
+          `pid=${child.pid ?? 'unavailable'}`,
+          `exitCode=${child.exitCode}`,
+          `signalCode=${child.signalCode}`,
+          `initial=${initialError.message}`,
+          `forced=${reapError.message}`
+        ];
+        if (handle.terminationError) details.push(`terminate=${handle.terminationError.message}`);
+        if (forceError) details.push(`forceKill=${forceError.message}`);
+        failures.push(new Error(`child_reap_failed: ${details.join(', ')}`));
+      }
+    }
+  }));
+  if (failures.length) throw new AggregateError(failures, 'one or more acquisition children could not be confirmed closed');
+}
+
+async function withAcquisitionChildCleanup(children, operation) {
+  let value;
+  let operationError;
+  let operationFailed = false;
+  try { value = await operation(); }
+  catch (error) { operationFailed = true; operationError = error; }
+
+  let cleanupError;
+  let cleanupFailed = false;
+  try { await cleanupAcquisitionChildren(children); }
+  catch (error) { cleanupFailed = true; cleanupError = error; }
+
+  if (operationFailed && cleanupFailed) {
+    throw new AggregateError([operationError, cleanupError], 'acquisition operation and child cleanup both failed');
+  }
+  if (operationFailed) throw operationError;
+  if (cleanupFailed) throw cleanupError;
+  return value;
+}
+
+function withTimeout(promise, timeoutMs, label) {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(`${label}_timeout`)), timeoutMs); })
+  ]).finally(() => clearTimeout(timer));
+}
+
+function assertSingleProcessWinner(results) {
+  assert.ok(results.length >= 1);
+  assert.equal(new Set(results.map(({ pid }) => pid)).size, results.length, 'each contender must be a different OS process');
+  assert.ok(results.every(({ exitCode, result }) => exitCode === 0 && result.ok === true));
+  const winners = results.filter(({ result }) => result.job !== null);
+  assert.equal(winners.length, 1, 'exactly one independent process must receive an acquisition grant');
+  assert.equal(results.filter(({ result }) => result.job === null).length, results.length - 1,
+    'every losing contender must receive the expected null contention result');
+  return winners[0];
+}
+
+function assertProcessOwnership(stored, winner, expectedVersion, expectedFence) {
+  assert.ok(stored);
+  assert.equal(stored.status, 'running');
+  assert.equal(stored.jobOwnershipVersion, expectedVersion);
+  assert.equal(stored.claim.fencingToken, expectedFence);
+  assert.equal(stored.claim.claimId, winner.result.claim.claimId);
+  assert.equal(stored.claim.claimedBy, winner.result.claim.claimedBy);
+  assert.deepEqual(stored.claim.scope, winner.result.job.claim.scope);
+  assert.equal(winner.result.job.jobOwnershipVersion, expectedVersion);
+  assert.equal(winner.result.job.claim.fencingToken, expectedFence);
+}
+
 test('B1-B acquires an explicitly prepared managed job atomically with server-time fencing', async () => {
   await jobs.collection.insertOne(managedJob({ attemptNumber: 7, startedAt: 'earlier', executionMetadata: { keep: true } }));
   const [scope, claim] = acquireRequest();
@@ -107,6 +309,138 @@ test('B1-B allows exactly one concurrent acquisition and isolates tenant and pro
   assert.equal([first, second].filter(Boolean).length, 1);
   assert.equal(await jobs.acquireClaim({ ...scope, organizationId: 'org-b' }, request), null);
   assert.equal(await jobs.acquireClaim({ ...scope, projectId: 'project-b' }, request), null);
+});
+
+test('B1-C independent processes contend atomically for one prepared job', { timeout: 45000 }, async () => {
+  await jobs.collection.insertOne(managedJob({ attemptNumber: 7, startedAt: 'earlier', executionMetadata: { keep: true } }));
+  const [scope, baseClaim] = acquireRequest();
+  const results = await runProcessRound(Array.from({ length: 2 }, (_, index) => ({
+    scope, claim: { ...baseClaim, claimId: `process-two-${index}`, claimedBy: `worker-two-${index}` }
+  })));
+  const winner = assertSingleProcessWinner(results);
+  const stored = await jobs.collection.findOne({ id: 'job-a' });
+  assertProcessOwnership(stored, winner, 1, 1);
+  assert.equal(stored.attemptNumber, 7);
+  assert.equal(stored.startedAt, 'earlier');
+  assert.deepEqual(stored.executionMetadata, { keep: true });
+});
+
+test('B1-C multiple independent contenders still produce one persisted grant', { timeout: 60000 }, async () => {
+  await jobs.collection.insertOne(managedJob());
+  const [scope, baseClaim] = acquireRequest();
+  const results = await runProcessRound(Array.from({ length: 6 }, (_, index) => ({
+    scope, claim: { ...baseClaim, claimId: `process-many-${index}`, claimedBy: `worker-many-${index}` }
+  })));
+  const winner = assertSingleProcessWinner(results);
+  assertProcessOwnership(await jobs.collection.findOne({ id: 'job-a' }), winner, 1, 1);
+});
+
+test('B1-C independent tenant and project contenders cannot cross the persisted scope', { timeout: 60000 }, async () => {
+  await jobs.collection.insertOne(managedJob());
+  const [correctScope, baseClaim] = acquireRequest();
+  const requests = [
+    { scope: correctScope, claim: { ...baseClaim, claimId: 'scope-correct', claimedBy: 'worker-correct' } },
+    { scope: { ...correctScope, organizationId: 'org-other' }, claim: { ...baseClaim, claimId: 'scope-org-wrong', claimedBy: 'worker-org-wrong' } },
+    { scope: { ...correctScope, projectId: 'project-other' }, claim: { ...baseClaim, claimId: 'scope-project-wrong', claimedBy: 'worker-project-wrong' } }
+  ];
+  const results = await runProcessRound(requests);
+  const winner = assertSingleProcessWinner(results);
+  assert.equal(winner.result.claim.claimId, 'scope-correct');
+  const stored = await jobs.collection.findOne({ id: 'job-a' });
+  assertProcessOwnership(stored, winner, 1, 1);
+  assert.deepEqual(stored.claim.scope, managedScope);
+});
+
+test('B1-C an independent process acquires a released ready claim and preserves job metadata', { timeout: 45000 }, async () => {
+  await jobs.collection.insertOne(ownedJob({
+    jobOwnershipVersion: 4, status: 'ready', attemptNumber: 9, startedAt: 'preserve-started-at',
+    executionMetadata: { preserve: true },
+    claim: { claimId: null, claimedBy: null, fencingToken: 4, leaseExpiresAt: null, scope: managedScope }
+  }));
+  const [scope, baseClaim] = acquireRequest(undefined, { expectedVersion: 4 });
+  const winner = assertSingleProcessWinner(await runProcessRound([
+    { scope, claim: { ...baseClaim, claimId: 'released-process', claimedBy: 'released-worker' } }
+  ]));
+  const stored = await jobs.collection.findOne({ id: 'job-a' });
+  assertProcessOwnership(stored, winner, 5, 5);
+  assert.equal(stored.attemptNumber, 9);
+  assert.equal(stored.startedAt, 'preserve-started-at');
+  assert.deepEqual(stored.executionMetadata, { preserve: true });
+});
+
+test('B1-C an independent process acquires an expired ready claim with a new generation', { timeout: 45000 }, async () => {
+  await jobs.collection.insertOne(ownedJob({
+    jobOwnershipVersion: 6, status: 'ready',
+    claim: { claimId: 'expired-claim', claimedBy: 'expired-worker', fencingToken: 11,
+      leaseExpiresAt: '2000-01-01T00:00:00.000Z', scope: managedScope }
+  }));
+  const [scope, baseClaim] = acquireRequest(undefined, { expectedVersion: 6 });
+  const winner = assertSingleProcessWinner(await runProcessRound([
+    { scope, claim: { ...baseClaim, claimId: 'expired-process', claimedBy: 'expired-new-worker' } }
+  ]));
+  assertProcessOwnership(await jobs.collection.findOne({ id: 'job-a' }), winner, 7, 12);
+});
+
+test('B1-C expired running claims stay ineligible across independent processes', { timeout: 60000 }, async () => {
+  const fixture = ownedJob({
+    jobOwnershipVersion: 6, status: 'running',
+    claim: { claimId: 'running-expired', claimedBy: 'running-worker', fencingToken: 11,
+      leaseExpiresAt: '2000-01-01T00:00:00.000Z', scope: managedScope }
+  });
+  await jobs.collection.insertOne(fixture);
+  const before = await jobs.collection.findOne({ id: 'job-a' });
+  const [scope, baseClaim] = acquireRequest(undefined, { expectedVersion: 6 });
+  const results = await runProcessRound(Array.from({ length: 3 }, (_, index) => ({
+    scope, claim: { ...baseClaim, claimId: `running-contender-${index}`, claimedBy: `running-worker-${index}` }
+  })));
+  assert.equal(results.filter((entry) => entry.result.job !== null).length, 0);
+  assert.ok(results.every((entry) => entry.exitCode === 0));
+  assert.deepEqual(await jobs.collection.findOne({ id: 'job-a' }), before);
+});
+
+test('B1-C repeated independent contention advances version and fencing once per round', { timeout: 90000 }, async () => {
+  await jobs.collection.insertOne(managedJob({ attemptNumber: 3, executionMetadata: { stable: true } }));
+  let expectedVersion = 0;
+  let expectedFence = 0;
+  for (let round = 0; round < 4; round++) {
+    if (round > 0) {
+      const previous = await jobs.collection.findOne({ id: 'job-a' });
+      await jobs.collection.updateOne({ _id: previous._id }, { $set: {
+        status: 'ready',
+        claim: { claimId: null, claimedBy: null, fencingToken: expectedFence, leaseExpiresAt: null, scope: managedScope }
+      } });
+    }
+    const [scope, baseClaim] = acquireRequest(undefined, { expectedVersion });
+    const results = await runProcessRound(Array.from({ length: 4 }, (_, index) => ({
+      scope, claim: { ...baseClaim, claimId: `round-${round}-claim-${index}`, claimedBy: `round-${round}-worker-${index}` }
+    })));
+    const winner = assertSingleProcessWinner(results);
+    expectedVersion++;
+    expectedFence++;
+    const stored = await jobs.collection.findOne({ id: 'job-a' });
+    assertProcessOwnership(stored, winner, expectedVersion, expectedFence);
+    assert.equal(stored.attemptNumber, 3);
+    assert.deepEqual(stored.executionMetadata, { stable: true });
+  }
+});
+
+test('B1-C termination after READY but before release leaves the job unchanged', { timeout: 30000 }, async () => {
+  await jobs.collection.insertOne(managedJob());
+  const original = await jobs.collection.findOne({ id: 'job-a' });
+  const [scope, claim] = acquireRequest(undefined, { claimId: 'terminated-before-call', claimedBy: 'terminated-worker' });
+  const children = [];
+  // B1-C covers termination before acquisition. Accepted-but-unacknowledged acquisition is explicitly deferred:
+  // after invocation, timeout, missing response, or child termination cannot prove acquisition failed, so no retry is allowed.
+  await withAcquisitionChildCleanup(children, async () => {
+    const child = startAcquisitionChild({ scope, claim });
+    children.push(child);
+    await withTimeout(child.ready, 15000, 'child READY');
+    child.process.kill();
+    const exit = await withTimeout(child.closed, 10000, 'terminated child exit');
+    assert.notEqual(exit.signal, null);
+    assert.equal(child.resultMessage, null);
+    assert.deepEqual(await jobs.collection.findOne({ id: 'job-a' }), original);
+  });
 });
 
 test('B1-B enforces case-only identity matching under the jobs collection default collation', async () => {
